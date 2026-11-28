@@ -19,6 +19,8 @@ target_sources(qelectrotech_objects PRIVATE
     qetdiagramadapter.h
     qetdiagramtopology.cpp
     qetdiagramtopology.h
+    editorcommandbridge.cpp
+    editorcommandbridge.h
 )
 target_include_directories(qelectrotech_objects PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
