@@ -19,6 +19,8 @@ target_sources(qelectrotech_objects PRIVATE
     qetdiagramadapter.h
     qetdiagramtopology.cpp
     qetdiagramtopology.h
+    editorcommandbridge.cpp
+    editorcommandbridge.h
 )
 target_include_directories(qelectrotech_objects PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -37,4 +39,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_model_diff_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_model_diff_tests COMMAND electrocad_model_diff_tests)
+
+    add_executable(electrocad_editor_command_bridge_tests
+        tests/editorcommandbridge_tests.cpp
+    )
+    target_link_libraries(electrocad_editor_command_bridge_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_editor_command_bridge_tests COMMAND electrocad_editor_command_bridge_tests)
 endif()

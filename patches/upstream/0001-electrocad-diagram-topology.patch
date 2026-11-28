@@ -1,38 +1,43 @@
 diff --git a/sources/diagramview.h b/sources/diagramview.h
 --- a/sources/diagramview.h
 +++ b/sources/diagramview.h
-@@ -32,4 +32,5 @@
+@@ -32,4 +32,6 @@
  class CellRuler;
  class Conductor;
  class Diagram;
 +namespace electrocad { class QetDiagramTopology; }
++namespace electrocad { class EditorCommandBridge; }
  class DiagramContextToolbar;
-@@ -61,5 +62,6 @@
+@@ -61,5 +63,7 @@
  		// attributes
  
  		Diagram          *m_diagram = nullptr;
 +		electrocad::QetDiagramTopology *m_electrocad_topology = nullptr;
++		electrocad::EditorCommandBridge *m_electrocad_command_bridge = nullptr;
  		DVEventInterface *m_event_interface = nullptr;
  		QAction          *m_paste_here = nullptr;
-@@ -162,5 +163,6 @@
+@@ -162,5 +165,7 @@
  		QString title() const;
  		void editDiagramProperties();
  		Diagram *diagram() { return(m_diagram); }
 +		electrocad::QetDiagramTopology *electricalTopology() const { return m_electrocad_topology; }
++		electrocad::EditorCommandBridge *electricalCommandBridge() const { return m_electrocad_command_bridge; }
  		QETDiagramEditor *diagramEditor() const;
  		void editSelection();
 diff --git a/sources/diagramview.cpp b/sources/diagramview.cpp
 --- a/sources/diagramview.cpp
 +++ b/sources/diagramview.cpp
-@@ -18,4 +18,5 @@
+@@ -18,4 +18,6 @@
  #include "diagramview.h"
  #include "itemdescription.h"
  #include "shownkinds.h"
 +#include "qetdiagramtopology.h"
++#include "editorcommandbridge.h"
  #include "autoNum/ui/pastenumberingimport.h"
-@@ -136,4 +137,5 @@
+@@ -136,4 +139,6 @@
  	setRenderHint(QPainter::SmoothPixmapTransform, true);
  
  	setScene(m_diagram);
 +	m_electrocad_topology = m_diagram ? new electrocad::QetDiagramTopology(*m_diagram, this) : nullptr;
++	m_electrocad_command_bridge = m_diagram && m_electrocad_topology ? new electrocad::EditorCommandBridge(*m_diagram, *m_electrocad_topology, this) : nullptr;
  	m_diagram -> undoStack().setClean();
