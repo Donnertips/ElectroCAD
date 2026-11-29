@@ -7,6 +7,10 @@
 #include <utility>
 #include <vector>
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 namespace electrocad {
 
 struct TerminalRef {
@@ -90,6 +94,11 @@ public:
     // Terminals and connections present in this model but not in
     // `previous` (added) and the other way round (removed).
     ModelChange diff(const ElectricalModel &previous) const;
+
+    // Persistence: serialize to JSON and restore from JSON. Round-trip
+    // preserves terminals, connections and nets exactly.
+    QJsonObject toJson() const;
+    static ElectricalModel fromJson(const QJsonObject &json, bool *ok = nullptr);
 
 private:
     std::set<TerminalRef> terminals_;
