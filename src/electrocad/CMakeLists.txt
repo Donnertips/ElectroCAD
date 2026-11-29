@@ -1,6 +1,8 @@
 # Standalone model target is used by ElectroCAD's focused unit tests.
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
+find_package(Qt6 REQUIRED COMPONENTS Core)
+
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
     electricalmodel.h
