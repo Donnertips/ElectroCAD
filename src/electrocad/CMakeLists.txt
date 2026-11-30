@@ -1,6 +1,8 @@
 # Standalone model target is used by ElectroCAD's focused unit tests.
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
+find_package(Qt6 REQUIRED COMPONENTS Core)
+
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
     electricalmodel.h
@@ -8,6 +10,7 @@ add_library(electrocad_core OBJECT
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
 target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(electrocad_core PUBLIC Qt6::Core)
 
 # QElectroTech's application and its native test executables all consume
 # qelectrotech_objects. Compile both ElectroCAD implementation units there so
@@ -39,4 +42,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_model_diff_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_model_diff_tests COMMAND electrocad_model_diff_tests)
+
+    add_executable(electrocad_persistence_tests
+        tests/persistence_tests.cpp
+    )
+    target_link_libraries(electrocad_persistence_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_persistence_tests COMMAND electrocad_persistence_tests)
 endif()

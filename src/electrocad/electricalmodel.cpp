@@ -171,4 +171,113 @@ ModelChange ElectricalModel::diff(const ElectricalModel &previous) const
     return change;
 }
 
+QJsonObject ElectricalModel::toJson() const
+{
+    QJsonObject root;
+
+    QJsonArray terminals;
+    for (const TerminalRef &terminal : terminals_) {
+        QJsonObject t;
+        t["component_id"] = QString::fromStdString(terminal.component_id);
+        t["terminal_id"] = QString::fromStdString(terminal.terminal_id);
+        terminals.append(t);
+    }
+    root["terminals"] = terminals;
+
+    QJsonArray connections;
+    for (const Connection &connection : connections_) {
+        QJsonObject c;
+        c["from_component"] = QString::fromStdString(connection.from.component_id);
+        c["from_terminal"] = QString::fromStdString(connection.from.terminal_id);
+        c["to_component"] = QString::fromStdString(connection.to.component_id);
+        c["to_terminal"] = QString::fromStdString(connection.to.terminal_id);
+        connections.append(c);
+    }
+    root["connections"] = connections;
+
+    QJsonArray nets;
+    for (const auto &entry : nets_) {
+        QJsonObject n;
+        n["id"] = QString::fromStdString(entry.second.id);
+        QJsonArray members;
+        for (const TerminalRef &terminal : entry.second.terminals) {
+            QJsonObject t;
+            t["component_id"] = QString::fromStdString(terminal.component_id);
+            t["terminal_id"] = QString::fromStdString(terminal.terminal_id);
+            members.append(t);
+        }
+        n["terminals"] = members;
+        nets.append(n);
+    }
+    root["nets"] = nets;
+
+    return root;
+}
+
+ElectricalModel ElectricalModel::fromJson(const QJsonObject &json, bool *ok)
+{
+    ElectricalModel model;
+    if (ok) {
+        *ok = false;
+    }
+
+    if (!json.contains("terminals") || !json["terminals"].isArray()) {
+        return model;
+    }
+
+    const QJsonArray terminals = json["terminals"].toArray();
+    for (const QJsonValue &value : terminals) {
+        const QJsonObject t = value.toObject();
+        TerminalRef ref;
+        ref.component_id = t["component_id"].toString().toStdString();
+        ref.terminal_id = t["terminal_id"].toString().toStdString();
+        if (!model.registerTerminal(ref)) {
+            return model;
+        }
+    }
+
+    if (json.contains("connections") && json["connections"].isArray()) {
+        const QJsonArray connections = json["connections"].toArray();
+        for (const QJsonValue &value : connections) {
+            const QJsonObject c = value.toObject();
+            TerminalRef from;
+            from.component_id = c["from_component"].toString().toStdString();
+            from.terminal_id = c["from_terminal"].toString().toStdString();
+            TerminalRef to;
+            to.component_id = c["to_component"].toString().toStdString();
+            to.terminal_id = c["to_terminal"].toString().toStdString();
+            if (model.connect(from, to) != ConnectionError::None
+                && model.connect(from, to) != ConnectionError::DuplicateConnection) {
+                return model;
+            }
+        }
+    }
+
+    if (json.contains("nets") && json["nets"].isArray()) {
+        const QJsonArray nets = json["nets"].toArray();
+        for (const QJsonValue &value : nets) {
+            const QJsonObject n = value.toObject();
+            const std::string net_id = n["id"].toString().toStdString();
+            if (!model.createNet(net_id)) {
+                return model;
+            }
+            const QJsonArray members = n["terminals"].toArray();
+            for (const QJsonValue &member : members) {
+                const QJsonObject t = member.toObject();
+                TerminalRef ref;
+                ref.component_id = t["component_id"].toString().toStdString();
+                ref.terminal_id = t["terminal_id"].toString().toStdString();
+                if (model.assignTerminalToNet(ref, net_id) != NetError::None) {
+                    return model;
+                }
+            }
+        }
+    }
+
+    if (ok) {
+        *ok = true;
+    }
+    return model;
+}
+
 } // namespace electrocad
