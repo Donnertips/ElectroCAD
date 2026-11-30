@@ -54,6 +54,6 @@ if(BUILD_TESTING)
     add_executable(electrocad_id_roundtrip_tests
         tests/id_roundtrip_tests.cpp
     )
-    target_link_libraries(electrocad_id_roundtrip_tests PRIVATE qelectrotech_objects)
+    target_link_libraries(electrocad_id_roundtrip_tests PRIVATE qelectrotech_objects electrocad_core)
     add_test(NAME electrocad_id_roundtrip_tests COMMAND electrocad_id_roundtrip_tests)
 endif()
