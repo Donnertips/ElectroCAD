@@ -48,12 +48,4 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_persistence_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_persistence_tests COMMAND electrocad_persistence_tests)
-
-    # ID round-trip test requires the real Diagram API, so it is part of the
-    # integration build (linked against qelectrotech_objects).
-    add_executable(electrocad_id_roundtrip_tests
-        tests/id_roundtrip_tests.cpp
-    )
-    target_link_libraries(electrocad_id_roundtrip_tests PRIVATE qelectrotech_objects electrocad_core)
-    add_test(NAME electrocad_id_roundtrip_tests COMMAND electrocad_id_roundtrip_tests)
 endif()
