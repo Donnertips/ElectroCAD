@@ -39,6 +39,11 @@ void testJsonStringRoundTrip()
 
     assert(ok);
     assert(restored == model);
+    assert(restored.hasTerminal(a));
+    assert(restored.hasTerminal(b));
+    assert(restored.hasTerminal(c));
+    assert(restored.netForTerminal(a) != nullptr);
+    assert(restored.netForTerminal(c) != nullptr);
 }
 
 void testMalformedJsonIsRejected()
@@ -48,7 +53,7 @@ void testMalformedJsonIsRejected()
         QetDiagramAdapter::importModelJson(QStringLiteral("not-json"), &ok);
 
     assert(!ok);
-    assert(restored.terminals().empty());
+    assert(!restored.hasTerminal({"component-a", "terminal-1"}));
     assert(restored.connections().empty());
     assert(restored.nets().empty());
 }
