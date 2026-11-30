@@ -6,6 +6,9 @@
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <algorithm>
 #include <map>
 #include <numeric>
@@ -136,6 +139,28 @@ ElectricalModel QetDiagramAdapter::buildModel(const Diagram &diagram)
     }
 
     return model;
+}
+
+QString QetDiagramAdapter::exportModelJson(const Diagram &diagram)
+{
+    const QJsonObject json = buildModel(diagram).toJson();
+    return QString::fromUtf8(
+        QJsonDocument(json).toJson(QJsonDocument::Compact));
+}
+
+ElectricalModel QetDiagramAdapter::importModelJson(
+    const QString &json, bool *ok)
+{
+    if (ok) {
+        *ok = false;
+    }
+
+    const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
+    if (!document.isObject()) {
+        return ElectricalModel{};
+    }
+
+    return ElectricalModel::fromJson(document.object(), ok);
 }
 
 } // namespace electrocad

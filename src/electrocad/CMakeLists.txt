@@ -48,4 +48,11 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_persistence_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_persistence_tests COMMAND electrocad_persistence_tests)
+
+    add_executable(electrocad_persistence_integration_tests
+        tests/persistence_integration_tests.cpp
+    )
+    target_link_libraries(electrocad_persistence_integration_tests PRIVATE electrocad_core)
+    target_include_directories(electrocad_persistence_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME electrocad_persistence_integration_tests COMMAND electrocad_persistence_integration_tests)
 endif()
