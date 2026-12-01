@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QString>
 
 namespace electrocad {
 
@@ -99,6 +100,20 @@ public:
     // preserves terminals, connections and nets exactly.
     QJsonObject toJson() const;
     static ElectricalModel fromJson(const QJsonObject &json, bool *ok = nullptr);
+
+    // Convenience: restore from a JSON text. Sets *ok to false and returns
+    // an empty model if the text is not a JSON object.
+    static ElectricalModel fromJsonString(const QString &text, bool *ok = nullptr)
+    {
+        if (ok) {
+            *ok = false;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8());
+        if (!document.isObject()) {
+            return ElectricalModel{};
+        }
+        return fromJson(document.object(), ok);
+    }
 
 private:
     std::set<TerminalRef> terminals_;
