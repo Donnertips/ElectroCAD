@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "electricalmodel.h"
-#include "qetdiagramadapter.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -35,7 +34,7 @@ void testJsonStringRoundTrip()
 
     bool ok = false;
     const ElectricalModel restored =
-        QetDiagramAdapter::importModelJson(json, &ok);
+        ElectricalModel::fromJsonString(json, &ok);
 
     assert(ok);
     assert(restored == model);
@@ -50,7 +49,7 @@ void testMalformedJsonIsRejected()
 {
     bool ok = true;
     const ElectricalModel restored =
-        QetDiagramAdapter::importModelJson(QStringLiteral("not-json"), &ok);
+        ElectricalModel::fromJsonString(QStringLiteral("not-json"), &ok);
 
     assert(!ok);
     assert(!restored.hasTerminal({"component-a", "terminal-1"}));
