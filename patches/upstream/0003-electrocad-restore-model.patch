@@ -1,0 +1,26 @@
+diff --git a/sources/diagram.cpp b/sources/diagram.cpp
+--- a/sources/diagram.cpp
++++ b/sources/diagram.cpp
+@@ -57,6 +57,7 @@
+ #include "qetinformation.h"
+ #include "qetproject.h"
+ #include "diagramsortkeys.h"
++#include "qetdiagramadapter.h"
+ #include "itemgroups.h"
+ #include "textgrid.h"
+ #include "container/qetcontainer.h"
+@@ -1252,6 +1253,15 @@
+ 			if (m_project && m_project->dataBase())
+ 				m_project->dataBase()->storeForeignBlocks(m_uuid.toString(), projectDataBase::foreignChildren(root, true));
+ 
++			//ElectroCAD: restore the electrical model snapshot saved by
++			//Diagram::toXml(); a folio without one keeps the model derived
++			//from its diagram, preserving backward compatibility.
++			if (QDomElement model = root.firstChildElement(QStringLiteral("electrocad-model"));
++				!model.isNull()) {
++				electrocad::QetDiagramAdapter::importModelJson(model.text(), *this);
++			}
++
+ 			// Find the element "defaultconductor".
+ 			// If found, load default conductor properties.
+ 			QDomElement default_conductor_elmt =
