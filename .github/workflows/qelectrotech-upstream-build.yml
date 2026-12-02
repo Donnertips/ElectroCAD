@@ -105,7 +105,7 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-restore-model.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --ignore-whitespace --whitespace=nowarn "$patch_file"
@@ -117,7 +117,7 @@ jobs:
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'QetDiagramTopology' sources/diagramview.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
-            grep -q 'importModelJson' sources/diagram.cpp
+            grep -q 'buildModel' sources/diagram.cpp
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree
