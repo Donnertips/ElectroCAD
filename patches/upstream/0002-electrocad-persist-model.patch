@@ -1,0 +1,33 @@
+diff --git a/sources/diagram.cpp b/sources/diagram.cpp
+--- a/sources/diagram.cpp
++++ b/sources/diagram.cpp
+@@ -57,6 +57,7 @@
+ #include "qetinformation.h"
+ #include "qetproject.h"
+ #include "diagramsortkeys.h"
++#include "qetdiagramadapter.h"
+ #include "itemgroups.h"
+ #include "textgrid.h"
+ #include "container/qetcontainer.h"
+@@ -1020,8 +1021,21 @@
+ 	if (!strip_vector.isEmpty()) {
+ 		dom_root.appendChild(TerminalStripItemXml::toXml(strip_vector, document));
+ 	}
+ 	if (m_project && m_project->dataBase())
+ 		projectDataBase::appendForeignBlocks(dom_root, m_project->dataBase()->foreignBlocks(m_uuid.toString()));
++		//ElectroCAD: persist the electrical model snapshot of a whole folio
++		//(never of a copy), replacing a node read back as a foreign block
++	if (whole_content && !is_copy_command) {
++		for (QDomElement old = dom_root.firstChildElement(QStringLiteral("electrocad-model"));
++			 !old.isNull();
++			 old = dom_root.firstChildElement(QStringLiteral("electrocad-model")))
++			dom_root.removeChild(old);
++		QDomElement dom_model = document.createElement(QStringLiteral("electrocad-model"));
++		dom_model.appendChild(document.createTextNode(QString::fromUtf8(
++			QJsonDocument(electrocad::QetDiagramAdapter::buildModel(*this).toJson())
++				.toJson(QJsonDocument::Compact))));
++		dom_root.appendChild(dom_model);
++	}
+ 
+ 	return(document);
+ }
