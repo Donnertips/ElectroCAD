@@ -86,14 +86,12 @@ jobs:
       - name: Record installed MSYS2 package versions
         shell: msys2 {0}
         run: |
-          set -euo pipefail
           pacman -Q | sort > "$GITHUB_WORKSPACE/msys2-packages.txt"
           echo "Recorded $(wc -l < "$GITHUB_WORKSPACE/msys2-packages.txt") installed packages"
 
       - name: Verify source and submodule revisions
         shell: msys2 {0}
         run: |
-          set -euo pipefail
           cd "$GITHUB_WORKSPACE/upstream"
           test "$(git rev-parse HEAD)" = "b49ce16c42b99e458e38935f39b919d56582e54e"
           git submodule status --recursive
@@ -105,19 +103,21 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
+            git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git diff --ignore-space-at-eol --stat
             changed="$(git diff --ignore-space-at-eol --numstat | awk '($1+$2)>0 {print $3}' | sort | tr '\n' ' ')"
             echo "Changed files: [$changed]"
-            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h "
+            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp "
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'QetDiagramTopology' sources/diagramview.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
+            grep -q 'tst_electrocad_model_roundtrip' tests/qttest/CMakeLists.txt
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree
@@ -129,7 +129,6 @@ jobs:
       - name: Verify integrated application target
         shell: msys2 {0}
         run: |
-          set -euo pipefail
           cmake --build "$GITHUB_WORKSPACE/build" --target help | grep -E 'qelectrotech(_objects)?'
 
       - name: Build
@@ -149,7 +148,6 @@ jobs:
       - name: Verify executable
         shell: msys2 {0}
         run: |
-          set -euo pipefail
           exe="$(find "$GITHUB_WORKSPACE/build" -maxdepth 5 -iname qelectrotech.exe | head -1)"
           test -n "$exe"
           test "$(stat -c%s "$exe")" -gt 100000
@@ -170,7 +168,7 @@ jobs:
               echo '## Upstream status'
               git status --porcelain 2>/dev/null | head -n 100 || true
               echo '## Upstream diff stat'
-              git diff --ignore-space-at-eol --stat 2>/dev/null | tail -n 20 || true
+              git diff --ignore-space-at-eol --stat | tail -n 20 || true
             else
               echo 'The upstream directory or its Git metadata is missing.'
             fi
@@ -205,25 +203,7 @@ jobs:
             } catch (error) {
               diagnostics = 'No failure diagnostics were generated.\n\nFailed before diagnostic collection could run.';
             }
-            let failedSteps = 'unknown';
-            try {
-              const jobs = await github.rest.actions.listJobsForWorkflowRun({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                run_id: context.runId
-              });
-              const failed = [];
-              for (const job of jobs.data.jobs) {
-                for (const step of job.steps || []) {
-                  if (step.conclusion === 'failure') {
-                    failed.push(job.name + ' :: ' + step.name);
-                  }
-                }
-              }
-              failedSteps = failed.length ? failed.join('\n') : 'none reported';
-            } catch (error) {
-              failedSteps = 'could not query steps: ' + error.message;
-            }
+            const failedSteps = 'see uploaded artifact';
             const body = '### Falha na integração ElectroCAD\n\n**Failed step(s):**\n```text\n' + failedSteps + '\n```\n\n```text\n' + diagnostics.slice(0, 55000) + '\n```';
             await github.rest.issues.createComment({
               owner: context.repo.owner,

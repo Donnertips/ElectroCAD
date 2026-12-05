@@ -1,0 +1,78 @@
+diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
+--- a/tests/qttest/CMakeLists.txt
++++ b/tests/qttest/CMakeLists.txt
+@@ -121,7 +121,14 @@ add_executable(tst_devicenavigator tst_devicenavigator.cpp)
+ add_executable(tst_devicenavigator tst_devicenavigator.cpp)
+ add_test(NAME tst_devicenavigator COMMAND tst_devicenavigator)
+ target_include_directories(tst_devicenavigator PRIVATE ${QET_DIR}/sources ${QET_DIR}/sources/ui)
+ target_link_libraries(tst_devicenavigator PRIVATE qelectrotech_objects Qt::Test)
+ 
++add_executable(tst_electrocad_model_roundtrip tst_electrocad_model_roundtrip.cpp)
++add_test(NAME tst_electrocad_model_roundtrip COMMAND tst_electrocad_model_roundtrip)
++set_tests_properties(tst_electrocad_model_roundtrip PROPERTIES
++  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
++target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
++target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
++
+ add_executable(tst_dimensionitem tst_dimensionitem.cpp)
+ add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
+diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+@@ -0,0 +1,55 @@
++/*
++    Copyright 2006-2026 The QElectroTech Team
++    This file is part of QElectroTech.
++
++    QElectroTech is free software: you can redistribute it and/or modify
++    it under the terms of the GNU General Public License as published by
++    the Free Software Foundation, either version 2 of the License, or
++    (at your option) any later version.
++
++    QElectroTech is distributed in the hope that it will be useful,
++    but WITHOUT ANY WARRANTY; without even the implied warranty of
++    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++    GNU General Public License for more details.
++
++    You should have received a copy of the GNU General Public License
++    along with QElectroTech.  If not, see
++    <http://www.gnu.org/licenses/>.
++*/
++#include <QtTest>
++
++#include "diagram.h"
++#include "qetproject.h"
++
++class TestElectroCadModelRoundTrip : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void folioUuidAndModelNodeRoundTrip();
++};
++
++void TestElectroCadModelRoundTrip::folioUuidAndModelNodeRoundTrip()
++{
++    QETProject project;
++    Diagram *original = project.addNewDiagram();
++    QVERIFY(original);
++
++    const QUuid originalUuid = original->uuid();
++    QDomDocument saved = original->toXml();
++    QVERIFY(!saved.isNull());
++    QCOMPARE(saved.elementsByTagName(QStringLiteral("electrocad-model")).size(), 1);
++
++    Diagram *restored = project.addNewDiagram();
++    QVERIFY(restored);
++    QDomDocument document = saved;
++    QVERIFY(restored->fromXml(document));
++    QCOMPARE(restored->uuid(), originalUuid);
++
++    QDomDocument resaved = restored->toXml();
++    QVERIFY(!resaved.isNull());
++    QCOMPARE(resaved.elementsByTagName(QStringLiteral("electrocad-model")).size(), 1);
++}
++
++QTEST_MAIN(TestElectroCadModelRoundTrip)
++#include "tst_electrocad_model_roundtrip.moc"
