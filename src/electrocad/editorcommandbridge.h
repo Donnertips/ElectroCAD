@@ -19,6 +19,8 @@ public:
     void endTopologyCommand();
     void notifyTopologyChanged();
 
+    [[nodiscard]] TopologyCommand makeTopologyCommand();
+
     void refreshNowForTest();
 
 private:

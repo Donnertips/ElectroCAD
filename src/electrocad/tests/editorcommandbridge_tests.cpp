@@ -12,6 +12,8 @@ private slots:
     void commandCoalescesChanges();
     void nestedCommandsRefreshOnce();
     void unchangedCommandDoesNotRefresh();
+    void raiiCommandBeginsAndEnds();
+    void raiiCommandCoalescesChanges();
 };
 
 void TestEditorCommandBridge::immediateNotificationRefreshes()
@@ -81,6 +83,43 @@ void TestEditorCommandBridge::unchangedCommandDoesNotRefresh()
     scope.end();
 
     QCOMPARE(refreshCalls, 0);
+}
+
+void TestEditorCommandBridge::raiiCommandBeginsAndEnds()
+{
+    int suspendCalls = 0;
+    int refreshCalls = 0;
+
+    electrocad::TopologyCommandScope scope(
+        [&suspendCalls](bool) { ++suspendCalls; },
+        [&refreshCalls]() { ++refreshCalls; });
+
+    {
+        electrocad::TopologyCommand command(scope);
+        QVERIFY(scope.isActive());
+    }
+
+    QVERIFY(!scope.isActive());
+    QCOMPARE(suspendCalls, 2);
+    QCOMPARE(refreshCalls, 0);
+}
+
+void TestEditorCommandBridge::raiiCommandCoalescesChanges()
+{
+    int refreshCalls = 0;
+
+    electrocad::TopologyCommandScope scope(
+        [](bool) {},
+        [&refreshCalls]() { ++refreshCalls; });
+
+    {
+        electrocad::TopologyCommand command(scope);
+        scope.notifyChanged();
+        scope.notifyChanged();
+        QCOMPARE(refreshCalls, 0);
+    }
+
+    QCOMPARE(refreshCalls, 1);
 }
 
 QTEST_MAIN(TestEditorCommandBridge)

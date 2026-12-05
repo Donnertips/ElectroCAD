@@ -59,4 +59,17 @@ bool TopologyCommandScope::isActive() const noexcept
     return m_depth > 0;
 }
 
+TopologyCommand::TopologyCommand(TopologyCommandScope &scope) :
+    m_scope(&scope)
+{
+    m_scope->begin();
+}
+
+TopologyCommand::~TopologyCommand()
+{
+    if (m_scope) {
+        m_scope->end();
+    }
+}
+
 } // namespace electrocad

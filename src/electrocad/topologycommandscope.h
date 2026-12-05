@@ -25,4 +25,18 @@ private:
     bool m_dirty = false;
 };
 
+class TopologyCommand final {
+public:
+    explicit TopologyCommand(TopologyCommandScope &scope);
+    ~TopologyCommand();
+
+    TopologyCommand(const TopologyCommand &) = delete;
+    TopologyCommand &operator=(const TopologyCommand &) = delete;
+    TopologyCommand(TopologyCommand &&) = delete;
+    TopologyCommand &operator=(TopologyCommand &&) = delete;
+
+private:
+    TopologyCommandScope *m_scope;
+};
+
 } // namespace electrocad

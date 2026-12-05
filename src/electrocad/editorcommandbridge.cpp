@@ -4,6 +4,8 @@
 #include "diagram.h"
 #include "qetdiagramtopology.h"
 
+#include <QUndoStack>
+
 namespace electrocad {
 
 EditorCommandBridge::EditorCommandBridge(Diagram &diagram, QetDiagramTopology &topology, QObject *parent) :
@@ -25,6 +27,9 @@ EditorCommandBridge::EditorCommandBridge(Diagram &diagram, QetDiagramTopology &t
     connect(&diagram, &QObject::destroyed, this, [this]() {
         m_diagram = nullptr;
     });
+
+    connect(&diagram.undoStack(), &QUndoStack::indexChanged, this,
+            [this](int) { notifyTopologyChanged(); });
 }
 
 void EditorCommandBridge::beginTopologyCommand()
@@ -40,6 +45,11 @@ void EditorCommandBridge::endTopologyCommand()
 void EditorCommandBridge::notifyTopologyChanged()
 {
     m_scope.notifyChanged();
+}
+
+TopologyCommand EditorCommandBridge::makeTopologyCommand()
+{
+    return TopologyCommand(m_scope);
 }
 
 void EditorCommandBridge::refreshNowForTest()
