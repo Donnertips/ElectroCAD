@@ -63,6 +63,7 @@ if(BUILD_TESTING)
     add_executable(electrocad_editor_command_tests
         tests/editorcommandbridge_tests.cpp
     )
+    set_target_properties(electrocad_editor_command_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(electrocad_editor_command_tests PRIVATE electrocad_core Qt6::Test)
     target_include_directories(electrocad_editor_command_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME electrocad_editor_command_tests COMMAND electrocad_editor_command_tests)
