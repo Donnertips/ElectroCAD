@@ -21,18 +21,19 @@ QetDiagramTopology::QetDiagramTopology(Diagram &diagram, QObject *parent) :
         m_diagram = nullptr;
     });
 
-    // The view may be created after the diagram has already been loaded.
     refreshNow();
 }
 
 void QetDiagramTopology::refreshNow()
 {
+    if (m_suspended) {
+        return;
+    }
+
     ElectricalModel next = m_diagram
         ? QetDiagramAdapter::buildModel(*m_diagram)
         : ElectricalModel{};
 
-    // Scene updates that do not alter the electrical topology (moving a
-    // symbol, repainting, text edits) must not notify listeners.
     if (next == m_model) {
         return;
     }
@@ -51,9 +52,14 @@ void QetDiagramTopology::setChangedCallback(std::function<void()> callback)
     m_changed_callback = std::move(callback);
 }
 
+void QetDiagramTopology::setSuspended(bool suspended)
+{
+    m_suspended = suspended;
+}
+
 void QetDiagramTopology::scheduleRefresh()
 {
-    if (m_refresh_pending) {
+    if (m_refresh_pending || m_suspended) {
         return;
     }
 

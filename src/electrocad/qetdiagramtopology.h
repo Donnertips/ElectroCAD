@@ -12,25 +12,20 @@ class Diagram;
 
 namespace electrocad {
 
-// Keeps an in-memory ElectroCAD topology snapshot synchronized with the
-// native QElectroTech scene. Scene notifications are coalesced so a single
-// editing operation does not rebuild the graph for every painted item, and
-// the changed callback only fires when the electrical topology actually
-// differs from the previous snapshot.
 class QetDiagramTopology final : public QObject {
 public:
     explicit QetDiagramTopology(Diagram &diagram, QObject *parent = nullptr);
 
     const ElectricalModel &model() const noexcept { return m_model; }
 
-    // Incremented every time a refresh produced a different topology.
     std::uint64_t revision() const noexcept { return m_revision; }
 
-    // Terminals and connections added/removed by the latest change.
     const ModelChange &lastChange() const noexcept { return m_last_change; }
 
     void refreshNow();
     void setChangedCallback(std::function<void()> callback);
+
+    void setSuspended(bool suspended);
 
 private:
     void scheduleRefresh();
@@ -41,6 +36,7 @@ private:
     std::uint64_t m_revision = 0;
     std::function<void()> m_changed_callback;
     bool m_refresh_pending = false;
+    bool m_suspended = false;
 };
 
 } // namespace electrocad
