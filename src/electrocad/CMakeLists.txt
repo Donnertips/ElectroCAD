@@ -1,7 +1,7 @@
 # Standalone model target is used by ElectroCAD's focused unit tests.
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
-find_package(Qt6 REQUIRED COMPONENTS Core)
+find_package(Qt6 REQUIRED COMPONENTS Core Test)
 
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
@@ -14,6 +14,9 @@ target_compile_features(electrocad_core PUBLIC cxx_std_17)
 target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(electrocad_core PUBLIC Qt6::Core)
 
+# QElectroTech's application and its native test executables all consume
+# qelectrotech_objects. Compile both ElectroCAD implementation units there so
+# every consumer of the adapter also receives its model definitions.
 target_sources(qelectrotech_objects PRIVATE
     electricalmodel.cpp
     electricalmodel.h
