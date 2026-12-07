@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -128,5 +128,12 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
+@@ -128,4 +128,11 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
  target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
  
 +add_executable(tst_electrocad_topology_lifecycle tst_electrocad_topology_lifecycle.cpp)
