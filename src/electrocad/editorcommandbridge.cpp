@@ -28,6 +28,9 @@ EditorCommandBridge::EditorCommandBridge(Diagram &diagram, QetDiagramTopology &t
         m_diagram = nullptr;
     });
 
+    connect(&topology, &QetDiagramTopology::refreshed,
+            this, &EditorCommandBridge::topologyRefreshed);
+
     connect(&diagram.undoStack(), &QUndoStack::indexChanged, this,
             [this](int) { notifyTopologyChanged(); });
 }
