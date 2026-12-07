@@ -17,7 +17,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,75 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -96,3 +96,4 @@ new file mode 100644
 +
 +QTEST_MAIN(TestElectroCadTopologyLifecycle)
 +#include "tst_electrocad_topology_lifecycle.moc"
++
