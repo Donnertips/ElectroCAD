@@ -12,6 +12,8 @@ namespace electrocad {
 class QetDiagramTopology;
 
 class EditorCommandBridge final : public QObject {
+    Q_OBJECT
+
 public:
     explicit EditorCommandBridge(Diagram &diagram, QetDiagramTopology &topology, QObject *parent = nullptr);
 
@@ -22,6 +24,9 @@ public:
     [[nodiscard]] TopologyCommand makeTopologyCommand();
 
     void refreshNowForTest();
+
+signals:
+    void topologyRefreshed();
 
 private:
     Diagram *m_diagram;

@@ -16,6 +16,7 @@ on:
       - feature/qelectrotech-integration
       - feature/editor-topology-integration
       - feature/topology-editor-sync
+      - feature/topology-change-notifications
     paths:
       - "CMakeLists.txt"
       - "src/electrocad/**"
@@ -104,21 +105,23 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
+            git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
             git diff --ignore-space-at-eol --stat
             changed="$(git diff --ignore-space-at-eol --numstat | awk '($1+$2)>0 {print $3}' | sort | tr '\n' ' ')"
             echo "Changed files: [$changed]"
-            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp "
+            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp "
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'QetDiagramTopology' sources/diagramview.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
             grep -q 'tst_electrocad_model_roundtrip' tests/qttest/CMakeLists.txt
+            grep -q 'tst_electrocad_topology_lifecycle' tests/qttest/CMakeLists.txt
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree

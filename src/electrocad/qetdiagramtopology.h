@@ -13,6 +13,8 @@ class Diagram;
 namespace electrocad {
 
 class QetDiagramTopology final : public QObject {
+    Q_OBJECT
+
 public:
     explicit QetDiagramTopology(Diagram &diagram, QObject *parent = nullptr);
 
@@ -26,6 +28,9 @@ public:
     void setChangedCallback(std::function<void()> callback);
 
     void setSuspended(bool suspended);
+
+signals:
+    void refreshed();
 
 private:
     void scheduleRefresh();

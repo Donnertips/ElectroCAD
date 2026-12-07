@@ -35,6 +35,7 @@ void QetDiagramTopology::refreshNow()
         : ElectricalModel{};
 
     if (next == m_model) {
+        emit refreshed();
         return;
     }
 
@@ -45,6 +46,8 @@ void QetDiagramTopology::refreshNow()
     if (m_changed_callback) {
         m_changed_callback();
     }
+
+    emit refreshed();
 }
 
 void QetDiagramTopology::setChangedCallback(std::function<void()> callback)
