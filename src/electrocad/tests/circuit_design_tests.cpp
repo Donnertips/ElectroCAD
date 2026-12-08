@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "circuitdesign.h"
+
+#include <QtMath>
+
+#include <iostream>
+
+using namespace electrocad;
+
+static int failures = 0;
+
+static void expect(bool condition, const char *message)
+{
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        ++failures;
+    }
+}
+
+static void expectNear(double actual, double expected, double tolerance, const char *message)
+{
+    expect(qAbs(actual - expected) <= tolerance, message);
+}
+
+static CircuitDesign motorDesign(double length_m)
+{
+    CircuitDesign design;
+    design.load.id = QStringLiteral("M1");
+    design.load.description = QStringLiteral("Motor de 5,5 kW");
+    design.load.power_w = 5500.0;
+    design.load.power_factor = 0.85;
+    design.load.efficiency = 0.90;
+    design.load.supply = SupplySystem::ThreePhase400;
+    design.load.is_motor = true;
+    design.load.starting_factor = 6.0;
+
+    design.cable.id = QStringLiteral("C-001");
+    design.cable.from_id = QStringLiteral("Q1");
+    design.cable.to_id = QStringLiteral("M1");
+    design.cable.length_m = length_m;
+    design.cable.method = InstallationMethod::B1;
+
+    design.protection.id = QStringLiteral("Q1");
+    design.protection.description = QStringLiteral("Disjuntor motor");
+    return design;
+}
+
+int main()
+{
+    const CircuitDesign design = motorDesign(35.0);
+
+    const double current = CircuitSizer::designCurrent(design.load);
+    expectNear(current, 10.38, 0.05, "three-phase motor design current");
+    expectNear(CircuitSizer::motorStartingCurrent(design.load), current * 6.0, 0.01,
+               "motor starting current");
+
+    const CircuitDesignResult result = CircuitSizer::evaluate(design);
+    expectNear(result.suggested_cross_section_mm2, 2.5, 0.001, "minimum power cable section");
+    expectNear(result.cable_ampacity_a, 18.0, 0.001, "2.5 mm2 B1 ampacity");
+    expect(result.protection_ok, "protection coordinated");
+    expect(result.suggested_breaker_a >= current, "breaker covers design current");
+    expect(result.suggested_breaker_a <= result.cable_ampacity_a, "breaker protects cable");
+    expect(result.voltage_drop_ok, "35 m run within voltage-drop limit");
+
+    const CircuitDesignResult longResult = CircuitSizer::evaluate(motorDesign(200.0));
+    expect(!longResult.voltage_drop_ok, "200 m run exceeds voltage-drop limit");
+    expect(!longResult.warnings.isEmpty(), "long run emits warning");
+
+    CircuitDesign hot = motorDesign(35.0);
+    hot.cable.ambient_temperature_c = 45.0;
+    hot.cable.grouped_circuits = 3;
+    const CircuitDesignResult hotResult = CircuitSizer::evaluate(hot);
+    expect(hotResult.suggested_cross_section_mm2 > result.suggested_cross_section_mm2 - 0.001,
+           "derating never reduces the section");
+
+    CircuitDesign invalid = motorDesign(35.0);
+    invalid.load.power_w = 0.0;
+    expect(!CircuitSizer::evaluate(invalid).warnings.isEmpty(), "invalid load is reported");
+
+    if (failures == 0) {
+        std::cout << "circuit design tests passed\n";
+        return 0;
+    }
+
+    std::cerr << failures << " circuit design test(s) failed\n";
+    return 1;
+}

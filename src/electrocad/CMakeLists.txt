@@ -8,6 +8,12 @@ add_library(electrocad_core OBJECT
     electricalmodel.h
     topologycommandscope.cpp
     topologycommandscope.h
+    circuitdesign.cpp
+    circuitdesign.h
+    identificationservice.cpp
+    identificationservice.h
+    labelcatalog.cpp
+    labelcatalog.h
 )
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
@@ -22,6 +28,12 @@ target_sources(qelectrotech_objects PRIVATE
     electricalmodel.h
     topologycommandscope.cpp
     topologycommandscope.h
+    circuitdesign.cpp
+    circuitdesign.h
+    identificationservice.cpp
+    identificationservice.h
+    labelcatalog.cpp
+    labelcatalog.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
     qetdiagramtopology.cpp
@@ -67,4 +79,22 @@ if(BUILD_TESTING)
     target_link_libraries(electrocad_editor_command_tests PRIVATE electrocad_core Qt6::Test)
     target_include_directories(electrocad_editor_command_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME electrocad_editor_command_tests COMMAND electrocad_editor_command_tests)
+
+    add_executable(electrocad_circuit_design_tests
+        tests/circuit_design_tests.cpp
+    )
+    target_link_libraries(electrocad_circuit_design_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_circuit_design_tests COMMAND electrocad_circuit_design_tests)
+
+    add_executable(electrocad_label_export_tests
+        tests/label_export_tests.cpp
+    )
+    target_link_libraries(electrocad_label_export_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_label_export_tests COMMAND electrocad_label_export_tests)
+
+    add_executable(electrocad_identification_tests
+        tests/identification_tests.cpp
+    )
+    target_link_libraries(electrocad_identification_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_identification_tests COMMAND electrocad_identification_tests)
 endif()

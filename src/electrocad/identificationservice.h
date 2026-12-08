@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#pragma once
+
+#include <QHash>
+#include <QString>
+
+namespace electrocad {
+
+class IdentificationService final {
+public:
+    void setPrefix(const QString &kind, const QString &prefix);
+    QString next(const QString &kind);
+    int count(const QString &kind) const;
+    void reset();
+
+private:
+    QHash<QString, QString> prefixes_;
+    QHash<QString, int> counters_;
+};
+
+} // namespace electrocad
