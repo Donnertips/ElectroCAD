@@ -59,8 +59,8 @@ new file mode 100644
 +
 +#include "tst_electrocad_topology_lifecycle.h"
 +#include "diagram.h"
-+#include "editorcommandbridge.h"
-+#include "qetdiagramtopology.h"
++#include "../../../src/electrocad/editorcommandbridge.h"
++#include "../../../src/electrocad/qetdiagramtopology.h"
 +#include "qetproject.h"
 +
 +void TestElectroCadTopologyLifecycle::refreshNotificationAndCommandSuspension()
