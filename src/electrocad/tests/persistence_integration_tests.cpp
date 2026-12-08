@@ -45,6 +45,72 @@ void testJsonStringRoundTrip()
     assert(restored.netForTerminal(c) != nullptr);
 }
 
+void testVersionedAndLegacyDocuments()
+{
+    ElectricalModel model;
+    const TerminalRef a{"component-a", "terminal-1"};
+    assert(model.registerTerminal(a));
+
+    QJsonObject versioned = model.toJson();
+    assert(versioned.value("schema_version").toInt() == 1);
+
+    bool ok = false;
+    const ElectricalModel restored = ElectricalModel::fromJson(versioned, &ok);
+    assert(ok);
+    assert(restored == model);
+
+    // Older projects without schema_version remain readable as version 1.
+    versioned.remove("schema_version");
+    const ElectricalModel legacy = ElectricalModel::fromJson(versioned, &ok);
+    assert(ok);
+    assert(legacy == model);
+
+    versioned["schema_version"] = 99;
+    const ElectricalModel unsupported = ElectricalModel::fromJson(versioned, &ok);
+    assert(!ok);
+    assert(unsupported == ElectricalModel{});
+}
+
+void testMalformedModelIsRejectedAtomically()
+{
+    ElectricalModel model;
+    const TerminalRef a{"component-a", "terminal-1"};
+    const TerminalRef b{"component-b", "terminal-1"};
+    assert(model.registerTerminal(a));
+    assert(model.registerTerminal(b));
+    assert(model.connect(a, b) == ConnectionError::None);
+
+    QJsonObject duplicateEdge = model.toJson();
+    QJsonArray edges = duplicateEdge.value("connections").toArray();
+    edges.append(edges.first());
+    duplicateEdge["connections"] = edges;
+
+    bool ok = true;
+    const ElectricalModel duplicateRestored =
+        ElectricalModel::fromJson(duplicateEdge, &ok);
+    assert(!ok);
+    assert(duplicateRestored == ElectricalModel{});
+
+    QJsonObject wrongType = model.toJson();
+    wrongType["connections"] = QStringLiteral("not-an-array");
+    const ElectricalModel wrongTypeRestored =
+        ElectricalModel::fromJson(wrongType, &ok);
+    assert(!ok);
+    assert(wrongTypeRestored == ElectricalModel{});
+
+    QJsonObject malformedNet = model.toJson();
+    QJsonArray nets;
+    QJsonObject net;
+    net["id"] = QStringLiteral("NET-1");
+    net["terminals"] = QStringLiteral("not-an-array");
+    nets.append(net);
+    malformedNet["nets"] = nets;
+    const ElectricalModel malformedNetRestored =
+        ElectricalModel::fromJson(malformedNet, &ok);
+    assert(!ok);
+    assert(malformedNetRestored == ElectricalModel{});
+}
+
 void testMalformedJsonIsRejected()
 {
     bool ok = true;
@@ -62,6 +128,8 @@ void testMalformedJsonIsRejected()
 int main()
 {
     testJsonStringRoundTrip();
+    testVersionedAndLegacyDocuments();
+    testMalformedModelIsRejectedAtomically();
     testMalformedJsonIsRejected();
 
     std::cout << "persistence integration tests passed\n";
