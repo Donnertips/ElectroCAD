@@ -62,9 +62,9 @@ new file mode 100644
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
-+#include "../../src/electrocad/electricalmodel.h"
-+#include "../../src/electrocad/editorcommandbridge.h"
-+#include "../../src/electrocad/qetdiagramtopology.h"
++#include "../../../src/electrocad/electricalmodel.h"
++#include "../../../src/electrocad/editorcommandbridge.h"
++#include "../../../src/electrocad/qetdiagramtopology.h"
 +
 +void TestElectroCadTopologyLifecycle::refreshNotificationAndCommandSuspension()
 +{
