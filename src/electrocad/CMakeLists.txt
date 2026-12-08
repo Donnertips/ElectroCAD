@@ -12,6 +12,8 @@ add_library(electrocad_core OBJECT
     circuitdesign.h
     circuitcatalog.cpp
     circuitcatalog.h
+    circuitassignment.cpp
+    circuitassignment.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -36,6 +38,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitdesign.h
     circuitcatalog.cpp
     circuitcatalog.h
+    circuitassignment.cpp
+    circuitassignment.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -50,8 +54,7 @@ target_sources(qelectrotech_objects PRIVATE
     editorcommandbridge.h
 )
 target_include_directories(qelectrotech_objects PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-)
+    ${CMAKE_CURRENT_SOURCE_DIR})
 
 include(CTest)
 if(BUILD_TESTING)
@@ -99,6 +102,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_circuit_catalog_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_circuit_catalog_tests COMMAND electrocad_circuit_catalog_tests)
+
+    add_executable(electrocad_circuit_assignment_tests
+        tests/circuit_assignment_tests.cpp
+    )
+    target_link_libraries(electrocad_circuit_assignment_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_circuit_assignment_tests COMMAND electrocad_circuit_assignment_tests)
 
     add_executable(electrocad_label_export_tests
         tests/label_export_tests.cpp
