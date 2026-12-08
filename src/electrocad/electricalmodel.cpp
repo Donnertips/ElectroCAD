@@ -174,6 +174,7 @@ ModelChange ElectricalModel::diff(const ElectricalModel &previous) const
 QJsonObject ElectricalModel::toJson() const
 {
     QJsonObject root;
+    root["schema_version"] = 1;
 
     QJsonArray terminals;
     for (const TerminalRef &terminal : terminals_) {
@@ -221,54 +222,100 @@ ElectricalModel ElectricalModel::fromJson(const QJsonObject &json, bool *ok)
         *ok = false;
     }
 
+    // Version 0 is the original unversioned format. Keep reading it so
+    // projects written before schema versioning remain compatible.
+    const int schemaVersion = json.contains("schema_version")
+        ? (json["schema_version"].isDouble()
+               ? json["schema_version"].toInt(-1)
+               : -1)
+        : 0;
+    if (schemaVersion < 0 || schemaVersion > 1) {
+        return model;
+    }
+
     if (!json.contains("terminals") || !json["terminals"].isArray()) {
+        return model;
+    }
+    if ((json.contains("connections") && !json["connections"].isArray())
+        || (json.contains("nets") && !json["nets"].isArray())) {
         return model;
     }
 
     const QJsonArray terminals = json["terminals"].toArray();
     for (const QJsonValue &value : terminals) {
+        if (!value.isObject()) {
+            return ElectricalModel{};
+        }
         const QJsonObject t = value.toObject();
+        if (!t["component_id"].isString() || !t["terminal_id"].isString()) {
+            return ElectricalModel{};
+        }
         TerminalRef ref;
         ref.component_id = t["component_id"].toString().toStdString();
         ref.terminal_id = t["terminal_id"].toString().toStdString();
         if (!model.registerTerminal(ref)) {
-            return model;
+            return ElectricalModel{};
         }
     }
 
-    if (json.contains("connections") && json["connections"].isArray()) {
+    if (json.contains("connections")) {
         const QJsonArray connections = json["connections"].toArray();
         for (const QJsonValue &value : connections) {
+            if (!value.isObject()) {
+                return ElectricalModel{};
+            }
             const QJsonObject c = value.toObject();
-            TerminalRef from;
-            from.component_id = c["from_component"].toString().toStdString();
-            from.terminal_id = c["from_terminal"].toString().toStdString();
-            TerminalRef to;
-            to.component_id = c["to_component"].toString().toStdString();
-            to.terminal_id = c["to_terminal"].toString().toStdString();
-            if (model.connect(from, to) != ConnectionError::None
-                && model.connect(from, to) != ConnectionError::DuplicateConnection) {
-                return model;
+            if (!c["from_component"].isString()
+                || !c["from_terminal"].isString()
+                || !c["to_component"].isString()
+                || !c["to_terminal"].isString()) {
+                return ElectricalModel{};
+            }
+            TerminalRef from{
+                c["from_component"].toString().toStdString(),
+                c["from_terminal"].toString().toStdString()
+            };
+            TerminalRef to{
+                c["to_component"].toString().toStdString(),
+                c["to_terminal"].toString().toStdString()
+            };
+            // Evaluate connect exactly once: it mutates the model on success.
+            if (model.connect(from, to) != ConnectionError::None) {
+                return ElectricalModel{};
             }
         }
     }
 
-    if (json.contains("nets") && json["nets"].isArray()) {
+    if (json.contains("nets")) {
         const QJsonArray nets = json["nets"].toArray();
         for (const QJsonValue &value : nets) {
+            if (!value.isObject()) {
+                return ElectricalModel{};
+            }
             const QJsonObject n = value.toObject();
+            if (!n["id"].isString() || !n["terminals"].isArray()) {
+                return ElectricalModel{};
+            }
             const std::string net_id = n["id"].toString().toStdString();
             if (!model.createNet(net_id)) {
-                return model;
+                return ElectricalModel{};
             }
             const QJsonArray members = n["terminals"].toArray();
             for (const QJsonValue &member : members) {
+                if (!member.isObject()) {
+                    return ElectricalModel{};
+                }
                 const QJsonObject t = member.toObject();
-                TerminalRef ref;
-                ref.component_id = t["component_id"].toString().toStdString();
-                ref.terminal_id = t["terminal_id"].toString().toStdString();
+                if (!t["component_id"].isString()
+                    || !t["terminal_id"].isString()) {
+                    return ElectricalModel{};
+                }
+                TerminalRef ref{
+                    t["component_id"].toString().toStdString(),
+                    t["terminal_id"].toString().toStdString()
+                };
                 if (model.assignTerminalToNet(ref, net_id) != NetError::None) {
-                    return model;
+                    return ElectricalModel{};
                 }
             }
         }

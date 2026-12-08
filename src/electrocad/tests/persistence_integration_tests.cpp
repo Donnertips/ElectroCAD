@@ -1,8 +1,13 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
 #include "electricalmodel.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QString>
 
 #include <cassert>
@@ -29,8 +34,10 @@ void testJsonStringRoundTrip()
     assert(model.assignTerminalToNet(b, "NET-1") == NetError::None);
     assert(model.assignTerminalToNet(c, "NET-1") == NetError::None);
 
+    const QJsonObject serialized = model.toJson();
+    assert(serialized["schema_version"].toInt() == 1);
     const QString json = QString::fromUtf8(
-        QJsonDocument(model.toJson()).toJson(QJsonDocument::Compact));
+        QJsonDocument(serialized).toJson(QJsonDocument::Compact));
 
     bool ok = false;
     const ElectricalModel restored =
@@ -43,6 +50,65 @@ void testJsonStringRoundTrip()
     assert(restored.hasTerminal(c));
     assert(restored.netForTerminal(a) != nullptr);
     assert(restored.netForTerminal(c) != nullptr);
+}
+
+void testLegacyUnversionedJsonRemainsReadable()
+{
+    ElectricalModel original;
+    const TerminalRef a{"legacy-component", "legacy-terminal"};
+    assert(original.registerTerminal(a));
+
+    QJsonObject legacy = original.toJson();
+    legacy.remove("schema_version");
+
+    bool ok = false;
+    const ElectricalModel restored = ElectricalModel::fromJson(legacy, &ok);
+    assert(ok);
+    assert(restored == original);
+}
+
+void testUnsupportedSchemaVersionIsRejected()
+{
+    QJsonObject json;
+    json["schema_version"] = 99;
+    json["terminals"] = QJsonArray{};
+
+    bool ok = true;
+    const ElectricalModel restored = ElectricalModel::fromJson(json, &ok);
+    assert(!ok);
+    assert(restored == ElectricalModel{});
+}
+
+void testMalformedModelStructuresAreRejected()
+{
+    QJsonObject wrongArrayType;
+    wrongArrayType["terminals"] = QStringLiteral("not-an-array");
+    bool ok = true;
+    assert(ElectricalModel::fromJson(wrongArrayType, &ok) == ElectricalModel{});
+    assert(!ok);
+
+    QJsonObject wrongTerminal;
+    wrongTerminal["terminals"] = QJsonArray{QJsonObject{
+        {"component_id", 42},
+        {"terminal_id", QStringLiteral("T1")}
+    }};
+    ok = true;
+    assert(ElectricalModel::fromJson(wrongTerminal, &ok) == ElectricalModel{});
+    assert(!ok);
+
+    QJsonObject duplicateConnection;
+    duplicateConnection["terminals"] = QJsonArray{
+        QJsonObject{{"component_id", "A"}, {"terminal_id", "1"}},
+        QJsonObject{{"component_id", "B"}, {"terminal_id", "1"}}
+    };
+    const QJsonObject edge{
+        {"from_component", "A"}, {"from_terminal", "1"},
+        {"to_component", "B"}, {"to_terminal", "1"}
+    };
+    duplicateConnection["connections"] = QJsonArray{edge, edge};
+    ok = true;
+    assert(ElectricalModel::fromJson(duplicateConnection, &ok) == ElectricalModel{});
+    assert(!ok);
 }
 
 void testMalformedJsonIsRejected()
@@ -63,6 +129,9 @@ int main()
 {
     testJsonStringRoundTrip();
     testMalformedJsonIsRejected();
+    testLegacyUnversionedJsonRemainsReadable();
+    testUnsupportedSchemaVersionIsRejected();
+    testMalformedModelStructuresAreRejected();
 
     std::cout << "persistence integration tests passed\n";
     return 0;
