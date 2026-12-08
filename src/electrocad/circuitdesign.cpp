@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "circuitdesign.h"
 
+#include <QtGlobal>
 #include <QtMath>
 
 namespace electrocad {

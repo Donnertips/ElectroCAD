@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "designreport.h"
 
+#include <QJsonArray>
+
 namespace electrocad {
 
 namespace {

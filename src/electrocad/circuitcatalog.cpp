@@ -2,6 +2,7 @@
 #include "circuitcatalog.h"
 
 #include <QJsonDocument>
+#include <QJsonValue>
 
 namespace electrocad {
 
