@@ -15,6 +15,22 @@ bool CircuitCatalog::add(const QString &id, const CircuitDesign &design)
     return true;
 }
 
+QString CircuitCatalog::addGenerated(const QString &kind,
+                                     const CircuitDesign &design,
+                                     IdentificationService &identifiers)
+{
+    if (!validate(design).isEmpty()) {
+        return QString();
+    }
+
+    const QString id = identifiers.next(kind);
+    if (!add(id, design)) {
+        return QString();
+    }
+
+    return id;
+}
+
 bool CircuitCatalog::update(const QString &id, const CircuitDesign &design)
 {
     if (id.isEmpty() || !contains(id) || !validate(design).isEmpty()) {

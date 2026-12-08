@@ -9,6 +9,7 @@
 #include <QVector>
 
 #include "circuitdesign.h"
+#include "identificationservice.h"
 
 namespace electrocad {
 
@@ -21,6 +22,9 @@ struct CircuitEntry {
 class CircuitCatalog final {
 public:
     bool add(const QString &id, const CircuitDesign &design);
+    QString addGenerated(const QString &kind,
+                         const CircuitDesign &design,
+                         IdentificationService &identifiers);
     bool update(const QString &id, const CircuitDesign &design);
     bool remove(const QString &id);
     void clear();

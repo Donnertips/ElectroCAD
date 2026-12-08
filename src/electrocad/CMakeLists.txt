@@ -16,6 +16,8 @@ add_library(electrocad_core OBJECT
     identificationservice.h
     labelcatalog.cpp
     labelcatalog.h
+    designreport.cpp
+    designreport.h
 )
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
@@ -38,6 +40,8 @@ target_sources(qelectrotech_objects PRIVATE
     identificationservice.h
     labelcatalog.cpp
     labelcatalog.h
+    designreport.cpp
+    designreport.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
     qetdiagramtopology.cpp
@@ -107,4 +111,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_identification_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_identification_tests COMMAND electrocad_identification_tests)
+
+    add_executable(electrocad_design_integration_tests
+        tests/design_integration_tests.cpp
+    )
+    target_link_libraries(electrocad_design_integration_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_design_integration_tests COMMAND electrocad_design_integration_tests)
 endif()
