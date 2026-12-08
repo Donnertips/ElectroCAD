@@ -16,12 +16,12 @@ QStringList TopologyCircuitMapper::validate(const CircuitAssignment &assignment)
     if (assignment.load_id.trimmed().isEmpty()) {
         errors << QStringLiteral("A carga requer um identificador.");
     }
-    if (assignment.protection_terminal.component_id.isEmpty()
-        || assignment.protection_terminal.terminal_id.isEmpty()) {
+    if (assignment.protection_terminal.component_id.empty()
+        || assignment.protection_terminal.terminal_id.empty()) {
         errors << QStringLiteral("O terminal da proteção é inválido.");
     }
-    if (assignment.load_terminal.component_id.isEmpty()
-        || assignment.load_terminal.terminal_id.isEmpty()) {
+    if (assignment.load_terminal.component_id.empty()
+        || assignment.load_terminal.terminal_id.empty()) {
         errors << QStringLiteral("O terminal da carga é inválido.");
     }
     if (assignment.load.power_w <= 0.0) {
