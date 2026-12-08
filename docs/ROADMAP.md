@@ -19,7 +19,8 @@ Estado: **integração inicial validada em CI Windows x64; integração funciona
 - [x] Adaptador read-only da topologia nativa Diagram/Element/Terminal/Conductor integrado na main e validado nos runs 45901278849 e 45901297058.
 - [ ] Integração do modelo com operações reais do editor, comandos e undo/redo.
 - [ ] Sincronização segura entre alterações gráficas e modelo elétrico.
-- [ ] Persistência e migração de IDs ElectroCAD.
+- [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
+- [ ] Persistência e migração dos IDs ElectroCAD no projeto, incluindo recuperação do modelo ao abrir e migrações futuras.
 - [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
 - [ ] Abrir, guardar e exportar projetos de referência com testes de ida e volta.
 - [ ] Editor unifilar/multifilar e experiência de desenho.
