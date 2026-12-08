@@ -10,6 +10,8 @@ add_library(electrocad_core OBJECT
     topologycommandscope.h
     circuitdesign.cpp
     circuitdesign.h
+    circuitcatalog.cpp
+    circuitcatalog.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -30,6 +32,8 @@ target_sources(qelectrotech_objects PRIVATE
     topologycommandscope.h
     circuitdesign.cpp
     circuitdesign.h
+    circuitcatalog.cpp
+    circuitcatalog.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -85,6 +89,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_circuit_design_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_circuit_design_tests COMMAND electrocad_circuit_design_tests)
+
+    add_executable(electrocad_circuit_catalog_tests
+        tests/circuit_catalog_tests.cpp
+    )
+    target_link_libraries(electrocad_circuit_catalog_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_circuit_catalog_tests COMMAND electrocad_circuit_catalog_tests)
 
     add_executable(electrocad_label_export_tests
         tests/label_export_tests.cpp
