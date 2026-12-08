@@ -77,9 +77,9 @@ int main()
     ElectricalModel netModel;
     netModel.registerTerminal(protection);
     netModel.registerTerminal(load);
-    netModel.createNet(QStringLiteral("NET-1"));
-    netModel.assignTerminalToNet(protection, QStringLiteral("NET-1"));
-    netModel.assignTerminalToNet(load, QStringLiteral("NET-1"));
+    netModel.createNet("NET-1");
+    netModel.assignTerminalToNet(protection, "NET-1");
+    netModel.assignTerminalToNet(load, "NET-1");
 
     ok = false;
     error.clear();
