@@ -20,7 +20,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,61 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -62,17 +62,11 @@ new file mode 100644
 +    QDomDocument saved = original->toXml();
 +    QVERIFY(!saved.isNull());
 +
-+    QDomElement root = saved.documentElement();
-+    QDomElement modelNode = root.firstChildElement(QStringLiteral("electrocad-model"));
++    const QDomElement modelNode =
++        saved.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
 +    QVERIFY(!modelNode.isNull());
-+    root.removeChild(modelNode);
-+
-+    const QString modelJson = QStringLiteral(
-+        "{\"schema_version\":1,\"terminals\":[{\"component_id\":\"component-1\","
-+        "\"terminal_id\":\"terminal-1\"}],\"connections\":[],\"nets\":[]}");
-+    QDomElement persistedModel = saved.createElement(QStringLiteral("electrocad-model"));
-+    persistedModel.appendChild(saved.createTextNode(modelJson));
-+    root.appendChild(persistedModel);
++    const QString modelJson = modelNode.text();
++    QVERIFY(QJsonDocument::fromJson(modelJson.toUtf8()).isObject());
 +
 +    Diagram *restored = project.addNewDiagram();
 +    QVERIFY(restored);
@@ -86,6 +80,6 @@ new file mode 100644
 +    QVERIFY(!restoredModel.isNull());
 +    QCOMPARE(restoredModel.text(), modelJson);
 +}
-+
+
 +QTEST_MAIN(TestElectroCadModelRoundTrip)
 +#include "tst_electrocad_model_roundtrip.moc"
