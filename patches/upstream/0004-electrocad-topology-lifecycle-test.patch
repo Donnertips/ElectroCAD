@@ -34,15 +34,15 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,118 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
 +
 +    QElectroTech is free software: you can redistribute it and/or modify
-+    it under the terms of the GNU General Public License as published by
-+    the Free Software Foundation, either version 2 of the License, or
-+    (at your option) any later version.
++    it under the terms of the GNU General Public License
++    as published by the Free Software Foundation, either version 2 of the
++    License, or (at your option) any later version.
 +
 +    QElectroTech is distributed in the hope that it will be useful,
 +    but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -62,8 +62,9 @@ new file mode 100644
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
-+#include "electrocad/electricalmodel.h"
-+#include "electrocad/qetdiagramtopology.h"
++#include "../../src/electrocad/electricalmodel.h"
++#include "../../src/electrocad/editorcommandbridge.h"
++#include "../../src/electrocad/qetdiagramtopology.h"
 +
 +void TestElectroCadTopologyLifecycle::refreshNotificationAndCommandSuspension()
 +{
