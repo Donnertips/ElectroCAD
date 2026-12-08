@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -128,4 +128,13 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
+@@ -128,2 +128,11 @@
  target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
  
 +add_executable(tst_electrocad_topology_lifecycle
@@ -13,8 +13,6 @@ diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 +target_include_directories(tst_electrocad_topology_lifecycle PRIVATE ${QET_DIR}/sources)
 +target_link_libraries(tst_electrocad_topology_lifecycle PRIVATE qelectrotech_objects Qt::Test)
 +
- add_executable(tst_dimensionitem tst_dimensionitem.cpp)
- add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 new file mode 100644
 --- /dev/null
