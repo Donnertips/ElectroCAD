@@ -17,7 +17,10 @@ static void expect(bool condition, const char *message)
 
 static TerminalRef terminal(const char *component, const char *pin)
 {
-    return TerminalRef{component, pin};
+    TerminalRef reference;
+    reference.component_id = component;
+    reference.terminal_id = pin;
+    return reference;
 }
 
 static CircuitAssignment assignment()

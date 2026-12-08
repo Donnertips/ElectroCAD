@@ -89,7 +89,7 @@ CircuitDesign TopologyCircuitMapper::createDesign(const ElectricalModel &model,
     const QStringList errors = validate(assignment);
     if (!errors.isEmpty()) {
         if (error) {
-            *error = errors.join(QStringLiteral(" "));
+            *error = errors.join(QLatin1Char(' '));
         }
         return CircuitDesign{};
     }
