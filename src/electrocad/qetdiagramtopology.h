@@ -24,6 +24,9 @@ public:
 
     const ModelChange &lastChange() const noexcept { return m_last_change; }
 
+    bool restoredFromPersistence() const noexcept { return m_restored_from_persistence; }
+    bool persistenceError() const noexcept { return m_persistence_error; }
+
     void refreshNow();
     void setChangedCallback(std::function<void()> callback);
 
@@ -42,6 +45,8 @@ private:
     std::function<void()> m_changed_callback;
     bool m_refresh_pending = false;
     bool m_suspended = false;
+    bool m_restored_from_persistence = false;
+    bool m_persistence_error = false;
 };
 
 } // namespace electrocad

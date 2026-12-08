@@ -20,7 +20,8 @@ Estado: **integração inicial validada em CI Windows x64; integração funciona
 - [ ] Integração do modelo com operações reais do editor, comandos e undo/redo.
 - [ ] Sincronização segura entre alterações gráficas e modelo elétrico.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
-- [ ] Persistência e migração dos IDs ElectroCAD no projeto, incluindo recuperação do modelo ao abrir e migrações futuras.
+- [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
+- [ ] Persistência em disco e migração dos IDs ElectroCAD, incluindo teste real de guardar, fechar e reabrir projetos.
 - [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
 - [ ] Abrir, guardar e exportar projetos de referência com testes de ida e volta.
 - [ ] Editor unifilar/multifilar e experiência de desenho.

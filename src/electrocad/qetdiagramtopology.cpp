@@ -21,12 +21,28 @@ QetDiagramTopology::QetDiagramTopology(Diagram &diagram, QObject *parent) :
         m_diagram = nullptr;
     });
 
-    refreshNow();
+    ElectricalModel persistedModel;
+    const auto persistenceStatus =
+        QetDiagramAdapter::loadPersistedModel(diagram, &persistedModel);
+
+    if (persistenceStatus == QetDiagramAdapter::PersistedModelStatus::Restored) {
+        m_model = std::move(persistedModel);
+        m_restored_from_persistence = true;
+        m_revision = 1;
+    } else if (persistenceStatus == QetDiagramAdapter::PersistedModelStatus::Invalid) {
+        // Do not silently replace a corrupt saved model with a graph snapshot.
+        // Keep the error visible to the editor so a future recovery workflow
+        // can ask the user before discarding project data.
+        m_persistence_error = true;
+    } else {
+        m_model = QetDiagramAdapter::buildModel(diagram);
+        m_revision = 1;
+    }
 }
 
 void QetDiagramTopology::refreshNow()
 {
-    if (m_suspended) {
+    if (m_suspended || m_persistence_error) {
         return;
     }
 
@@ -62,7 +78,7 @@ void QetDiagramTopology::setSuspended(bool suspended)
 
 void QetDiagramTopology::scheduleRefresh()
 {
-    if (m_refresh_pending || m_suspended) {
+    if (m_refresh_pending || m_suspended || m_persistence_error) {
         return;
     }
 

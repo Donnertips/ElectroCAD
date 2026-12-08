@@ -2,10 +2,13 @@
 #include "qetdiagramadapter.h"
 
 #include "diagram.h"
+#include "dataBase/projectdatabase.h"
+#include "qetproject.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
 
+#include <QDomDocument>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -114,8 +117,6 @@ ElectricalModel QetDiagramAdapter::buildModel(const Diagram &diagram)
 
     std::map<std::size_t, std::vector<TerminalRef>> connectedGroups;
     for (std::size_t index = 0; index < references.size(); ++index) {
-        // A terminal belongs to a generated net only if at least one
-        // explicit conductor touches its connected component.
         if (connected[index]) {
             connectedGroups[findRoot(index)].push_back(references[index]);
         }
@@ -139,6 +140,64 @@ ElectricalModel QetDiagramAdapter::buildModel(const Diagram &diagram)
     }
 
     return model;
+}
+
+bool QetDiagramAdapter::importModelXml(const QString &xml, ElectricalModel *model)
+{
+    if (!model) {
+        return false;
+    }
+
+    QDomDocument document;
+    if (!document.setContent(xml)) {
+        return false;
+    }
+
+    const QDomElement root = document.documentElement();
+    if (root.isNull() || root.tagName() != QStringLiteral("electrocad-model")) {
+        return false;
+    }
+
+    bool ok = false;
+    ElectricalModel restored = importModelJson(root.text(), &ok);
+    if (!ok) {
+        return false;
+    }
+
+    *model = std::move(restored);
+    return true;
+}
+
+QetDiagramAdapter::PersistedModelStatus
+QetDiagramAdapter::loadPersistedModel(Diagram &diagram, ElectricalModel *model)
+{
+    if (!model || !diagram.project() || !diagram.project()->dataBase()) {
+        return PersistedModelStatus::NotFound;
+    }
+
+    const QString owner = diagram.uuid().toString();
+    const QStringList foreignBlocks =
+        diagram.project()->dataBase()->foreignBlocks(owner);
+
+    for (const QString &block : foreignBlocks) {
+        QDomDocument document;
+        if (!document.setContent(block)) {
+            continue;
+        }
+
+        const QDomElement root = document.documentElement();
+        if (root.isNull()
+            || root.tagName() != QStringLiteral("electrocad-model")) {
+            continue;
+        }
+
+        if (!importModelXml(block, model)) {
+            return PersistedModelStatus::Invalid;
+        }
+        return PersistedModelStatus::Restored;
+    }
+
+    return PersistedModelStatus::NotFound;
 }
 
 QString QetDiagramAdapter::exportModelJson(const Diagram &diagram)
