@@ -20,7 +20,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,99 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
