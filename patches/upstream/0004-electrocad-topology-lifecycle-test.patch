@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -128,4 +128,11 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
+@@ -128,4 +128,13 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
  target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
  
 +add_executable(tst_electrocad_topology_lifecycle
@@ -19,7 +19,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,12 @@
 +#pragma once
 +
 +#include <QObject>
@@ -36,7 +36,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,69 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
