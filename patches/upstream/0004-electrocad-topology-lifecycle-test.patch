@@ -117,7 +117,7 @@ new file mode 100644
 +    const electrocad::TerminalRef second{"component-B", "terminal-2"};
 +    QVERIFY(saved.registerTerminal(first));
 +    QVERIFY(saved.registerTerminal(second));
-+    QCOMPARE(saved.connect(first, second), electrocad::ConnectionError::None);
++    QVERIFY(saved.connect(first, second) == electrocad::ConnectionError::None);
 +
 +    const QString json = QString::fromUtf8(
 +        QJsonDocument(saved.toJson()).toJson(QJsonDocument::Compact));
