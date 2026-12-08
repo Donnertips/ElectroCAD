@@ -1,31 +1,46 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -128,4 +128,11 @@ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
- target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
- 
-+add_executable(tst_electrocad_topology_lifecycle tst_electrocad_topology_lifecycle.cpp)
+@@ -135,0 +135,9 @@
++add_executable(tst_electrocad_topology_lifecycle
++  tst_electrocad_topology_lifecycle.cpp
++  tst_electrocad_topology_lifecycle.h)
 +add_test(NAME tst_electrocad_topology_lifecycle COMMAND tst_electrocad_topology_lifecycle)
 +set_tests_properties(tst_electrocad_topology_lifecycle PROPERTIES
 +  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 +target_include_directories(tst_electrocad_topology_lifecycle PRIVATE ${QET_DIR}/sources)
 +target_link_libraries(tst_electrocad_topology_lifecycle PRIVATE qelectrotech_objects Qt::Test)
 +
- add_executable(tst_dimensionitem tst_dimensionitem.cpp)
- add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+new file mode 100644
+--- /dev/null
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -0,0 +1,12 @@
++#pragma once
++
++#include <QObject>
++
++class TestElectroCadTopologyLifecycle : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void refreshNotificationAndCommandSuspension();
++    void undoStackNotificationSchedulesRefresh();
++};
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,69 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
 +
 +    QElectroTech is free software: you can redistribute it and/or modify
-+    it under the terms of the GNU General Public License as published by
-+    the Free Software Foundation, either version 2 of the License, or
-+    (at your option) any later version.
++    it under the terms of the GNU General Public License
++    as published by the Free Software Foundation, either version 2 of the
++    License, or (at your option) any later version.
 +
 +    QElectroTech is distributed in the hope that it will be useful,
 +    but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -40,19 +55,11 @@ new file mode 100644
 +#include <QUndoCommand>
 +#include <QSignalSpy>
 +
++#include "tst_electrocad_topology_lifecycle.h"
 +#include "diagram.h"
-+#include "editorcommandbridge.h"
-+#include "qetdiagramtopology.h"
++#include "../../src/electrocad/editorcommandbridge.h"
++#include "../../../src/electrocad/qetdiagramtopology.h"
 +#include "qetproject.h"
-+
-+class TestElectroCadTopologyLifecycle : public QObject
-+{
-+    Q_OBJECT
-+
-+private slots:
-+    void refreshNotificationAndCommandSuspension();
-+    void undoStackNotificationSchedulesRefresh();
-+};
 +
 +void TestElectroCadTopologyLifecycle::refreshNotificationAndCommandSuspension()
 +{
@@ -95,5 +102,3 @@ new file mode 100644
 +}
 +
 +QTEST_MAIN(TestElectroCadTopologyLifecycle)
-+#include "tst_electrocad_topology_lifecycle.moc"
-+
