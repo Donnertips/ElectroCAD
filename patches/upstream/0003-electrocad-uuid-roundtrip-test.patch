@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -121,7 +121,14 @@ add_executable(tst_devicenavigator tst_devicenavigator.cpp)
+@@ -121,6 +121,13 @@ add_executable(tst_devicenavigator tst_devicenavigator.cpp)
  add_test(NAME tst_devicenavigator COMMAND tst_devicenavigator)
  target_include_directories(tst_devicenavigator PRIVATE ${QET_DIR}/sources ${QET_DIR}/sources/ui)
  target_link_libraries(tst_devicenavigator PRIVATE qelectrotech_objects Qt::Test)
@@ -19,7 +19,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,62 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
