@@ -1,9 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -128,2 +128,11 @@
- target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
- 
+@@ -135,0 +135,9 @@
 +add_executable(tst_electrocad_topology_lifecycle
 +  tst_electrocad_topology_lifecycle.cpp
 +  tst_electrocad_topology_lifecycle.h)
@@ -59,7 +57,7 @@ new file mode 100644
 +
 +#include "tst_electrocad_topology_lifecycle.h"
 +#include "diagram.h"
-+#include "../../../src/electrocad/editorcommandbridge.h"
++#include "../../src/electrocad/editorcommandbridge.h"
 +#include "../../../src/electrocad/qetdiagramtopology.h"
 +#include "qetproject.h"
 +
