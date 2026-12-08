@@ -20,7 +20,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,68 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -68,8 +68,8 @@ new file mode 100644
 +    root.removeChild(modelNode);
 +
 +    const QString modelJson = QStringLiteral(
-+        "{\\"schema_version\\":1,\\"terminals\\":[{\\"component_id\\":\\"component-1\\","
-+        "\\"terminal_id\\":\\"terminal-1\\"}],\\"connections\\":[],\\"nets\\":[]}");
++        "{\"schema_version\":1,\"terminals\":[{\"component_id\":\"component-1\","
++        "\"terminal_id\":\"terminal-1\"}],\"connections\":[],\"nets\":[]}");
 +    QDomElement persistedModel = saved.createElement(QStringLiteral("electrocad-model"));
 +    persistedModel.appendChild(saved.createTextNode(modelJson));
 +    root.appendChild(persistedModel);
