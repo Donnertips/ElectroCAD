@@ -8,7 +8,7 @@ O ElectroCAD será desenvolvido a partir de uma auditoria e adaptação do QElec
 
 ## Estado
 
-**Integração em validação.** Existe agora um núcleo C++ inicial para registo de terminais e ligações, ligado no CMake ao alvo do executável QElectroTech. O build integrado e os testes ainda aguardam confirmação no CI; não existe ainda um executável ElectroCAD validado.
+**Integração inicial validada em CI Windows x64.** O núcleo C++ de terminais, ligações e redes, o adaptador de topologia do diagrama, a persistência XML e os testes de ciclo de vida compilam e passam na pipeline de integração. O executável QElectroTech integrado é verificado no CI; ainda não existe um instalador ElectroCAD pronto para distribuição. A integração de edição, sincronização bidirecional e migrações do modelo continua em desenvolvimento.
 
 ## Arquitetura prevista
 

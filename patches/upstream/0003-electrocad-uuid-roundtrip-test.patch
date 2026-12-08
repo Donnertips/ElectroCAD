@@ -20,7 +20,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,63 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -40,6 +40,7 @@ new file mode 100644
 +    <http://www.gnu.org/licenses/>.
 +*/
 +#include <QtTest>
++#include <QJsonDocument>
 +
 +#include "diagram.h"
 +#include "qetproject.h"
@@ -61,17 +62,24 @@ new file mode 100644
 +    const QUuid originalUuid = original->uuid();
 +    QDomDocument saved = original->toXml();
 +    QVERIFY(!saved.isNull());
-+    QCOMPARE(saved.elementsByTagName(QStringLiteral("electrocad-model")).size(), 1);
++
++    const QDomElement modelNode =
++        saved.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
++    QVERIFY(!modelNode.isNull());
++    const QString modelJson = modelNode.text();
++    QVERIFY(QJsonDocument::fromJson(modelJson.toUtf8()).isObject());
 +
 +    Diagram *restored = project.addNewDiagram();
 +    QVERIFY(restored);
-+    QDomDocument document = saved;
-+    QVERIFY(restored->fromXml(document));
++    QVERIFY(restored->fromXml(saved));
 +    QCOMPARE(restored->uuid(), originalUuid);
 +
-+    QDomDocument resaved = restored->toXml();
++    const QDomDocument resaved = restored->toXml();
 +    QVERIFY(!resaved.isNull());
-+    QCOMPARE(resaved.elementsByTagName(QStringLiteral("electrocad-model")).size(), 1);
++    const QDomElement restoredModel =
++        resaved.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
++    QVERIFY(!restoredModel.isNull());
++    QCOMPARE(restoredModel.text(), modelJson);
 +}
 +
 +QTEST_MAIN(TestElectroCadModelRoundTrip)
