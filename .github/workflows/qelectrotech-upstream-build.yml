@@ -105,7 +105,7 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --ignore-whitespace --whitespace=nowarn "$patch_file"
@@ -123,6 +123,7 @@ jobs:
             grep -q 'tst_electrocad_model_roundtrip' tests/qttest/CMakeLists.txt
             grep -q 'tst_electrocad_topology_lifecycle' tests/qttest/CMakeLists.txt
             grep -q 'modelAddressedConnectDisconnectUndoRedo' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'projectSaveCloseReopenRestoresNonEmptyElectricalModel' tests/qttest/tst_electrocad_model_roundtrip.cpp
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree
