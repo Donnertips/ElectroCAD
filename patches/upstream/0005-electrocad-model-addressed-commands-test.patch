@@ -52,7 +52,6 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    diagram->undoStack().redo();
 +    QVERIFY(topology.model().connections().empty());
 +}
-
 @@ -213,0 +258,35 @@
 +void TestElectroCadTopologyLifecycle::refusesEditsWhenPersistedModelIsCorrupt()
 +{
