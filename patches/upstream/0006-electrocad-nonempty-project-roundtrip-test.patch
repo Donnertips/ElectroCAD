@@ -9,7 +9,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +#include "qetgraphicsitem/element.h"
 +#include "qetgraphicsitem/terminal.h"
 +#include "undocommand/addgraphicsobjectcommand.h"
-@@ -35,0 +43 @@
+@@ -35,0 +42 @@
 +    void projectSaveCloseReopenRestoresNonEmptyElectricalModel();
 @@ -97,0 +106,79 @@
 +Element *makeRoundTripElement(QETProject *project, const QString &name)
