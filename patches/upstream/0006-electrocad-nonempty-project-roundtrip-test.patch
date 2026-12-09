@@ -1,0 +1,93 @@
+diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+--- a/tests/qttest/tst_electrocad_model_roundtrip.cpp
++++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+@@ -25,0 +26,7 @@
++#include "ElementsCollection/elementslocation.h"
++#include "ElementsCollection/xmlelementcollection.h"
++#include "factory/elementfactory.h"
++#include "qetgraphicsitem/conductor.h"
++#include "qetgraphicsitem/element.h"
++#include "qetgraphicsitem/terminal.h"
++#include "undocommand/addgraphicsobjectcommand.h"
+@@ -35,0 +43 @@
++    void projectSaveCloseReopenRestoresNonEmptyElectricalModel();
+@@ -97,0 +106,79 @@
++Element *makeRoundTripElement(QETProject *project, const QString &name)
++{
++    auto *collection = project->embeddedElementCollection();
++    if (!collection->exist(QStringLiteral("import/%1.elmt").arg(name))) {
++        QDomDocument definition;
++        const QString xml = QStringLiteral(
++            "<definition type=\"element\" link_type=\"simple\" uuid=\"%1\" "
++            "width=\"20\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
++            "<names><name lang=\"en\">Round trip test</name></names>"
++            "<description><line x1=\"0\" y1=\"-10\" x2=\"0\" y2=\"10\"/>"
++            "<terminal x=\"0\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
++            "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
++            "</description></definition>")
++            .arg(QUuid::createUuid().toString(), QUuid::createUuid().toString(),
++                 QUuid::createUuid().toString());
++        if (!definition.setContent(xml)
++            || !collection->addElementDefinition(QStringLiteral("import"), name,
++                                                  definition.documentElement())) {
++            return nullptr;
++        }
++    }
++
++    int state = 0;
++    Element *element = ElementFactory::Instance()->createElement(
++        ElementsLocation(QStringLiteral("embed://import/%1.elmt").arg(name), project),
++        nullptr, &state);
++    if (state || !element) {
++        delete element;
++        return nullptr;
++    }
++    return element;
++}
++
++void TestElectroCadModelRoundTrip::projectSaveCloseReopenRestoresNonEmptyElectricalModel()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-nonempty-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++    electrocad::ElectricalModel expected;
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        Element *first = makeRoundTripElement(&project, QStringLiteral("electrocad_roundtrip_a"));
++        Element *second = makeRoundTripElement(&project, QStringLiteral("electrocad_roundtrip_b"));
++        QVERIFY(first);
++        QVERIFY(second);
++        diagram->addItem(first);
++        diagram->addItem(second);
++        first->setPos(100, 300);
++        second->setPos(300, 300);
++        auto *conductor = new Conductor(first->terminals().at(0), second->terminals().at(1));
++        diagram->undoStack().push(new AddGraphicsObjectCommand(conductor, diagram, QPointF()));
++
++        electrocad::QetDiagramTopology topology(*diagram);
++        expected = topology.model();
++        QCOMPARE(expected.connections().size(), std::size_t(1));
++        QCOMPARE(expected.diff(electrocad::ElectricalModel{}).added_terminals.size(), std::size_t(4));
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        electrocad::QetDiagramTopology topology(*diagrams.first());
++        QVERIFY(topology.restoredFromPersistence());
++        QVERIFY(!topology.persistenceError());
++        QCOMPARE(topology.model(), expected);
++        QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    }
++}
