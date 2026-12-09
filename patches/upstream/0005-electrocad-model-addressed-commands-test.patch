@@ -6,7 +6,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -213,0 +214,43 @@
+@@ -213,0 +214,44 @@
 +void TestElectroCadTopologyLifecycle::modelAddressedConnectDisconnectUndoRedo()
 +{
 +    QETProject project;
