@@ -92,13 +92,32 @@ int main()
     require(with_net.assignTerminalToNet(q1_1, "N-001") == NetError::None,
             "assign first terminal");
     require(with_net != first, "net membership makes models differ");
-    require(with_net.diff(first).empty(),
-            "net-only change has no terminal or connection delta");
+    const auto net_added = with_net.diff(first);
+    require(!net_added.empty(), "net-only change produces a non-empty diff");
+    require(net_added.added_nets.size() == 1, "new net is reported");
+    require(net_added.added_nets.front().id == "N-001", "added net identity is preserved");
+    require(net_added.modified_nets.empty(), "new net is not reported as modified");
 
     ElectricalModel same_net = baseModel();
     same_net.createNet("N-001");
     same_net.assignTerminalToNet(q1_1, "N-001");
     require(with_net == same_net, "models with identical nets are equal");
+    require(with_net.diff(same_net).empty(), "identical net membership has an empty diff");
+
+    ElectricalModel expanded_net = same_net;
+    require(expanded_net.assignTerminalToNet(q1_2, "N-001") == NetError::None,
+            "add a second terminal to existing net");
+    const auto net_modified = expanded_net.diff(same_net);
+    require(net_modified.modified_nets.size() == 1,
+            "net membership change is reported as a modification");
+    require(net_modified.modified_nets.front().before.terminals.size() == 1,
+            "modified net contains its previous membership");
+    require(net_modified.modified_nets.front().after.terminals.size() == 2,
+            "modified net contains its new membership");
+
+    const auto net_removed = same_net.diff(with_net);
+    require(net_removed.removed_nets.size() == 0,
+            "same net identity and membership are not reported as removed");
 
     return EXIT_SUCCESS;
 }
