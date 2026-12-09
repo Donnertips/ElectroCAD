@@ -15,7 +15,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,15 @@
 +#pragma once
 +
 +#include <QObject>
@@ -29,12 +29,13 @@ new file mode 100644
 +    void undoStackNotificationSchedulesRefresh();
 +    void restoresPersistedModelFromForeignFolioBlock();
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
++    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
 +};
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,213 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -57,14 +58,57 @@ new file mode 100644
 +#include <QUndoCommand>
 +#include <QSignalSpy>
 +#include <QJsonDocument>
++#include <QDomDocument>
++#include <QUuid>
 +
 +#include "tst_electrocad_topology_lifecycle.h"
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
++#include "ElementsCollection/elementslocation.h"
++#include "ElementsCollection/xmlelementcollection.h"
++#include "factory/elementfactory.h"
++#include "qetgraphicsitem/conductor.h"
++#include "qetgraphicsitem/element.h"
++#include "qetgraphicsitem/terminal.h"
++#include "undocommand/addgraphicsobjectcommand.h"
 +#include "../../../src/electrocad/electricalmodel.h"
 +#include "../../../src/electrocad/editorcommandbridge.h"
 +#include "../../../src/electrocad/qetdiagramtopology.h"
++
++namespace {
++
++Element *makeTopologyTestElement(QETProject *project, const QString &name)
++{
++    auto *collection = project->embeddedElementCollection();
++    if (!collection->exist(QStringLiteral("import/%1.elmt").arg(name))) {
++        QDomDocument definition;
++        definition.setContent(
++            QString(R"(<definition type="element" link_type="simple" uuid="%1" width="20" height="40" hotspot_x="10" hotspot_y="20">
++<names><name lang="en">Topology test</name></names>
++<description><line x1="0" y1="-10" x2="0" y2="10"/>
++<terminal x="0" y="-20" orientation="n" uuid="%2"/><terminal x="0" y="20" orientation="s" uuid="%3"/>
++</description></definition>)")
++                .arg(QUuid::createUuid().toString(), QUuid::createUuid().toString(),
++                     QUuid::createUuid().toString()));
++        if (!collection->addElementDefinition(QStringLiteral("import"), name,
++                                               definition.documentElement())) {
++            return nullptr;
++        }
++    }
++
++    int state = 0;
++    Element *element = ElementFactory::Instance()->createElement(
++        ElementsLocation(QStringLiteral("embed://import/%1.elmt").arg(name), project),
++        nullptr, &state);
++    if (state || !element) {
++        delete element;
++        return nullptr;
++    }
++    return element;
++}
++
++} // namespace
 +
 +void TestElectroCadTopologyLifecycle::refreshNotificationAndCommandSuspension()
 +{
@@ -151,5 +195,57 @@ new file mode 100644
 +    QVERIFY(topology.persistenceError());
 +    QCOMPARE(topology.model(), electrocad::ElectricalModel{});
 +}
++
++void TestElectroCadTopologyLifecycle::diagramEditsUndoRedoRefreshTopologyAndPreserveIds()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    Element *first = makeTopologyTestElement(&project, QStringLiteral("electrocad_topology_first"));
++    Element *second = makeTopologyTestElement(&project, QStringLiteral("electrocad_topology_second"));
++    QVERIFY(first);
++    QVERIFY(second);
++    diagram->addItem(first);
++    first->setPos(100, 300);
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    electrocad::EditorCommandBridge bridge(*diagram, topology);
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++    QVERIFY(topology.model().connections().empty());
++
++    Terminal *keptTerminal = first->terminals().at(0);
++    Terminal *newTerminal = second->terminals().at(1);
++    const electrocad::TerminalRef firstRef{
++        first->uuid().toString(QUuid::WithoutBraces).toStdString(),
++        keptTerminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++    const electrocad::TerminalRef secondRef{
++        second->uuid().toString(QUuid::WithoutBraces).toStdString(),
++        newTerminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++
++    auto *step = new QUndoCommand(QStringLiteral("Add symbol and conductor"));
++    new AddGraphicsObjectCommand(second, diagram, QPointF(100, 100), step);
++    auto *conductor = new Conductor(newTerminal, keptTerminal);
++    new AddGraphicsObjectCommand(conductor, diagram, QPointF(), step);
++    diagram->undoStack().push(step);
++
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 4);
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    const auto connectionAfterRedo = topology.model().connections().front();
++    QVERIFY((connectionAfterRedo.from == firstRef && connectionAfterRedo.to == secondRef)
++            || (connectionAfterRedo.from == secondRef && connectionAfterRedo.to == firstRef));
++
++    diagram->undoStack().undo();
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++    QVERIFY(topology.model().connections().empty());
++
++    diagram->undoStack().redo();
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 4);
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    const auto connectionAfterSecondRedo = topology.model().connections().front();
++    QVERIFY((connectionAfterSecondRedo.from == firstRef && connectionAfterSecondRedo.to == secondRef)
++            || (connectionAfterSecondRedo.from == secondRef && connectionAfterSecondRedo.to == firstRef));
++}
++
 +
 +QTEST_MAIN(TestElectroCadTopologyLifecycle)
