@@ -13,7 +13,6 @@
 #include <QUndoStack>
 #include <QUuid>
 
-#include <memory>
 
 namespace electrocad {
 namespace {
@@ -140,7 +139,9 @@ EditorCommandBridge::EditResult EditorCommandBridge::connectTerminals(
     }
 
     auto *conductor = new Conductor(first, second);
-    if (!conductor->isValid()) {
+    // The pinned QElectroTech version has no Conductor::isValid().
+    // Validate the terminal pointers used by the topology adapter instead.
+    if (!conductor->terminal1 || !conductor->terminal2) {
         delete conductor;
         return EditResult::InvalidConductor;
     }
