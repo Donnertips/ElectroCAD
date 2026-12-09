@@ -111,6 +111,53 @@ void testMalformedModelStructuresAreRejected()
     assert(!ok);
 }
 
+void testMalformedModelIsRejectedAtomically()
+{
+    ElectricalModel model;
+    const TerminalRef a{"component-a", "terminal-1"};
+    const TerminalRef b{"component-b", "terminal-1"};
+    assert(model.registerTerminal(a));
+    assert(model.registerTerminal(b));
+    assert(model.connect(a, b) == ConnectionError::None);
+
+    QJsonObject duplicateEdge = model.toJson();
+    QJsonArray edges = duplicateEdge.value("connections").toArray();
+    edges.append(edges.first());
+    duplicateEdge["connections"] = edges;
+
+    bool ok = true;
+    const ElectricalModel duplicateRestored =
+        ElectricalModel::fromJson(duplicateEdge, &ok);
+    assert(!ok);
+    assert(duplicateRestored == ElectricalModel{});
+
+    QJsonObject wrongType = model.toJson();
+    wrongType["connections"] = QStringLiteral("not-an-array");
+    const ElectricalModel wrongTypeRestored =
+        ElectricalModel::fromJson(wrongType, &ok);
+    assert(!ok);
+    assert(wrongTypeRestored == ElectricalModel{});
+
+    QJsonObject malformedNet = model.toJson();
+    QJsonArray nets;
+    QJsonObject net;
+    net["id"] = QStringLiteral("NET-1");
+    net["terminals"] = QStringLiteral("not-an-array");
+    nets.append(net);
+    malformedNet["nets"] = nets;
+    const ElectricalModel malformedNetRestored =
+        ElectricalModel::fromJson(malformedNet, &ok);
+    assert(!ok);
+    assert(malformedNetRestored == ElectricalModel{});
+
+    QJsonObject fractionalVersion = model.toJson();
+    fractionalVersion["schema_version"] = 1.5;
+    const ElectricalModel fractionalRestored =
+        ElectricalModel::fromJson(fractionalVersion, &ok);
+    assert(!ok);
+    assert(fractionalRestored == ElectricalModel{});
+}
+
 void testMalformedJsonIsRejected()
 {
     bool ok = true;
@@ -132,6 +179,7 @@ int main()
     testLegacyUnversionedJsonRemainsReadable();
     testUnsupportedSchemaVersionIsRejected();
     testMalformedModelStructuresAreRejected();
+    testMalformedModelIsRejectedAtomically();
 
     std::cout << "persistence integration tests passed\n";
     return 0;
