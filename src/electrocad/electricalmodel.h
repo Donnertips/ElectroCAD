@@ -59,16 +59,26 @@ enum class NetError {
 
 // Structural difference between two topology snapshots. Connections are
 // reported with their endpoints in canonical (sorted) order.
+struct NetChange {
+    ElectricalNet before;
+    ElectricalNet after;
+};
+
 struct ModelChange {
     std::vector<TerminalRef> added_terminals;
     std::vector<TerminalRef> removed_terminals;
     std::vector<Connection> added_connections;
     std::vector<Connection> removed_connections;
+    std::vector<ElectricalNet> added_nets;
+    std::vector<ElectricalNet> removed_nets;
+    std::vector<NetChange> modified_nets;
 
     bool empty() const noexcept
     {
         return added_terminals.empty() && removed_terminals.empty()
-            && added_connections.empty() && removed_connections.empty();
+            && added_connections.empty() && removed_connections.empty()
+            && added_nets.empty() && removed_nets.empty()
+            && modified_nets.empty();
     }
 };
 
