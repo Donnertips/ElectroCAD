@@ -21,6 +21,7 @@ Estado: **integração inicial validada em CI Windows x64; o adaptador continua 
 - [ ] Comandos do editor que editem o modelo elétrico como fonte de verdade e undo/redo coerente para essas operações.
 - [ ] Sincronização bidirecional segura e sem ciclos entre modelo elétrico e alterações gráficas.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
+- [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
 - [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
 - [ ] Persistência em disco e migração dos IDs ElectroCAD para projetos com símbolos, terminais e condutores reais, incluindo round-trip não vazio.
