@@ -19,6 +19,7 @@ public:
     enum class EditResult {
         Success,
         DiagramUnavailable,
+        PersistenceError,
         TerminalNotFound,
         SameTerminal,
         AlreadyConnected,
