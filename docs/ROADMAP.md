@@ -11,19 +11,21 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 ## Fase 1 — Integração do motor CAD elétrico
 
-Estado: **integração inicial validada em CI Windows x64; integração funcional com o editor e persistência continuam em desenvolvimento. A base upstream Qt6/KF6 permanece experimental.**
+Estado: **integração inicial validada em CI Windows x64; o adaptador continua read-only e a sincronização bidirecional, persistência de topologia não vazia e experiência de desenho ainda não estão concluídas. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
 - [x] Testes do modelo próprio e testes upstream executados em CI Windows.
 - [x] Adaptador read-only da topologia nativa Diagram/Element/Terminal/Conductor integrado na main e validado nos runs 45901278849 e 45901297058.
-- [ ] Integração do modelo com operações reais do editor, comandos e undo/redo.
-- [ ] Sincronização segura entre alterações gráficas e modelo elétrico.
+- [x] Teste de integração de alterações gráficas reais com símbolo e condutor, incluindo undo/redo e preservação dos UUIDs dos terminais (PR #27; CI Windows x64 run 48304903969).
+- [ ] Comandos do editor que editem o modelo elétrico como fonte de verdade e undo/redo coerente para essas operações.
+- [ ] Sincronização bidirecional segura e sem ciclos entre modelo elétrico e alterações gráficas.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
-- [ ] Persistência em disco e migração dos IDs ElectroCAD, incluindo teste real de guardar, fechar e reabrir projetos.
+- [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
+- [ ] Persistência em disco e migração dos IDs ElectroCAD para projetos com símbolos, terminais e condutores reais, incluindo round-trip não vazio.
 - [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
-- [ ] Abrir, guardar e exportar projetos de referência com testes de ida e volta.
+- [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta.
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [ ] Potenciais e continuidade elétrica, incluindo modelos funcionais validados de aparelhos.
 - [ ] Identificação/numeração de condutores, referências cruzadas e diagnóstico.
