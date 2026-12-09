@@ -18,6 +18,12 @@ O ElectroCAD será desenvolvido a partir de uma auditoria e adaptação do QElec
 - Dados de projeto: preservar compatibilidade e definir migrações antes de alterar formatos existentes.
 - Plataforma alvo inicial: Windows 64-bit.
 
+## Pré-visualização Windows
+
+O workflow de integração prepara um pacote Windows x64 portátil, com executável, bibliotecas Qt e recursos do QElectroTech. Quando a validação terminar com sucesso, o pacote ficará disponível no separador **Actions**, no artefacto `ElectroCAD-Windows-x64-preview` do workflow correspondente.
+
+Esta pré-visualização permite testar o motor de desenho integrado. Ainda não representa a versão final da interface ElectroCAD nem um instalador de produção. Os módulos próprios de engenharia continuam em integração.
+
 ## Documentação
 
 - [Auditoria técnica do QElectroTech](docs/QELECTROTECH_AUDIT.md)
