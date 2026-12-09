@@ -21,6 +21,7 @@ on:
       - feature/editor-topology-integration
       - feature/topology-editor-sync
       - feature/topology-change-notifications
+      - feature/phase1-editor-model-commands
     paths:
       - "CMakeLists.txt"
       - "src/electrocad/**"
