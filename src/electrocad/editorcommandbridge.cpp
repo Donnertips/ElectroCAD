@@ -122,6 +122,9 @@ EditorCommandBridge::EditResult EditorCommandBridge::connectTerminals(
     if (!m_diagram) {
         return EditResult::DiagramUnavailable;
     }
+    if (m_topology && m_topology->persistenceError()) {
+        return EditResult::PersistenceError;
+    }
     if (from == to) {
         return EditResult::SameTerminal;
     }
@@ -157,6 +160,9 @@ EditorCommandBridge::EditResult EditorCommandBridge::disconnectTerminals(
 {
     if (!m_diagram) {
         return EditResult::DiagramUnavailable;
+    }
+    if (m_topology && m_topology->persistenceError()) {
+        return EditResult::PersistenceError;
     }
     if (from == to) {
         return EditResult::SameTerminal;
