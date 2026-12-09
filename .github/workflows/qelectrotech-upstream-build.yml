@@ -172,6 +172,11 @@ jobs:
           exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
           test -n "$exe"
           test "$(stat -c%s "$exe")" -gt 100000
+          exe_dir="$(dirname "$exe")"
+          for runtime in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
+            test -f "/ucrt64/bin/$runtime"
+            cp "/ucrt64/bin/$runtime" "$exe_dir/"
+          done
           echo "Packaged executable: $exe"
           find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
 
