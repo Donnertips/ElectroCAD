@@ -168,6 +168,31 @@ ModelChange ElectricalModel::diff(const ElectricalModel &previous) const
         change.removed_connections.push_back({key.first, key.second});
     }
 
+    // Nets are first-class topology data too. Report creation/removal and
+    // membership changes instead of hiding them behind an empty diff.
+    for (const auto &entry : nets_) {
+        const auto previousNet = previous.nets_.find(entry.first);
+        if (previousNet == previous.nets_.end()) {
+            change.added_nets.push_back(entry.second);
+            continue;
+        }
+
+        const std::set<TerminalRef> currentMembers(
+            entry.second.terminals.begin(), entry.second.terminals.end());
+        const std::set<TerminalRef> previousMembers(
+            previousNet->second.terminals.begin(),
+            previousNet->second.terminals.end());
+        if (currentMembers != previousMembers) {
+            change.modified_nets.push_back({previousNet->second, entry.second});
+        }
+    }
+
+    for (const auto &entry : previous.nets_) {
+        if (nets_.find(entry.first) == nets_.end()) {
+            change.removed_nets.push_back(entry.second);
+        }
+    }
+
     return change;
 }
 
