@@ -32,19 +32,16 @@ enum class ConnectionError {
     EmptyIdentifier,
     UnknownTerminal,
     SelfConnection,
-    DuplicateConnection
+    DuplicateConnection,
+    ConnectionNotFound
 };
 
-// A net is an electrical node/network. Three or more assigned terminals
-// represent a branch without implying any device's internal continuity.
 struct ElectricalNet {
     std::string id;
     std::vector<TerminalRef> terminals;
 
     bool operator==(const ElectricalNet &other) const
     {
-        // Membership is a set: the order in which terminals were assigned
-        // must not change the identity or equality of an electrical net.
         return id == other.id
             && std::set<TerminalRef>(terminals.begin(), terminals.end())
                 == std::set<TerminalRef>(other.terminals.begin(), other.terminals.end());
@@ -61,8 +58,6 @@ enum class NetError {
     TerminalNotAssigned
 };
 
-// Structural difference between two topology snapshots. Connections are
-// reported with their endpoints in canonical (sorted) order.
 struct NetChange {
     ElectricalNet before;
     ElectricalNet after;
@@ -89,34 +84,26 @@ struct ModelChange {
 class ElectricalModel final {
 public:
     bool registerTerminal(const TerminalRef &terminal);
+    bool unregisterTerminal(const TerminalRef &terminal);
     ConnectionError connect(const TerminalRef &from, const TerminalRef &to);
+    ConnectionError disconnect(const TerminalRef &from, const TerminalRef &to);
     bool hasTerminal(const TerminalRef &terminal) const;
     const std::vector<Connection> &connections() const noexcept;
 
     bool createNet(const std::string &net_id);
+    bool removeNet(const std::string &net_id);
     NetError assignTerminalToNet(const TerminalRef &terminal, const std::string &net_id);
     NetError removeTerminalFromNet(const TerminalRef &terminal);
     const ElectricalNet *net(const std::string &net_id) const noexcept;
     const ElectricalNet *netForTerminal(const TerminalRef &terminal) const noexcept;
     const std::map<std::string, ElectricalNet> &nets() const noexcept;
 
-    // Two models are equal when they hold the same terminals, the same
-    // connections (regardless of direction or insertion order) and the same
-    // nets with the same members.
     bool operator==(const ElectricalModel &other) const;
     bool operator!=(const ElectricalModel &other) const { return !(*this == other); }
-
-    // Terminals and connections present in this model but not in
-    // `previous` (added) and the other way round (removed).
     ModelChange diff(const ElectricalModel &previous) const;
 
-    // Persistence: serialize to JSON and restore from JSON. Round-trip
-    // preserves terminals, connections and nets exactly.
     QJsonObject toJson() const;
     static ElectricalModel fromJson(const QJsonObject &json, bool *ok = nullptr);
-
-    // Convenience: restore from a JSON text. Sets *ok to false and returns
-    // an empty model if the text is not a JSON object.
     static ElectricalModel fromJsonString(const QString &text, bool *ok = nullptr)
     {
         if (ok) {
