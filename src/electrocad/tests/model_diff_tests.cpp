@@ -115,9 +115,9 @@ int main()
     require(net_modified.modified_nets.front().after.terminals.size() == 2,
             "modified net contains its new membership");
 
-    const auto net_removed = same_net.diff(with_net);
-    require(net_removed.removed_nets.size() == 0,
-            "same net identity and membership are not reported as removed");
+    const auto net_removed = first.diff(with_net);
+    require(net_removed.removed_nets.size() == 1,
+            "removed net is reported when comparing against a model without it");
 
     return EXIT_SUCCESS;
 }
