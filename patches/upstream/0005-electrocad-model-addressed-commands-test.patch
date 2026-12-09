@@ -1,0 +1,53 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -14,0 +15 @@
++    void modelAddressedConnectDisconnectUndoRedo();
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -213,0 +214,43 @@
++void TestElectroCadTopologyLifecycle::modelAddressedConnectDisconnectUndoRedo()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    Element *first = makeTopologyTestElement(&project, QStringLiteral("electrocad_command_first"));
++    Element *second = makeTopologyTestElement(&project, QStringLiteral("electrocad_command_second"));
++    QVERIFY(first);
++    QVERIFY(second);
++    diagram->addItem(first);
++    diagram->addItem(second);
++    first->setPos(100, 300);
++    second->setPos(300, 300);
++
++    Terminal *firstTerminal = first->terminals().at(0);
++    Terminal *secondTerminal = second->terminals().at(1);
++    const electrocad::TerminalRef firstRef{
++        first->uuid().toString(QUuid::WithoutBraces).toStdString(),
++        firstTerminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++    const electrocad::TerminalRef secondRef{
++        second->uuid().toString(QUuid::WithoutBraces).toStdString(),
++        secondTerminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    electrocad::EditorCommandBridge bridge(*diagram, topology);
++    QVERIFY(topology.model().connections().empty());
++
++    QVERIFY(bridge.connectTerminals(firstRef, secondRef)
++            == electrocad::EditorCommandBridge::EditResult::Success);
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    diagram->undoStack().undo();
++    QVERIFY(topology.model().connections().empty());
++    diagram->undoStack().redo();
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++
++    QVERIFY(bridge.disconnectTerminals(firstRef, secondRef)
++            == electrocad::EditorCommandBridge::EditResult::Success);
++    QVERIFY(topology.model().connections().empty());
++    diagram->undoStack().undo();
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    diagram->undoStack().redo();
++    QVERIFY(topology.model().connections().empty());
++}
