@@ -20,7 +20,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,99 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -41,9 +41,13 @@ new file mode 100644
 +*/
 +#include <QtTest>
 +#include <QJsonDocument>
++#include <QTemporaryDir>
 +
 +#include "diagram.h"
 +#include "qetproject.h"
++#include "qetresult.h"
++#include "../../../src/electrocad/electricalmodel.h"
++#include "../../../src/electrocad/qetdiagramtopology.h"
 +
 +class TestElectroCadModelRoundTrip : public QObject
 +{
@@ -51,6 +55,7 @@ new file mode 100644
 +
 +private slots:
 +    void folioUuidAndModelNodeRoundTrip();
++    void projectSaveCloseReopenRestoresElectricalModel();
 +};
 +
 +void TestElectroCadModelRoundTrip::folioUuidAndModelNodeRoundTrip()
@@ -80,6 +85,37 @@ new file mode 100644
 +        resaved.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
 +    QVERIFY(!restoredModel.isNull());
 +    QCOMPARE(restoredModel.text(), modelJson);
++}
++
++void TestElectroCadModelRoundTrip::projectSaveCloseReopenRestoresElectricalModel()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        project.setFilePath(projectPath);
++
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++
++        electrocad::QetDiagramTopology topology(*diagrams.first());
++        QVERIFY(topology.restoredFromPersistence());
++        QVERIFY(!topology.persistenceError());
++        QCOMPARE(topology.model(), electrocad::ElectricalModel{});
++    }
 +}
 +
 +QTEST_MAIN(TestElectroCadModelRoundTrip)
