@@ -9,8 +9,15 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +#include "qetgraphicsitem/element.h"
 +#include "qetgraphicsitem/terminal.h"
 +#include "undocommand/addgraphicsobjectcommand.h"
-@@ -35,0 +42 @@
+@@ -36,6 +43,7 @@ class TestElectroCadModelRoundTrip : public QObject
+ {
+     Q_OBJECT
+ 
+ private slots:
+     void folioUuidAndModelNodeRoundTrip();
+     void projectSaveCloseReopenRestoresElectricalModel();
 +    void projectSaveCloseReopenRestoresNonEmptyElectricalModel();
+ };
 @@ -97,0 +106,79 @@
 +Element *makeRoundTripElement(QETProject *project, const QString &name)
 +{
