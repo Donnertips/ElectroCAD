@@ -214,8 +214,16 @@ ElectricalModel ElectricalModel::fromJson(const QJsonObject &json, bool *ok)
 {
     ElectricalModel model;
     if (ok) *ok = false;
-    const int version = json.contains("schema_version") ? (json["schema_version"].isDouble() ? json["schema_version"].toInt(-1) : -1) : 0;
-    if (version < 0 || version > 1 || !json.contains("terminals") || !json["terminals"].isArray()) return model;
+    // Unversioned documents are legacy v0. Accept only the exact supported
+    // version value; fractional or non-numeric versions must not be truncated.
+    if (json.contains("schema_version")) {
+        const QJsonValue version = json.value("schema_version");
+        if (!version.isDouble() || version.toInt(-1) != 1
+            || version.toDouble() != 1.0) {
+            return ElectricalModel{};
+        }
+    }
+    if (!json.contains("terminals") || !json["terminals"].isArray()) return model;
     if ((json.contains("connections") && !json["connections"].isArray()) || (json.contains("nets") && !json["nets"].isArray())) return model;
     for (const auto &value : json["terminals"].toArray()) {
         if (!value.isObject()) return ElectricalModel{};
