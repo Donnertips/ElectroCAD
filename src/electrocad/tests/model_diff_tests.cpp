@@ -36,14 +36,12 @@ int main()
     const TerminalRef x1_1{"X1", "1"};
     const TerminalRef x2_1{"X2", "1"};
 
-    // Identical content compares equal and produces an empty change set.
     const ElectricalModel first = baseModel();
     const ElectricalModel second = baseModel();
     require(first == second, "identically built models are equal");
     require(!(first != second), "identical models are not different");
     require(first.diff(second).empty(), "identical models have an empty diff");
 
-    // Connection direction and insertion order do not affect equality.
     ElectricalModel reversed;
     reversed.registerTerminal(x1_1);
     reversed.registerTerminal(q1_2);
@@ -52,7 +50,6 @@ int main()
             "connect in reverse direction");
     require(first == reversed, "direction and registration order do not matter");
 
-    // Adding a terminal and a connection is reported as an addition.
     ElectricalModel grown = baseModel();
     require(grown.registerTerminal(x2_1), "register extra terminal");
     require(grown.connect(q1_2, x2_1) == ConnectionError::None,
@@ -67,7 +64,6 @@ int main()
     require(added.added_connections.size() == 1, "one connection added");
     require(added.removed_connections.empty(), "no connection removed on growth");
 
-    // The reverse direction reports the same items as removals.
     const auto removed = first.diff(grown);
     require(removed.removed_terminals.size() == 1, "one terminal removed");
     require(removed.removed_terminals.front() == x2_1, "removed terminal is X2:1");
@@ -75,7 +71,6 @@ int main()
     require(removed.removed_connections.size() == 1, "one connection removed");
     require(removed.added_connections.empty(), "no connection added on shrink");
 
-    // Removing only a connection leaves the terminals untouched.
     ElectricalModel without_connection;
     without_connection.registerTerminal(q1_1);
     without_connection.registerTerminal(q1_2);
@@ -85,8 +80,6 @@ int main()
             "terminals unchanged when only a connection is removed");
     require(dropped.removed_connections.size() == 1, "connection removal detected");
 
-    // Net membership alone changes equality even if terminals and
-    // connections are the same.
     ElectricalModel with_net = baseModel();
     require(with_net.createNet("N-001"), "create net");
     require(with_net.assignTerminalToNet(q1_1, "N-001") == NetError::None,
@@ -114,6 +107,15 @@ int main()
             "modified net contains its previous membership");
     require(net_modified.modified_nets.front().after.terminals.size() == 2,
             "modified net contains its new membership");
+
+    ElectricalModel reverse_membership = baseModel();
+    reverse_membership.createNet("N-001");
+    reverse_membership.assignTerminalToNet(q1_2, "N-001");
+    reverse_membership.assignTerminalToNet(q1_1, "N-001");
+    require(expanded_net == reverse_membership,
+            "net member assignment order does not affect model equality");
+    require(expanded_net.diff(reverse_membership).empty(),
+            "same net members in another order produce an empty diff");
 
     const auto net_removed = first.diff(with_net);
     require(net_removed.removed_nets.size() == 1,

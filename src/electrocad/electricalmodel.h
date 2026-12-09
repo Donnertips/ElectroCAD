@@ -43,7 +43,11 @@ struct ElectricalNet {
 
     bool operator==(const ElectricalNet &other) const
     {
-        return id == other.id && terminals == other.terminals;
+        // Membership is a set: the order in which terminals were assigned
+        // must not change the identity or equality of an electrical net.
+        return id == other.id
+            && std::set<TerminalRef>(terminals.begin(), terminals.end())
+                == std::set<TerminalRef>(other.terminals.begin(), other.terminals.end());
     }
 };
 
