@@ -1,5 +1,9 @@
 name: QElectroTech integration build
 
+concurrency:
+  group: electrocad-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   pull_request:
@@ -130,7 +134,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -o pipefail
-          cmake -S "$GITHUB_WORKSPACE" -B "$GITHUB_WORKSPACE/build" -G Ninja             -DCMAKE_BUILD_TYPE=Release             -DCMAKE_PREFIX_PATH=/ucrt64             -DQt6_DIR=/ucrt64/lib/cmake/Qt6             -DQT_VERSION_MAJOR=6             -DBUILD_WITH_KF=ON             -DBUILD_KF=OFF             -DPACKAGE_TESTS=ON             -DCMAKE_POLICY_DEFAULT_CMP0077=NEW             -DCMAKE_POLICY_VERSION_MINIMUM=3.5             -DQET_EXPORT_PROJECT_DB=ON             -DQET_ENABLE_SPACEMOUSE=ON             -DQET_SPACEMOUSE_BACKEND=hid             -DSQLite3_INCLUDE_DIR=/ucrt64/include             -DSQLite3_LIBRARY=/ucrt64/lib/libsqlite3.dll.a 2>&1 | tee "$GITHUB_WORKSPACE/configure.log"
+          cmake -S "$GITHUB_WORKSPACE" -B "$GITHUB_WORKSPACE/build" -G Ninja             -DCMAKE_BUILD_TYPE=Release             -DCMAKE_PREFIX_PATH=/ucrt64             -DQt6_DIR=/ucrt64/lib/cmake/Qt6             -DQT_VERSION_MAJOR=6             -DBUILD_WITH_KF=ON             -DBUILD_KF=OFF             -DPACKAGE_TESTS=ON             -DCMAKE_POLICY_DEFAULT_CMP0077=NEW             -DCMAKE_POLICY_VERSION_MINIMUM=3.5             -DQET_EXPORT_PROJECT_DB=ON             -DQET_ENABLE_SPACEMOUSE=ON             -DQET_SPACEMOUSE_BACKEND=hid             -DQET_DEPLOY_QT=ON             -DSQLite3_DLL=/ucrt64/bin/libsqlite3-0.dll             -DSQLite3_INCLUDE_DIR=/ucrt64/include             -DSQLite3_LIBRARY=/ucrt64/lib/libsqlite3.dll.a 2>&1 | tee "$GITHUB_WORKSPACE/configure.log"
 
       - name: Verify integrated application target
         shell: msys2 {0}
@@ -159,6 +163,17 @@ jobs:
           test "$(stat -c%s "$exe")" -gt 100000
           echo "Integrated build executable: $exe"
           echo "Size: $(stat -c%s "$exe") bytes"
+
+      - name: Install deployable Windows application
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cmake --install "$GITHUB_WORKSPACE/build" --prefix "$GITHUB_WORKSPACE/package"
+          exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
+          test "$(stat -c%s "$exe")" -gt 100000
+          echo "Packaged executable: $exe"
+          find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
 
       - name: Collect failure diagnostics
         if: failure()
@@ -237,6 +252,16 @@ jobs:
               issue_number: issueNumber,
               body
             });
+
+      - name: Upload usable Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectroCAD-Windows-x64-preview
+          path: |
+            package/**
+            msys2-packages.txt
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload integration test artifacts
         uses: actions/upload-artifact@v4
