@@ -6,9 +6,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -42,0 +43 @@
+@@ -35,3 +35,4 @@
+ #include "../../../src/electrocad/electricalmodel.h"
 +#include "../../../src/electrocad/circuitassignmentcommandbridge.h"
-@@ -292,0 +293,51 @@
+ #include "../../../src/electrocad/editorcommandbridge.h"
+ #include "../../../src/electrocad/qetdiagramtopology.h"
+@@ -292,0 +293,47 @@
 +void TestElectroCadTopologyLifecycle::circuitAssignmentEditsUseDiagramUndoStack()
 +{
 +    QETProject project;
