@@ -43,9 +43,25 @@ bool CircuitAssignmentDocumentStore::save(
     const QString owner = ownerFor(diagram);
     QStringList blocks;
     const QStringList existing = diagram->project()->dataBase()->foreignBlocks(owner);
+    bool foundAssignments = false;
     for (const QString &block : existing) {
         if (!isAssignmentsBlock(block)) {
             blocks.append(block);
+            continue;
+        }
+        if (foundAssignments) {
+            return false;
+        }
+        foundAssignments = true;
+        QDomDocument storedDocument;
+        if (!storedDocument.setContent(block)) {
+            return false;
+        }
+        bool storedDataOk = false;
+        CircuitAssignmentStore::fromJsonString(
+            storedDocument.documentElement().text(), &storedDataOk);
+        if (!storedDataOk) {
+            return false;
         }
     }
     blocks.append(document.toString(-1));
