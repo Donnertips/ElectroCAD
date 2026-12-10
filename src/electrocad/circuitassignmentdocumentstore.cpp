@@ -14,7 +14,7 @@ namespace {
 
 const QString kAssignmentsTag = QStringLiteral("electrocad-circuit-assignments");
 
-QString ownerFor(const Diagram *diagram)
+QString ownerFor(Diagram *diagram)
 {
     return diagram->uuid().toString();
 }
@@ -79,9 +79,10 @@ QVector<CircuitAssignment> CircuitAssignmentDocumentStore::load(
         if (!document.setContent(block)) {
             return {};
         }
+        bool parsedOk = false;
         assignments = CircuitAssignmentStore::fromJsonString(
-            document.documentElement().text(), ok);
-        if (!ok || !*ok) {
+            document.documentElement().text(), &parsedOk);
+        if (!parsedOk) {
             return {};
         }
     }
