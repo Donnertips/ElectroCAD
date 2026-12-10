@@ -3,12 +3,12 @@
 
 #include "circuitassignmenteditor.h"
 
+#include <QPointer>
+
 class QUndoStack;
 
 namespace electrocad {
 
-// Routes assignment edits through the owning document's undo stack. The
-// application must pass the same QUndoStack exposed by Diagram.
 class CircuitAssignmentCommandBridge final {
 public:
     CircuitAssignmentCommandBridge(CircuitAssignmentEditor &editor,
@@ -19,11 +19,13 @@ public:
     bool remove(const QString &circuitId, QString *error = nullptr);
 
 private:
+    bool isAvailable(QString *error = nullptr) const;
     bool pushValidatedSnapshot(const QVector<CircuitAssignment> &next,
                                const QString &commandText);
 
     CircuitAssignmentEditor *m_editor;
-    QUndoStack *m_undoStack;
+    std::weak_ptr<int> m_editorLifetime;
+    QPointer<QUndoStack> m_undoStack;
 };
 
 } // namespace electrocad
