@@ -22,7 +22,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -339,1 +339,114 @@
+@@ -339,1 +339,115 @@
  }
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
@@ -67,6 +67,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +                == electrocad::ConnectionError::None);
 +
 +        electrocad::CircuitAssignmentEditor editor(&model);
++        const int undoCountBeforeCorruptEdit = diagram->undoStack().count();
 +        const QString corruptBlock =
 +            QStringLiteral("<electrocad-circuit-assignments>{invalid-json}</electrocad-circuit-assignments>");
 +        project.dataBase()->storeForeignBlocks(
@@ -78,7 +79,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            });
 +        QVERIFY(!blockedBridge.add(expected));
 +        QVERIFY(editor.assignments().isEmpty());
-+        QVERIFY(diagram->undoStack().isEmpty());
++        QCOMPARE(diagram->undoStack().count(), undoCountBeforeCorruptEdit);
 +        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
 +                    .contains(corruptBlock));
 +        project.dataBase()->storeForeignBlocks(
