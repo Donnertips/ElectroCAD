@@ -4,6 +4,7 @@
 #include <QtMath>
 
 #include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
@@ -76,6 +77,28 @@ int main()
     CircuitDesign invalid = motorDesign(35.0);
     invalid.load.power_w = 0.0;
     expect(!CircuitSizer::evaluate(invalid).warnings.isEmpty(), "invalid load is reported");
+
+    CircuitDesign nonFinite = motorDesign(35.0);
+    nonFinite.load.power_w = std::numeric_limits<double>::quiet_NaN();
+    expect(CircuitSizer::designCurrent(nonFinite.load) == 0.0,
+           "non-finite load power does not produce a current");
+    expect(!CircuitSizer::evaluate(nonFinite).warnings.isEmpty(),
+           "non-finite load power is reported");
+
+    nonFinite = motorDesign(35.0);
+    nonFinite.cable.length_m = std::numeric_limits<double>::infinity();
+    expect(!CircuitSizer::evaluate(nonFinite).warnings.isEmpty(),
+           "infinite cable length is reported");
+
+    nonFinite = motorDesign(35.0);
+    nonFinite.load.power_factor = 1.2;
+    expect(CircuitSizer::designCurrent(nonFinite.load) == 0.0,
+           "power factor above one is rejected by the calculator");
+
+    nonFinite = motorDesign(35.0);
+    nonFinite.cable.grouped_circuits = 7;
+    expect(!CircuitSizer::evaluate(nonFinite).warnings.isEmpty(),
+           "unsupported cable grouping is reported");
 
     if (failures == 0) {
         std::cout << "circuit design tests passed\n";
