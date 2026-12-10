@@ -7,9 +7,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -15,3 +15,4 @@
+@@ -15,4 +15,5 @@
      void modelAddressedConnectDisconnectUndoRedo();
      void refusesEditsWhenPersistedModelIsCorrupt();
++    void circuitAssignmentEditsUseDiagramUndoStack();
 +    void circuitAssignmentsSurviveProjectSaveCloseReopen();
  };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
