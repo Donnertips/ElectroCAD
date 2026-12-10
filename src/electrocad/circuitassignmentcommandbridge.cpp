@@ -15,12 +15,14 @@ public:
                               QVector<CircuitAssignment> before,
                               QVector<CircuitAssignment> after,
                               const QString &text,
-                              CircuitAssignmentCommandBridge::PersistenceCallback persist)
+                              CircuitAssignmentCommandBridge::PersistenceCallback persist,
+                              bool skipFirstRedoPersistence)
         : m_editor(&editor),
           m_editorLifetime(std::move(editorLifetime)),
           m_before(std::move(before)),
           m_after(std::move(after)),
-          m_persist(std::move(persist))
+          m_persist(std::move(persist)),
+          m_skipFirstRedoPersistence(skipFirstRedoPersistence)
     {
         setText(text);
     }
@@ -28,16 +30,20 @@ public:
     void undo() override
     {
         if (!m_editorLifetime.expired()) {
-            m_editor->setAssignments(m_before);
             if (m_persist) m_persist(m_before);
+            m_editor->setAssignments(m_before);
         }
     }
 
     void redo() override
     {
         if (!m_editorLifetime.expired()) {
+            if (m_skipFirstRedoPersistence) {
+                m_skipFirstRedoPersistence = false;
+            } else if (m_persist) {
+                m_persist(m_after);
+            }
             m_editor->setAssignments(m_after);
-            if (m_persist) m_persist(m_after);
         }
     }
 
@@ -47,6 +53,7 @@ private:
     QVector<CircuitAssignment> m_before;
     QVector<CircuitAssignment> m_after;
     CircuitAssignmentCommandBridge::PersistenceCallback m_persist;
+    bool m_skipFirstRedoPersistence = false;
 };
 
 } // namespace
@@ -79,8 +86,13 @@ bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
         return false;
     }
 
+    if (m_persist && !m_persist(next)) {
+        return false;
+    }
+
     m_undoStack->push(new AssignmentSnapshotCommand(
-        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText, m_persist));
+        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText,
+        m_persist, true));
     return true;
 }
 
