@@ -1,7 +1,7 @@
 # Standalone model target is used by ElectroCAD's focused unit tests.
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
-find_package(Qt6 REQUIRED COMPONENTS Core Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
 
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
@@ -18,6 +18,8 @@ add_library(electrocad_core OBJECT
     circuitassignmentstore.h
     circuitassignmenteditor.cpp
     circuitassignmenteditor.h
+    circuitassignmentcommandbridge.cpp
+    circuitassignmentcommandbridge.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -28,7 +30,7 @@ add_library(electrocad_core OBJECT
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
 target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(electrocad_core PUBLIC Qt6::Core)
+target_link_libraries(electrocad_core PUBLIC Qt6::Core Qt6::Gui)
 
 # QElectroTech's application and its native test executables all consume
 # qelectrotech_objects. Compile both ElectroCAD implementation units there so
@@ -48,6 +50,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmentstore.h
     circuitassignmenteditor.cpp
     circuitassignmenteditor.h
+    circuitassignmentcommandbridge.cpp
+    circuitassignmentcommandbridge.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -128,6 +132,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_circuit_editor_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_circuit_editor_tests COMMAND electrocad_circuit_editor_tests)
+
+    add_executable(electrocad_circuit_assignment_undo_tests
+        tests/circuit_assignment_undo_tests.cpp
+    )
+    target_link_libraries(electrocad_circuit_assignment_undo_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_circuit_assignment_undo_tests COMMAND electrocad_circuit_assignment_undo_tests)
 
     add_executable(electrocad_label_export_tests
         tests/label_export_tests.cpp
