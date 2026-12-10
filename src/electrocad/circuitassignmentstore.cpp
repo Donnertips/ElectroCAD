@@ -175,9 +175,20 @@ QVector<CircuitAssignment> CircuitAssignmentStore::fromJson(const QJsonObject &j
         *ok = false;
     }
 
-    const int version = json.value(QStringLiteral("version")).toInt(1);
-    if (version < 1 || version > kSchemaVersion) {
-        return QVector<CircuitAssignment>{};
+    // Missing version is the legacy v1 representation. When present,
+    // require an actual integral JSON number: QJsonValue::toInt(fallback)
+    // silently accepts strings and non-integral numbers via its fallback.
+    if (json.contains(QStringLiteral("version"))) {
+        const QJsonValue versionValue = json.value(QStringLiteral("version"));
+        if (!versionValue.isDouble()) {
+            return QVector<CircuitAssignment>{};
+        }
+        const double versionNumber = versionValue.toDouble();
+        if (versionNumber < 1.0
+            || versionNumber > static_cast<double>(kSchemaVersion)
+            || versionNumber != static_cast<double>(static_cast<int>(versionNumber))) {
+            return QVector<CircuitAssignment>{};
+        }
     }
 
     if (!json.contains(QStringLiteral("assignments"))) {

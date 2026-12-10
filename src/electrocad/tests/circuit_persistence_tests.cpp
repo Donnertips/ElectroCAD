@@ -94,6 +94,18 @@ int main()
     CircuitAssignmentStore::fromJson(wrongType, &ok);
     CHECK(!ok);
 
+    // Schema versions must be integral JSON numbers, not values that
+    // happen to fall back to the legacy version through toInt().
+    for (const QJsonValue invalidVersion : {
+             QJsonValue(1.5), QJsonValue(QStringLiteral("2")),
+             QJsonValue(true), QJsonValue(0)}) {
+        QJsonObject malformedVersion = CircuitAssignmentStore::toJson(original);
+        malformedVersion.insert(QStringLiteral("version"), invalidVersion);
+        ok = true;
+        CircuitAssignmentStore::fromJson(malformedVersion, &ok);
+        CHECK(!ok);
+    }
+
     QVector<CircuitAssignment> duplicated;
     duplicated.append(sample(QStringLiteral("C1")));
     duplicated.append(sample(QStringLiteral("C1")));
