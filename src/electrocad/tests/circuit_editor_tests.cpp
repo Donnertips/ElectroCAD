@@ -2,6 +2,7 @@
 #include "circuitassignmenteditor.h"
 
 #include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
@@ -86,6 +87,41 @@ int main()
     expect(editor.canRedo(), "redo exists after undo");
     expect(editor.add(assignment(QStringLiteral("CC-003")), &error), "new edit after undo");
     expect(!editor.canRedo(), "new edit clears redo history");
+
+    const double invalidNumbers[] = {
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(),
+        -std::numeric_limits<double>::infinity()
+    };
+    for (double invalidNumber : invalidNumbers) {
+        CircuitAssignment malformed = assignment(QStringLiteral("CC-NAN"));
+        malformed.load.power_w = invalidNumber;
+        expect(!editor.add(malformed, &error), "non-finite load power is rejected");
+
+        malformed = assignment(QStringLiteral("CC-PF"));
+        malformed.load.power_factor = invalidNumber;
+        expect(!editor.add(malformed, &error), "non-finite power factor is rejected");
+
+        malformed = assignment(QStringLiteral("CC-CABLE"));
+        malformed.cable.length_m = invalidNumber;
+        expect(!editor.add(malformed, &error), "non-finite cable length is rejected");
+
+        malformed = assignment(QStringLiteral("CC-PROTECTION"));
+        malformed.protection.rated_current_a = invalidNumber;
+        expect(!editor.add(malformed, &error), "non-finite protection current is rejected");
+    }
+
+    CircuitAssignment invalidPowerFactor = assignment(QStringLiteral("CC-PF-RANGE"));
+    invalidPowerFactor.load.power_factor = 1.2;
+    expect(!editor.add(invalidPowerFactor, &error), "power factor above one is rejected");
+
+    CircuitAssignment invalidEfficiency = assignment(QStringLiteral("CC-EFFICIENCY"));
+    invalidEfficiency.load.efficiency = 0.0;
+    expect(!editor.add(invalidEfficiency, &error), "zero efficiency is rejected");
+
+    CircuitAssignment invalidGrouping = assignment(QStringLiteral("CC-GROUPING"));
+    invalidGrouping.cable.grouped_circuits = 7;
+    expect(!editor.add(invalidGrouping, &error), "unsupported grouping is rejected");
 
     CircuitAssignment invalid = assignment(QStringLiteral("CC-009"));
     invalid.load.power_w = 0.0;
