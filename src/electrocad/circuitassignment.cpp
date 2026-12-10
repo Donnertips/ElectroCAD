@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "circuitassignment.h"
 
+#include <cmath>
+
 namespace electrocad {
 
 QStringList TopologyCircuitMapper::validate(const CircuitAssignment &assignment)
@@ -24,11 +26,48 @@ QStringList TopologyCircuitMapper::validate(const CircuitAssignment &assignment)
         || assignment.load_terminal.terminal_id.empty()) {
         errors << QStringLiteral("O terminal da carga é inválido.");
     }
+    // Reject non-finite engineering values explicitly. Comparisons alone
+    // do not reject NaN, which can otherwise pass every <= / >= guard.
+    const double numericValues[] = {
+        assignment.load.power_w,
+        assignment.load.power_factor,
+        assignment.load.efficiency,
+        assignment.load.starting_factor,
+        assignment.cable.length_m,
+        assignment.cable.cross_section_mm2,
+        assignment.cable.min_cross_section_mm2,
+        assignment.cable.ambient_temperature_c,
+        assignment.protection.rated_current_a,
+        assignment.protection.breaking_capacity_ka
+    };
+    for (double value : numericValues) {
+        if (!std::isfinite(value)) {
+            errors << QStringLiteral("Os parâmetros numéricos do circuito têm de ser valores finitos.");
+            break;
+        }
+    }
+
     if (assignment.load.power_w <= 0.0) {
         errors << QStringLiteral("A potência da carga deve ser positiva.");
     }
+    if (assignment.load.power_factor <= 0.0 || assignment.load.power_factor > 1.0) {
+        errors << QStringLiteral("O fator de potência deve ser superior a 0 e até 1.");
+    }
+    if (assignment.load.efficiency <= 0.0 || assignment.load.efficiency > 1.0) {
+        errors << QStringLiteral("O rendimento deve ser superior a 0 e até 1.");
+    }
+    if (assignment.load.starting_factor < 1.0) {
+        errors << QStringLiteral("O fator de arranque não pode ser inferior a 1.");
+    }
     if (assignment.cable.length_m <= 0.0) {
         errors << QStringLiteral("O comprimento do cabo deve ser positivo.");
+    }
+    if (assignment.cable.cross_section_mm2 < 0.0
+        || assignment.cable.min_cross_section_mm2 <= 0.0) {
+        errors << QStringLiteral("As secções do cabo têm de ser válidas e a secção mínima positiva.");
+    }
+    if (assignment.cable.grouped_circuits < 1 || assignment.cable.grouped_circuits > 6) {
+        errors << QStringLiteral("O agrupamento deve estar entre 1 e 6 circuitos.");
     }
     if (assignment.protection.rated_current_a <= 0.0) {
         errors << QStringLiteral("A corrente nominal da proteção deve ser positiva.");
