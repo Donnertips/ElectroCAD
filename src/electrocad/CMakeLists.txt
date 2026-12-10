@@ -20,6 +20,58 @@ add_library(electrocad_core OBJECT
     circuitassignmenteditor.h
     circuitassignmentcommandbridge.cpp
     circuitassignmentcommandbridge.h
+    identificationservice.cpp
+    identificationservice.h
+    labelcatalog.cpp
+    labelcatalog.h
+    designreport.cpp
+    designreport.h
+)
+
+target_compile_features(electrocad_core PUBLIC cxx_std_17)
+target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(electrocad_core PUBLIC Qt6::Core Qt6::Gui)
+
+# QElectroTech's application and its native test executables all consume
+# qelectrotech_objects. Compile both ElectroCAD implementation units there so
+# every consumer of the adapter also receives its model definitions.
+target_sources(qelectrotech_objects PRIVATE
+    electricalmodel.cpp
+    electricalmodel.h
+    topologycommandscope.cpp
+    topologycommandscope.h
+    circuitdesign.cpp
+    circuitdesign.h
+    circuitcatalog.cpp
+    circuitcatalog.h
+    circuitassignment.cpp
+    circuitassignment.h
+    circuitassignmentstore.cpp
+    circuitassignmentstore.h
+    circuitassignmenteditor.cpp
+    circuitassignmenteditor.h
+# Standalone model target is used by ElectroCAD's focused unit tests.
+# The same implementation is also compiled into QElectroTech's shared object
+# library below, because upstream test executables link that object library.
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
+
+add_library(electrocad_core OBJECT
+    electricalmodel.cpp
+    electricalmodel.h
+    topologycommandscope.cpp
+    topologycommandscope.h
+    circuitdesign.cpp
+    circuitdesign.h
+    circuitcatalog.cpp
+    circuitcatalog.h
+    circuitassignment.cpp
+    circuitassignment.h
+    circuitassignmentstore.cpp
+    circuitassignmentstore.h
+    circuitassignmenteditor.cpp
+    circuitassignmenteditor.h
+    circuitassignmentcommandbridge.cpp
+    circuitassignmentcommandbridge.h
     circuitassignmentdocumentstore.cpp
     circuitassignmentdocumentstore.h
     identificationservice.cpp
