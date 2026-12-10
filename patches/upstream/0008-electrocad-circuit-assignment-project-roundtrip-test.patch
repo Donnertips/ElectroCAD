@@ -13,7 +13,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 @@ -36,0 +37 @@
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
-@@ -339,0 +340,79 @@
+@@ -339,0 +340,85 @@
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
 +    QTemporaryDir temporaryDirectory;
