@@ -3,6 +3,8 @@
 
 #include "circuitassignment.h"
 
+#include <QVector>
+
 class Diagram;
 
 namespace electrocad {
