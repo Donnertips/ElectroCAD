@@ -12,7 +12,7 @@ namespace electrocad {
 
 class CircuitAssignmentCommandBridge final {
 public:
-    using PersistenceCallback = std::function<void(const QVector<CircuitAssignment> &)>;
+    using PersistenceCallback = std::function<bool(const QVector<CircuitAssignment> &)>;
 
     CircuitAssignmentCommandBridge(CircuitAssignmentEditor &editor,
                                    QUndoStack &documentUndoStack,
