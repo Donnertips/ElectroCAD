@@ -8,6 +8,33 @@ CircuitAssignmentEditor::CircuitAssignmentEditor(const ElectricalModel *model)
 {
 }
 
+CircuitAssignmentEditor::CircuitAssignmentEditor(const CircuitAssignmentEditor &other)
+    : model_(other.model_),
+      assignments_(other.assignments_),
+      undoStack_(other.undoStack_),
+      redoStack_(other.redoStack_)
+{
+    // A copy is an independent editor instance with its own lifetime token.
+}
+
+CircuitAssignmentEditor &CircuitAssignmentEditor::operator=(const CircuitAssignmentEditor &other)
+{
+    if (this != &other) {
+        model_ = other.model_;
+        assignments_ = other.assignments_;
+        undoStack_ = other.undoStack_;
+        redoStack_ = other.redoStack_;
+        // Keep this instance's token: commands already in a document history
+        // still refer to this editor object, not to the copied-from instance.
+    }
+    return *this;
+}
+
+std::weak_ptr<int> CircuitAssignmentEditor::lifetimeToken() const noexcept
+{
+    return lifetimeToken_;
+}
+
 void CircuitAssignmentEditor::setModel(const ElectricalModel *model) noexcept
 {
     model_ = model;
