@@ -30,6 +30,8 @@ new file mode 100644
 +    void restoresPersistedModelFromForeignFolioBlock();
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
++    void modelAddressedConnectDisconnectUndoRedo();
++    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 new file mode 100644

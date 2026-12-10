@@ -117,6 +117,7 @@ jobs:
             done
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.h
             git diff --ignore-space-at-eol --stat
             changed="$(git diff --ignore-space-at-eol --numstat | awk '($1+$2)>0 {print $3}' | sort | tr '\n' ' ')"
             echo "Changed files: [$changed]"
