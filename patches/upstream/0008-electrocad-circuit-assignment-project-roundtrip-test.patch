@@ -1,19 +1,27 @@
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -24,0 +25 @@
+@@ -24,1 +24,2 @@
+ #include <QtTest>
 +#include <QTemporaryDir>
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -15,0 +16 @@
+@@ -15,3 +15,4 @@
+     void modelAddressedConnectDisconnectUndoRedo();
+     void refusesEditsWhenPersistedModelIsCorrupt();
 +    void circuitAssignmentsSurviveProjectSaveCloseReopen();
+ };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -36,0 +37 @@
+@@ -35,3 +35,4 @@
+ #include "../../../src/electrocad/electricalmodel.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
-@@ -339,0 +340,113 @@
+ #include "../../../src/electrocad/editorcommandbridge.h"
+ #include "../../../src/electrocad/qetdiagramtopology.h"
+@@ -339,1 +339,114 @@
+ }
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
 +    QTemporaryDir temporaryDirectory;
