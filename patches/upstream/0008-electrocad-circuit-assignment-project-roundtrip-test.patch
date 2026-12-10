@@ -13,7 +13,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 @@ -36,0 +37 @@
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
-@@ -339,0 +340,85 @@
+@@ -339,0 +340,95 @@
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
 +    QTemporaryDir temporaryDirectory;
@@ -45,6 +45,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QETProject project;
 +        Diagram *diagram = project.addNewDiagram();
 +        QVERIFY(diagram);
++        const QString unrelatedBlock =
++            QStringLiteral("<future-electrocad-data><value>preserve</value></future-electrocad-data>");
++        project.dataBase()->storeForeignBlocks(
++            diagram->uuid().toString(), QStringList{unrelatedBlock});
 +
 +        electrocad::ElectricalModel model;
 +        QVERIFY(model.registerTerminal(expected.protection_terminal));
@@ -63,6 +67,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(bridge.add(expected));
 +        QVERIFY(persistenceOk);
 +        QCOMPARE(editor.assignments().size(), 1);
++        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
++                    .contains(unrelatedBlock));
 +
 +        diagram->undoStack().undo();
 +        bool readOk = false;
@@ -81,6 +87,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QCOMPARE(reopened.state(), QETProject::Ok);
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
++        const QStringList reopenedBlocks =
++            reopened.dataBase()->foreignBlocks(diagrams.first()->uuid().toString());
++        QVERIFY(reopenedBlocks.contains(QStringLiteral(
++            "<future-electrocad-data><value>preserve</value></future-electrocad-data>")));
 +        bool readOk = false;
 +        const auto restored =
 +            electrocad::CircuitAssignmentDocumentStore::load(diagrams.first(), &readOk);
