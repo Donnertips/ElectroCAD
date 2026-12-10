@@ -20,7 +20,8 @@ Estado: **integração inicial validada em CI Windows x64. Existe uma ponte de c
 - [x] Teste de integração de alterações gráficas reais com símbolo e condutor, incluindo undo/redo e preservação dos UUIDs dos terminais (PR #27; CI Windows x64 run 48304903969).
 - [x] Ponte de comandos endereçada por TerminalRef/UUID para ligar/desligar terminais através do QUndoStack nativo, com teste de undo/redo (PR #29; o modelo continua a ser atualizado como snapshot da topologia gráfica).
 - [x] Editor de atribuições de circuitos com validação de topologia e operações adicionar/atualizar/remover (PR #31; lógica de domínio, ainda sem integração com a interface).
-- [ ] Ligar o novo `CircuitAssignmentCommandBridge` à interface e fornecer-lhe o `Diagram::undoStack()` real; o bridge e os testes com QUndoStack partilhado foram adicionados no PR #36, mas a integração da UI ainda não está concluída.
+- [x] Validar `CircuitAssignmentCommandBridge` com o `Diagram::undoStack()` real do QElectroTech, incluindo undo/redo e ausência de um segundo histórico (teste de integração upstream; PR seguinte).
+- [ ] Ligar o editor de atribuições à interface e manter o seu ciclo de vida associado ao documento/projeto.
 - [ ] Comandos do editor que editem o modelo elétrico como fonte de verdade e undo/redo coerente para essas operações.
 - [ ] Sincronização bidirecional segura e sem ciclos entre modelo elétrico e alterações gráficas.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
