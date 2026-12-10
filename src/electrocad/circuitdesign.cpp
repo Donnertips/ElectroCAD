@@ -4,6 +4,8 @@
 #include <QtGlobal>
 #include <QtMath>
 
+#include <cmath>
+
 namespace electrocad {
 
 namespace {
@@ -84,7 +86,10 @@ double groupingCorrection(int grouped_circuits)
 
 double CircuitSizer::designCurrent(const ElectricalLoad &load)
 {
-    if (load.power_w <= 0.0 || load.power_factor <= 0.0 || load.efficiency <= 0.0) {
+    if (!std::isfinite(load.power_w) || !std::isfinite(load.power_factor)
+        || !std::isfinite(load.efficiency) || load.power_w <= 0.0
+        || load.power_factor <= 0.0 || load.power_factor > 1.0
+        || load.efficiency <= 0.0 || load.efficiency > 1.0) {
         return 0.0;
     }
 
@@ -99,15 +104,22 @@ double CircuitSizer::designCurrent(const ElectricalLoad &load)
 
 double CircuitSizer::motorStartingCurrent(const ElectricalLoad &load)
 {
-    if (!load.is_motor) {
+    if (!load.is_motor || !std::isfinite(load.starting_factor)
+        || load.starting_factor < 1.0) {
         return 0.0;
     }
 
-    return designCurrent(load) * qMax(1.0, load.starting_factor);
+    return designCurrent(load) * load.starting_factor;
 }
 
 double CircuitSizer::cableAmpacity(const CableRun &cable)
 {
+    if (!std::isfinite(cable.cross_section_mm2)
+        || !std::isfinite(cable.ambient_temperature_c)
+        || cable.cross_section_mm2 <= 0.0) {
+        return 0.0;
+    }
+
     const double ambient = ambientCorrection(cable.ambient_temperature_c);
     const double grouping = groupingCorrection(cable.grouped_circuits);
 
@@ -122,7 +134,9 @@ double CircuitSizer::voltageDropVolts(const ElectricalLoad &load,
                                       const CableRun &cable,
                                       double current_a)
 {
-    if (cable.cross_section_mm2 <= 0.0 || cable.length_m <= 0.0) {
+    if (!std::isfinite(cable.cross_section_mm2) || !std::isfinite(cable.length_m)
+        || !std::isfinite(current_a) || cable.cross_section_mm2 <= 0.0
+        || cable.length_m <= 0.0 || current_a < 0.0) {
         return 0.0;
     }
 
@@ -155,8 +169,25 @@ CircuitDesignResult CircuitSizer::evaluate(const CircuitDesign &design)
     result.design_current_a = designCurrent(design.load);
     result.motor_starting_current_a = motorStartingCurrent(design.load);
 
-    if (result.design_current_a <= 0.0) {
-        result.warnings << QStringLiteral("A carga deve ter potência, fator de potência e rendimento positivos.");
+    const double numericValues[] = {
+        design.load.power_w, design.load.power_factor, design.load.efficiency,
+        design.load.starting_factor, design.cable.length_m,
+        design.cable.cross_section_mm2, design.cable.min_cross_section_mm2,
+        design.cable.ambient_temperature_c
+    };
+    for (double value : numericValues) {
+        if (!std::isfinite(value)) {
+            result.warnings << QStringLiteral("Os parâmetros do circuito têm de ser valores numéricos finitos.");
+            return result;
+        }
+    }
+
+    if (result.design_current_a <= 0.0
+        || design.cable.length_m <= 0.0
+        || design.cable.min_cross_section_mm2 <= 0.0
+        || design.cable.grouped_circuits < 1
+        || design.cable.grouped_circuits > 6) {
+        result.warnings << QStringLiteral("A carga, o cabo ou as condições de instalação têm parâmetros inválidos.");
         return result;
     }
 
