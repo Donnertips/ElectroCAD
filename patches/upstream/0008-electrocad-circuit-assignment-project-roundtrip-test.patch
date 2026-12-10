@@ -1,0 +1,90 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -15,0 +16 @@
++    void circuitAssignmentsSurviveProjectSaveCloseReopen();
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -36,0 +37 @@
++#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
+@@ -339,0 +340,79 @@
++void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-circuits-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++
++    electrocad::CircuitAssignment expected;
++    expected.circuit_id = QStringLiteral("CIRCUIT-ROUNDTRIP");
++    expected.protection_id = QStringLiteral("Q1");
++    expected.protection_terminal = {"PROTECTION", "OUT"};
++    expected.load_id = QStringLiteral("M1");
++    expected.load_terminal = {"MOTOR", "IN"};
++    expected.load.id = expected.load_id;
++    expected.load.power_w = 5500.0;
++    expected.load.power_factor = 0.85;
++    expected.load.efficiency = 0.90;
++    expected.load.supply = electrocad::SupplySystem::ThreePhase400;
++    expected.load.starting_factor = 1.0;
++    expected.cable.id = QStringLiteral("C1");
++    expected.cable.length_m = 20.0;
++    expected.cable.min_cross_section_mm2 = 2.5;
++    expected.cable.grouped_circuits = 1;
++    expected.protection.id = expected.protection_id;
++    expected.protection.rated_current_a = 16.0;
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++
++        electrocad::ElectricalModel model;
++        QVERIFY(model.registerTerminal(expected.protection_terminal));
++        QVERIFY(model.registerTerminal(expected.load_terminal));
++        QVERIFY(model.connect(expected.protection_terminal, expected.load_terminal)
++                == electrocad::ConnectionError::None);
++
++        electrocad::CircuitAssignmentEditor editor(&model);
++        bool persistenceOk = false;
++        electrocad::CircuitAssignmentCommandBridge bridge(
++            editor, diagram->undoStack(),
++            [diagram, &persistenceOk](const QVector<electrocad::CircuitAssignment> &items) {
++                persistenceOk = electrocad::CircuitAssignmentDocumentStore::save(diagram, items);
++            });
++
++        QVERIFY(bridge.add(expected));
++        QVERIFY(persistenceOk);
++        QCOMPARE(editor.assignments().size(), 1);
++
++        diagram->undoStack().undo();
++        bool readOk = false;
++        QVERIFY(electrocad::CircuitAssignmentDocumentStore::load(diagram, &readOk).isEmpty());
++        QVERIFY(readOk);
++        diagram->undoStack().redo();
++        QVERIFY(persistenceOk);
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        bool readOk = false;
++        const auto restored =
++            electrocad::CircuitAssignmentDocumentStore::load(diagrams.first(), &readOk);
++        QVERIFY(readOk);
++        QCOMPARE(restored.size(), 1);
++        QCOMPARE(restored.first().circuit_id, expected.circuit_id);
++        QCOMPARE(restored.first().protection_terminal, expected.protection_terminal);
++        QCOMPARE(restored.first().load_terminal, expected.load_terminal);
++        QCOMPARE(restored.first().load.power_w, expected.load.power_w);
++        QCOMPARE(restored.first().cable.length_m, expected.cable.length_m);
++    }
++}
