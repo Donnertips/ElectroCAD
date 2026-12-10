@@ -121,7 +121,7 @@ jobs:
             git diff --ignore-space-at-eol --stat
             changed="$(git diff --ignore-space-at-eol --numstat | awk '($1+$2)>0 {print $3}' | sort | tr '\n' ' ')"
             echo "Changed files: [$changed]"
-            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp "
+            test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp tests/qttest/tst_electrocad_topology_lifecycle.h "
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'QetDiagramTopology' sources/diagramview.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
