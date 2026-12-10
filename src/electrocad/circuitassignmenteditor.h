@@ -5,12 +5,17 @@
 
 #include <QString>
 #include <QVector>
+#include <memory>
 
 namespace electrocad {
+
+class CircuitAssignmentCommandBridge;
 
 class CircuitAssignmentEditor final {
 public:
     explicit CircuitAssignmentEditor(const ElectricalModel *model = nullptr);
+    CircuitAssignmentEditor(const CircuitAssignmentEditor &other);
+    CircuitAssignmentEditor &operator=(const CircuitAssignmentEditor &other);
 
     void setModel(const ElectricalModel *model) noexcept;
     void setAssignments(const QVector<CircuitAssignment> &assignments);
@@ -28,6 +33,9 @@ public:
     const CircuitAssignment *find(const QString &circuitId) const;
 
 private:
+    friend class CircuitAssignmentCommandBridge;
+
+    std::weak_ptr<int> lifetimeToken() const noexcept;
     bool check(const CircuitAssignment &assignment, QString *error) const;
     int indexOf(const QString &circuitId) const;
     void commit(const QVector<CircuitAssignment> &next);
@@ -36,6 +44,7 @@ private:
     QVector<CircuitAssignment> assignments_;
     QVector<QVector<CircuitAssignment>> undoStack_;
     QVector<QVector<CircuitAssignment>> redoStack_;
+    std::shared_ptr<int> lifetimeToken_ = std::make_shared<int>(0);
 };
 
 } // namespace electrocad
