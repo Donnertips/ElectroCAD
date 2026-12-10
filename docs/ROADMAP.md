@@ -11,7 +11,7 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 ## Fase 1 — Integração do motor CAD elétrico
 
-Estado: **integração inicial validada em CI Windows x64. Existe agora uma ponte de comandos endereçada por UUID que usa o undo/redo nativo do QElectroTech e atualiza o snapshot do modelo; o modelo ainda não é a fonte de verdade. A sincronização bidirecional completa, a experiência de desenho e a validação de projetos de referência continuam abertas. A base upstream Qt6/KF6 permanece experimental.**
+Estado: **integração inicial validada em CI Windows x64. Existe uma ponte de comandos endereçada por UUID que usa o undo/redo nativo do QElectroTech e atualiza o snapshot do modelo; o modelo ainda não é a fonte de verdade. O editor de atribuições de circuitos já tem operações CRUD validadas, mas o seu undo/redo é atualmente um histórico independente e ainda não está integrado no histórico do Diagram. A sincronização bidirecional completa, a experiência de desenho e a validação de projetos de referência continuam abertas. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
@@ -19,6 +19,8 @@ Estado: **integração inicial validada em CI Windows x64. Existe agora uma pont
 - [x] Adaptador read-only da topologia nativa Diagram/Element/Terminal/Conductor integrado na main e validado nos runs 45901278849 e 45901297058.
 - [x] Teste de integração de alterações gráficas reais com símbolo e condutor, incluindo undo/redo e preservação dos UUIDs dos terminais (PR #27; CI Windows x64 run 48304903969).
 - [x] Ponte de comandos endereçada por TerminalRef/UUID para ligar/desligar terminais através do QUndoStack nativo, com teste de undo/redo (PR #29; o modelo continua a ser atualizado como snapshot da topologia gráfica).
+- [x] Editor de atribuições de circuitos com validação de topologia e operações adicionar/atualizar/remover (PR #31; lógica de domínio, ainda sem integração com a interface).
+- [ ] Integrar as alterações de atribuições no QUndoStack nativo do Diagram e evitar dois históricos de undo/redo na mesma experiência de edição.
 - [ ] Comandos do editor que editem o modelo elétrico como fonte de verdade e undo/redo coerente para essas operações.
 - [ ] Sincronização bidirecional segura e sem ciclos entre modelo elétrico e alterações gráficas.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
