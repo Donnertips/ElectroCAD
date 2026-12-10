@@ -14,11 +14,13 @@ public:
                               std::weak_ptr<int> editorLifetime,
                               QVector<CircuitAssignment> before,
                               QVector<CircuitAssignment> after,
-                              const QString &text)
+                              const QString &text,
+                              CircuitAssignmentCommandBridge::PersistenceCallback persist)
         : m_editor(&editor),
           m_editorLifetime(std::move(editorLifetime)),
           m_before(std::move(before)),
-          m_after(std::move(after))
+          m_after(std::move(after)),
+          m_persist(std::move(persist))
     {
         setText(text);
     }
@@ -27,6 +29,7 @@ public:
     {
         if (!m_editorLifetime.expired()) {
             m_editor->setAssignments(m_before);
+            if (m_persist) m_persist(m_before);
         }
     }
 
@@ -34,6 +37,7 @@ public:
     {
         if (!m_editorLifetime.expired()) {
             m_editor->setAssignments(m_after);
+            if (m_persist) m_persist(m_after);
         }
     }
 
@@ -42,15 +46,18 @@ private:
     std::weak_ptr<int> m_editorLifetime;
     QVector<CircuitAssignment> m_before;
     QVector<CircuitAssignment> m_after;
+    CircuitAssignmentCommandBridge::PersistenceCallback m_persist;
 };
 
 } // namespace
 
 CircuitAssignmentCommandBridge::CircuitAssignmentCommandBridge(
-    CircuitAssignmentEditor &editor, QUndoStack &documentUndoStack)
+    CircuitAssignmentEditor &editor, QUndoStack &documentUndoStack,
+    PersistenceCallback persist)
     : m_editor(&editor),
       m_editorLifetime(editor.lifetimeToken()),
-      m_undoStack(&documentUndoStack)
+      m_undoStack(&documentUndoStack),
+      m_persist(std::move(persist))
 {
 }
 
@@ -73,7 +80,7 @@ bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
     }
 
     m_undoStack->push(new AssignmentSnapshotCommand(
-        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText));
+        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText, m_persist));
     return true;
 }
 
