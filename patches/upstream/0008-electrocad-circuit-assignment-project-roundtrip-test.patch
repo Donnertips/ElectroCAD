@@ -87,8 +87,14 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(readOk);
 +        QCOMPARE(restored.size(), 1);
 +        QCOMPARE(restored.first().circuit_id, expected.circuit_id);
-+        QCOMPARE(restored.first().protection_terminal, expected.protection_terminal);
-+        QCOMPARE(restored.first().load_terminal, expected.load_terminal);
++        QCOMPARE(restored.first().protection_terminal.component_id,
++                 expected.protection_terminal.component_id);
++        QCOMPARE(restored.first().protection_terminal.terminal_id,
++                 expected.protection_terminal.terminal_id);
++        QCOMPARE(restored.first().load_terminal.component_id,
++                 expected.load_terminal.component_id);
++        QCOMPARE(restored.first().load_terminal.terminal_id,
++                 expected.load_terminal.terminal_id);
 +        QCOMPARE(restored.first().load.power_w, expected.load.power_w);
 +        QCOMPARE(restored.first().cable.length_m, expected.cable.length_m);
 +    }
