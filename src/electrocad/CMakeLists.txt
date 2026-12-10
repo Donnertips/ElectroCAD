@@ -1,7 +1,7 @@
 # Standalone model target is used by ElectroCAD's focused unit tests.
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
-find_package(Qt6 REQUIRED COMPONENTS Core Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
 
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
@@ -30,6 +30,15 @@ target_compile_features(electrocad_core PUBLIC cxx_std_17)
 target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(electrocad_core PUBLIC Qt6::Core)
 
+# Undo commands need QtGui (QUndoCommand), so they live in their own target.
+add_library(electrocad_undo OBJECT
+    circuitassignmentcommand.cpp
+    circuitassignmentcommand.h
+)
+target_compile_features(electrocad_undo PUBLIC cxx_std_17)
+target_include_directories(electrocad_undo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(electrocad_undo PUBLIC Qt6::Core Qt6::Gui)
+
 # QElectroTech's application and its native test executables all consume
 # qelectrotech_objects. Compile both ElectroCAD implementation units there so
 # every consumer of the adapter also receives its model definitions.
@@ -48,6 +57,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmentstore.h
     circuitassignmenteditor.cpp
     circuitassignmenteditor.h
+    circuitassignmentcommand.cpp
+    circuitassignmentcommand.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
@@ -128,6 +139,14 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_circuit_editor_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_circuit_editor_tests COMMAND electrocad_circuit_editor_tests)
+
+    add_executable(electrocad_circuit_undo_tests
+        tests/circuit_undo_tests.cpp
+    )
+    set_target_properties(electrocad_circuit_undo_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(electrocad_circuit_undo_tests PRIVATE electrocad_core electrocad_undo Qt6::Test)
+    target_include_directories(electrocad_circuit_undo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME electrocad_circuit_undo_tests COMMAND electrocad_circuit_undo_tests)
 
     add_executable(electrocad_label_export_tests
         tests/label_export_tests.cpp
