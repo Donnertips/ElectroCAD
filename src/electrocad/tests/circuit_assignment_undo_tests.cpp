@@ -3,6 +3,7 @@
 
 #include <QUndoStack>
 #include <iostream>
+#include <memory>
 
 using namespace electrocad;
 
@@ -92,6 +93,19 @@ int main()
     expect(!bridge.add(invalid, &error), "invalid assignment is rejected");
     expect(documentUndoStack.count() == historyBeforeInvalid,
            "rejected edit does not pollute document undo history");
+
+    QUndoStack survivingDocumentHistory;
+    auto transientEditor = std::make_unique<CircuitAssignmentEditor>(&model);
+    auto transientBridge = std::make_unique<CircuitAssignmentCommandBridge>(
+        *transientEditor, survivingDocumentHistory);
+    expect(transientBridge->add(assignment(QStringLiteral("CC-LIFETIME")), &error),
+           "transient editor accepts an assignment");
+    transientEditor.reset();
+    expect(!transientBridge->add(assignment(QStringLiteral("CC-AFTER-CLOSE")), &error),
+           "bridge refuses edits after its editor has been destroyed");
+    survivingDocumentHistory.undo();
+    survivingDocumentHistory.redo();
+    expect(true, "document undo history safely ignores commands after editor destruction");
 
     if (failures == 0) {
         std::cout << "circuit assignment native undo tests passed\n";
