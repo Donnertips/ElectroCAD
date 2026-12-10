@@ -11,20 +11,22 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 ## Fase 1 — Integração do motor CAD elétrico
 
-Estado: **integração inicial validada em CI Windows x64; o adaptador continua read-only e a sincronização bidirecional, persistência de topologia não vazia e experiência de desenho ainda não estão concluídas. A base upstream Qt6/KF6 permanece experimental.**
+Estado: **integração inicial validada em CI Windows x64. Existe agora uma ponte de comandos endereçada por UUID que usa o undo/redo nativo do QElectroTech e atualiza o snapshot do modelo; o modelo ainda não é a fonte de verdade. A sincronização bidirecional completa, a experiência de desenho e a validação de projetos de referência continuam abertas. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
 - [x] Testes do modelo próprio e testes upstream executados em CI Windows.
 - [x] Adaptador read-only da topologia nativa Diagram/Element/Terminal/Conductor integrado na main e validado nos runs 45901278849 e 45901297058.
 - [x] Teste de integração de alterações gráficas reais com símbolo e condutor, incluindo undo/redo e preservação dos UUIDs dos terminais (PR #27; CI Windows x64 run 48304903969).
+- [x] Ponte de comandos endereçada por TerminalRef/UUID para ligar/desligar terminais através do QUndoStack nativo, com teste de undo/redo (PR #29; o modelo continua a ser atualizado como snapshot da topologia gráfica).
 - [ ] Comandos do editor que editem o modelo elétrico como fonte de verdade e undo/redo coerente para essas operações.
 - [ ] Sincronização bidirecional segura e sem ciclos entre modelo elétrico e alterações gráficas.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
 - [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
-- [ ] Persistência em disco e migração dos IDs ElectroCAD para projetos com símbolos, terminais e condutores reais, incluindo round-trip não vazio.
+- [x] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs (PR #29, patch de integração 0006; CI Windows x64 aprovado).
+- [ ] Migração/estabilidade dos IDs ElectroCAD em projetos reais existentes e compatibilidade entre versões.
 - [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
 - [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta.
 - [ ] Editor unifilar/multifilar e experiência de desenho.
