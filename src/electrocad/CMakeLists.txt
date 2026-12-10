@@ -20,6 +20,8 @@ add_library(electrocad_core OBJECT
     circuitassignmenteditor.h
     circuitassignmentcommandbridge.cpp
     circuitassignmentcommandbridge.h
+    circuitassignmentdocumentstore.cpp
+    circuitassignmentdocumentstore.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
