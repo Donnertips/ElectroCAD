@@ -9,7 +9,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -35,3 +35,4 @@
+@@ -35,3 +35,5 @@
  #include "../../../src/electrocad/electricalmodel.h"
 +#include <QTemporaryDir>
 +#include "../../../src/electrocad/circuitassignmentcommandbridge.h"
