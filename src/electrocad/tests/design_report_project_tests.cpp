@@ -1,0 +1,103 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "designreport.h"
+
+#include <iostream>
+
+using namespace electrocad;
+
+static int failures = 0;
+
+static void expect(bool condition, const char *message)
+{
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        ++failures;
+    }
+}
+
+static TerminalRef terminal(const char *component, const char *pin)
+{
+    TerminalRef reference;
+    reference.component_id = component;
+    reference.terminal_id = pin;
+    return reference;
+}
+
+static CircuitAssignment assignment(const QString &id, const char *loadComponent)
+{
+    CircuitAssignment value;
+    value.circuit_id = id;
+    value.protection_id = QStringLiteral("Q1");
+    value.protection_terminal = terminal("PROT", "OUT");
+    value.load_id = QStringLiteral("M1");
+    value.load_description = QStringLiteral("Motor de 5,5 kW");
+    value.load_terminal = terminal(loadComponent, "IN");
+
+    value.load.power_w = 5500.0;
+    value.load.power_factor = 0.85;
+    value.load.efficiency = 0.90;
+    value.load.supply = SupplySystem::ThreePhase400;
+    value.load.is_motor = true;
+    value.load.starting_factor = 6.0;
+
+    value.cable.id = QStringLiteral("C-001");
+    value.cable.length_m = 35.0;
+    value.cable.method = InstallationMethod::B1;
+
+    value.protection.id = QStringLiteral("Q1");
+    value.protection.description = QStringLiteral("Disjuntor motor");
+    value.protection.rated_current_a = 16.0;
+    return value;
+}
+
+int main()
+{
+    ElectricalModel model;
+    const TerminalRef protection = terminal("PROT", "OUT");
+    const TerminalRef load = terminal("MOTOR", "IN");
+    const TerminalRef orphan = terminal("ORPHAN", "IN");
+    model.registerTerminal(protection);
+    model.registerTerminal(load);
+    model.registerTerminal(orphan);
+    model.connect(protection, load);
+
+    QVector<CircuitAssignment> assignments;
+    assignments.append(assignment(QStringLiteral("CC-001"), "MOTOR"));
+    assignments.append(assignment(QStringLiteral("CC-002"), "ORPHAN"));
+
+    QStringList errors;
+    const CircuitCatalog catalog =
+        DesignReport::catalogFromAssignments(model, assignments, &errors);
+
+    expect(catalog.entries().size() == 1, "only the connected circuit is reported");
+    expect(catalog.contains(QStringLiteral("CC-001")), "connected circuit is in the catalog");
+    expect(errors.size() == 1, "the unconnected circuit yields one error");
+    expect(!errors.isEmpty() && errors.first().startsWith(QStringLiteral("CC-002")),
+           "the error names the failing circuit");
+
+    const CircuitCatalog withoutErrors =
+        DesignReport::catalogFromAssignments(model, assignments);
+    expect(withoutErrors.entries().size() == 1, "errors pointer is optional");
+
+    const QString csv = DesignReport::catalogToCsv(catalog);
+    const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    expect(lines.size() == 2, "csv has a header and one row");
+    expect(csv.startsWith(QStringLiteral("circuit_id,")), "csv starts with the header");
+    expect(lines.size() == 2 && lines.at(1).startsWith(QStringLiteral("CC-001,M1,C-001,35.0,")),
+           "csv row carries circuit, load, cable and length");
+
+    const QString markdown = DesignReport::catalogToMarkdown(catalog);
+    expect(markdown.contains(QStringLiteral("CC-001")), "markdown includes the project circuit");
+
+    const CircuitCatalog empty = DesignReport::catalogFromAssignments(model, {});
+    expect(DesignReport::catalogToCsv(empty).split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() == 1,
+           "empty project yields only the header");
+
+    if (failures == 0) {
+        std::cout << "design report project tests passed\n";
+        return 0;
+    }
+
+    std::cerr << failures << " design report project test(s) failed\n";
+    return 1;
+}
