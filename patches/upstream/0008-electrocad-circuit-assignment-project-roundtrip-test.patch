@@ -22,7 +22,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -339,1 +339,124 @@
+@@ -339,1 +339,128 @@
  }
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
@@ -102,17 +102,21 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +                return persistenceOk;
 +            });
 +
++        QVERIFY(diagram->undoStack().isClean());
 +        QVERIFY(bridge.add(expected));
++        QVERIFY(!diagram->undoStack().isClean());
 +        QVERIFY(persistenceOk);
 +        QCOMPARE(editor.assignments().size(), 1);
 +        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
 +                    .contains(unrelatedBlock));
 +
 +        diagram->undoStack().undo();
++        QVERIFY(diagram->undoStack().isClean());
 +        bool readOk = false;
 +        QVERIFY(electrocad::CircuitAssignmentDocumentStore::load(diagram, &readOk).isEmpty());
 +        QVERIFY(readOk);
 +        diagram->undoStack().redo();
++        QVERIFY(!diagram->undoStack().isClean());
 +        QVERIFY(persistenceOk);
 +
 +        project.setFilePath(projectPath);
