@@ -14,11 +14,15 @@ public:
                               std::weak_ptr<int> editorLifetime,
                               QVector<CircuitAssignment> before,
                               QVector<CircuitAssignment> after,
-                              const QString &text)
+                              const QString &text,
+                              CircuitAssignmentCommandBridge::PersistenceCallback persist,
+                              bool skipFirstRedoPersistence)
         : m_editor(&editor),
           m_editorLifetime(std::move(editorLifetime)),
           m_before(std::move(before)),
-          m_after(std::move(after))
+          m_after(std::move(after)),
+          m_persist(std::move(persist)),
+          m_skipFirstRedoPersistence(skipFirstRedoPersistence)
     {
         setText(text);
     }
@@ -26,6 +30,7 @@ public:
     void undo() override
     {
         if (!m_editorLifetime.expired()) {
+            if (m_persist) m_persist(m_before);
             m_editor->setAssignments(m_before);
         }
     }
@@ -33,6 +38,11 @@ public:
     void redo() override
     {
         if (!m_editorLifetime.expired()) {
+            if (m_skipFirstRedoPersistence) {
+                m_skipFirstRedoPersistence = false;
+            } else if (m_persist) {
+                m_persist(m_after);
+            }
             m_editor->setAssignments(m_after);
         }
     }
@@ -42,15 +52,19 @@ private:
     std::weak_ptr<int> m_editorLifetime;
     QVector<CircuitAssignment> m_before;
     QVector<CircuitAssignment> m_after;
+    CircuitAssignmentCommandBridge::PersistenceCallback m_persist;
+    bool m_skipFirstRedoPersistence = false;
 };
 
 } // namespace
 
 CircuitAssignmentCommandBridge::CircuitAssignmentCommandBridge(
-    CircuitAssignmentEditor &editor, QUndoStack &documentUndoStack)
+    CircuitAssignmentEditor &editor, QUndoStack &documentUndoStack,
+    PersistenceCallback persist)
     : m_editor(&editor),
       m_editorLifetime(editor.lifetimeToken()),
-      m_undoStack(&documentUndoStack)
+      m_undoStack(&documentUndoStack),
+      m_persist(std::move(persist))
 {
 }
 
@@ -72,8 +86,13 @@ bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
         return false;
     }
 
+    if (m_persist && !m_persist(next)) {
+        return false;
+    }
+
     m_undoStack->push(new AssignmentSnapshotCommand(
-        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText));
+        *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText,
+        m_persist, true));
     return true;
 }
 
