@@ -156,4 +156,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_design_integration_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_design_integration_tests COMMAND electrocad_design_integration_tests)
+
+    add_executable(electrocad_design_report_project_tests
+        tests/design_report_project_tests.cpp
+    )
+    target_link_libraries(electrocad_design_report_project_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_design_report_project_tests COMMAND electrocad_design_report_project_tests)
 endif()
