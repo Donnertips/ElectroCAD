@@ -33,6 +33,18 @@ QString number(double value, int decimals = 2)
     return QString::number(value, 'f', decimals);
 }
 
+QString csvField(const QString &value)
+{
+    if (!value.contains(QLatin1Char(',')) && !value.contains(QLatin1Char('"'))
+        && !value.contains(QLatin1Char('\n')) && !value.contains(QLatin1Char('\r'))) {
+        return value;
+    }
+
+    QString escaped = value;
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+    return QLatin1Char('"') + escaped + QLatin1Char('"');
+}
+
 } // namespace
 
 QJsonObject DesignReport::circuitToJson(const CircuitEntry &entry)
@@ -151,6 +163,64 @@ QString DesignReport::catalogToMarkdown(const CircuitCatalog &catalog)
 QString DesignReport::toJsonText(const QJsonObject &json)
 {
     return QJsonDocument(json).toJson(QJsonDocument::Indented);
+}
+
+CircuitCatalog DesignReport::catalogFromAssignments(const ElectricalModel &model,
+                                                    const QVector<CircuitAssignment> &assignments,
+                                                    QStringList *errors)
+{
+    CircuitCatalog catalog;
+
+    for (const CircuitAssignment &assignment : assignments) {
+        bool ok = false;
+        QString error;
+        const CircuitDesign design = TopologyCircuitMapper::createDesign(
+            model, assignment, &ok, &error);
+
+        if (!ok) {
+            if (errors) {
+                errors->append(QStringLiteral("%1: %2").arg(assignment.circuit_id, error));
+            }
+            continue;
+        }
+
+        if (!catalog.add(assignment.circuit_id, design)) {
+            if (errors) {
+                errors->append(QStringLiteral("%1: circuito rejeitado pelo catálogo")
+                                   .arg(assignment.circuit_id));
+            }
+        }
+    }
+
+    return catalog;
+}
+
+QString DesignReport::catalogToCsv(const CircuitCatalog &catalog)
+{
+    QString csv = QStringLiteral(
+        "circuit_id,load_id,cable_id,length_m,cross_section_mm2,ampacity_a,"
+        "breaker_a,design_current_a,voltage_drop_percent,status,warnings\n");
+
+    for (const CircuitEntry &entry : catalog.entries()) {
+        const bool ok = entry.result.protection_ok && entry.result.voltage_drop_ok;
+        const QStringList fields{
+            csvField(entry.id),
+            csvField(entry.design.load.id),
+            csvField(entry.design.cable.id),
+            number(entry.design.cable.length_m, 1),
+            number(entry.result.suggested_cross_section_mm2, 1),
+            number(entry.result.cable_ampacity_a),
+            number(entry.result.suggested_breaker_a, 0),
+            number(entry.result.design_current_a),
+            number(entry.result.voltage_drop_percent),
+            ok ? QStringLiteral("OK") : QStringLiteral("REVIEW"),
+            csvField(entry.result.warnings.join(QStringLiteral(" | ")))
+        };
+        csv += fields.join(QLatin1Char(','));
+        csv += QLatin1Char('\n');
+    }
+
+    return csv;
 }
 
 } // namespace electrocad
