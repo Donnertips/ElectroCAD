@@ -22,7 +22,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -339,1 +339,115 @@
+@@ -339,1 +339,124 @@
  }
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
@@ -82,6 +82,15 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QCOMPARE(diagram->undoStack().count(), undoCountBeforeCorruptEdit);
 +        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
 +                    .contains(corruptBlock));
++        const QString truncatedBlock =
++            QStringLiteral("<electrocad-circuit-assignments>");
++        project.dataBase()->storeForeignBlocks(
++            diagram->uuid().toString(), QStringList{truncatedBlock});
++        QVERIFY(!blockedBridge.add(expected));
++        QVERIFY(editor.assignments().isEmpty());
++        QCOMPARE(diagram->undoStack().count(), undoCountBeforeCorruptEdit);
++        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
++                    .contains(truncatedBlock));
 +        project.dataBase()->storeForeignBlocks(
 +            diagram->uuid().toString(), QStringList{unrelatedBlock});
 +
