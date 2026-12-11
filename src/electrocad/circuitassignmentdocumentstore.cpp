@@ -8,6 +8,7 @@
 #include "qetproject.h"
 
 #include <QDomDocument>
+#include <QXmlStreamReader>
 
 namespace electrocad {
 namespace {
@@ -21,9 +22,17 @@ QString ownerFor(Diagram *diagram)
 
 bool isAssignmentsBlock(const QString &xml)
 {
-    QDomDocument document;
-    return document.setContent(xml)
-        && document.documentElement().tagName() == kAssignmentsTag;
+    // Recognise the owned block even if its XML is truncated or malformed.
+    // Otherwise a damaged block could be mistaken for an unrelated extension
+    // and silently preserved alongside a new, apparently valid copy.
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (reader.isStartElement()) {
+            return reader.name().toString() == kAssignmentsTag;
+        }
+    }
+    return false;
 }
 
 } // namespace
