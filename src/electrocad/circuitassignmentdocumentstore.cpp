@@ -75,7 +75,6 @@ bool CircuitAssignmentDocumentStore::save(
     }
     blocks.append(document.toString(-1));
     diagram->project()->dataBase()->storeForeignBlocks(owner, blocks);
-    diagram->project()->setModified(true);
     return true;
 }
 
