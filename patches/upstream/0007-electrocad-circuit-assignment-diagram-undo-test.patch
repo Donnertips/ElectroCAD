@@ -1,0 +1,64 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -15,3 +15,4 @@
+     void modelAddressedConnectDisconnectUndoRedo();
+     void refusesEditsWhenPersistedModelIsCorrupt();
++    void circuitAssignmentEditsUseDiagramUndoStack();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -35,3 +35,4 @@
+ #include "../../../src/electrocad/electricalmodel.h"
++#include "../../../src/electrocad/circuitassignmentcommandbridge.h"
+ #include "../../../src/electrocad/editorcommandbridge.h"
+ #include "../../../src/electrocad/qetdiagramtopology.h"
+@@ -292,0 +293,47 @@
++void TestElectroCadTopologyLifecycle::circuitAssignmentEditsUseDiagramUndoStack()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    electrocad::ElectricalModel model;
++    const electrocad::TerminalRef protectionTerminal{"PROTECTION", "OUT"};
++    const electrocad::TerminalRef loadTerminal{"MOTOR", "IN"};
++    QVERIFY(model.registerTerminal(protectionTerminal));
++    QVERIFY(model.registerTerminal(loadTerminal));
++    QCOMPARE(model.connect(protectionTerminal, loadTerminal),
++             electrocad::ConnectionError::None);
++
++    electrocad::CircuitAssignment assignment;
++    assignment.circuit_id = QStringLiteral("CIRCUIT-001");
++    assignment.protection_id = QStringLiteral("Q1");
++    assignment.protection_terminal = protectionTerminal;
++    assignment.load_id = QStringLiteral("M1");
++    assignment.load_terminal = loadTerminal;
++    assignment.load.id = assignment.load_id;
++    assignment.load.power_w = 5500.0;
++    assignment.load.power_factor = 0.85;
++    assignment.load.efficiency = 0.90;
++    assignment.load.supply = electrocad::SupplySystem::ThreePhase400;
++    assignment.load.starting_factor = 1.0;
++    assignment.cable.id = QStringLiteral("C1");
++    assignment.cable.length_m = 20.0;
++    assignment.cable.min_cross_section_mm2 = 2.5;
++    assignment.cable.grouped_circuits = 1;
++    assignment.protection.id = assignment.protection_id;
++    assignment.protection.rated_current_a = 16.0;
++
++    electrocad::CircuitAssignmentEditor editor(&model);
++    electrocad::CircuitAssignmentCommandBridge bridge(editor, diagram->undoStack());
++
++    QVERIFY(bridge.add(assignment));
++    QCOMPARE(editor.assignments().size(), 1);
++    QVERIFY(diagram->undoStack().canUndo());
++    QVERIFY(!editor.canUndo());
++    QVERIFY(!editor.canRedo());
++
++    diagram->undoStack().undo();
++    QVERIFY(editor.assignments().isEmpty());
++    diagram->undoStack().redo();
++    QCOMPARE(editor.assignments().size(), 1);
++}
