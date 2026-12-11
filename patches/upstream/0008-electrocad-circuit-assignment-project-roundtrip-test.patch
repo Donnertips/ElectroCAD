@@ -1,9 +1,3 @@
-diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
---- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-+++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -24,1 +24,2 @@
- #include <QtTest>
-+#include <QTemporaryDir>
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
@@ -31,7 +25,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    const QString projectPath =
 +        temporaryDirectory.filePath(QStringLiteral("electrocad-circuits-roundtrip.qet"));
 +    QETProject::setBackupEnabled(false);
-+
+
 +    electrocad::CircuitAssignment expected;
 +    expected.circuit_id = QStringLiteral("CIRCUIT-ROUNDTRIP");
 +    expected.protection_id = QStringLiteral("Q1");
@@ -50,7 +44,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    expected.cable.grouped_circuits = 1;
 +    expected.protection.id = expected.protection_id;
 +    expected.protection.rated_current_a = 16.0;
-+
+
 +    {
 +        QETProject project;
 +        Diagram *diagram = project.addNewDiagram();
@@ -59,13 +53,13 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            QStringLiteral("<future-electrocad-data><value>preserve</value></future-electrocad-data>");
 +        project.dataBase()->storeForeignBlocks(
 +            diagram->uuid().toString(), QStringList{unrelatedBlock});
-+
+
 +        electrocad::ElectricalModel model;
 +        QVERIFY(model.registerTerminal(expected.protection_terminal));
 +        QVERIFY(model.registerTerminal(expected.load_terminal));
 +        QVERIFY(model.connect(expected.protection_terminal, expected.load_terminal)
 +                == electrocad::ConnectionError::None);
-+
+
 +        electrocad::CircuitAssignmentEditor editor(&model);
 +        const int undoCountBeforeCorruptEdit = diagram->undoStack().count();
 +        const QString corruptBlock =
@@ -93,7 +87,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +                    .contains(truncatedBlock));
 +        project.dataBase()->storeForeignBlocks(
 +            diagram->uuid().toString(), QStringList{unrelatedBlock});
-+
+
 +        bool persistenceOk = false;
 +        electrocad::CircuitAssignmentCommandBridge bridge(
 +            editor, diagram->undoStack(),
@@ -101,7 +95,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +                persistenceOk = electrocad::CircuitAssignmentDocumentStore::save(diagram, items);
 +                return persistenceOk;
 +            });
-+
+
 +        QVERIFY(diagram->undoStack().isClean());
 +        QVERIFY(bridge.add(expected));
 +        QVERIFY(!diagram->undoStack().isClean());
@@ -109,7 +103,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QCOMPARE(editor.assignments().size(), 1);
 +        QVERIFY(project.dataBase()->foreignBlocks(diagram->uuid().toString())
 +                    .contains(unrelatedBlock));
-+
+
 +        diagram->undoStack().undo();
 +        QVERIFY(diagram->undoStack().isClean());
 +        bool readOk = false;
@@ -118,12 +112,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        diagram->undoStack().redo();
 +        QVERIFY(!diagram->undoStack().isClean());
 +        QVERIFY(persistenceOk);
-+
+
 +        project.setFilePath(projectPath);
 +        const QETResult writeResult = project.write();
 +        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
 +    }
-+
+
 +    {
 +        QETProject reopened(projectPath);
 +        QCOMPARE(reopened.state(), QETProject::Ok);
