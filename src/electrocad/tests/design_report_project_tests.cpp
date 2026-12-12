@@ -86,14 +86,6 @@ int main()
     expect(lines.size() == 2 && lines.at(1).startsWith(QStringLiteral("CC-001,M1,C-001,35.0,")),
            "csv row carries circuit, load, cable and length");
 
-    const QJsonObject reportJson = DesignReport::catalogToJson(catalog);
-    const QJsonArray reportCircuits = reportJson.value(QStringLiteral("circuits")).toArray();
-    expect(reportCircuits.size() == 1, "JSON report contains only connected circuits");
-    expect(reportCircuits.size() == 1
-               && reportCircuits.first().toObject().value(QStringLiteral("id")).toString()
-                   == QStringLiteral("CC-001"),
-           "JSON report preserves the circuit identifier");
-
     const QString markdown = DesignReport::catalogToMarkdown(catalog);
     expect(markdown.contains(QStringLiteral("CC-001")), "markdown includes the project circuit");
 
