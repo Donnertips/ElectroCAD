@@ -9,6 +9,8 @@ class QListWidget;
 
 namespace electrocad {
 
+class CircuitAssignmentDocumentSession;
+
 class CircuitAssignmentDialog final : public QDialog {
 public:
     explicit CircuitAssignmentDialog(Diagram &diagram, QWidget *parent = nullptr);
@@ -22,8 +24,8 @@ private:
     void removeAssignment();
 
     Diagram *m_diagram = nullptr;
-    class CircuitAssignmentDocumentSession *m_session = nullptr;
-    class QListWidget *m_list = nullptr;
+    CircuitAssignmentDocumentSession *m_session = nullptr;
+    QListWidget *m_list = nullptr;
 };
 
 } // namespace electrocad
