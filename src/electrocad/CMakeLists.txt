@@ -60,6 +60,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmentcommandbridge.h
     circuitassignmentdocumentstore.cpp
     circuitassignmentdocumentstore.h
+    circuitassignmentdocumentsession.cpp
+    circuitassignmentdocumentsession.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp

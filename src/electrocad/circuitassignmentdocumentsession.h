@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#pragma once
+
+#include "circuitassignmentcommandbridge.h"
+#include "circuitassignmenteditor.h"
+#include "qetdiagramtopology.h"
+
+#include <QObject>
+#include <QString>
+#include <memory>
+
+class Diagram;
+
+namespace electrocad {
+
+/**
+ * Document-lifetime owner for the circuit-assignment editor state.
+ *
+ * The window/dialog that presents assignments may be destroyed at any time;
+ * this object remains a child of the QET Diagram and therefore keeps the
+ * editor referenced by QUndoStack commands alive until the document closes.
+ */
+class CircuitAssignmentDocumentSession final : public QObject {
+public:
+    static CircuitAssignmentDocumentSession &forDiagram(Diagram &diagram);
+
+    CircuitAssignmentDocumentSession(const CircuitAssignmentDocumentSession &) = delete;
+    CircuitAssignmentDocumentSession &operator=(const CircuitAssignmentDocumentSession &) = delete;
+
+    QetDiagramTopology &topology() noexcept { return m_topology; }
+    CircuitAssignmentEditor &editor() noexcept { return m_editor; }
+    CircuitAssignmentCommandBridge *commandBridge() noexcept { return m_command_bridge.get(); }
+
+    bool assignmentsLoaded() const noexcept { return m_assignments_loaded; }
+    QString persistenceError() const { return m_persistence_error; }
+
+private:
+    explicit CircuitAssignmentDocumentSession(Diagram &diagram);
+
+    QetDiagramTopology m_topology;
+    CircuitAssignmentEditor m_editor;
+    std::unique_ptr<CircuitAssignmentCommandBridge> m_command_bridge;
+    bool m_assignments_loaded = false;
+    QString m_persistence_error;
+};
+
+} // namespace electrocad
