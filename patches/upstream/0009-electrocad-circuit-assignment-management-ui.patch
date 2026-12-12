@@ -1,21 +1,14 @@
 diff --git a/sources/qetdiagrameditor.cpp b/sources/qetdiagrameditor.cpp
 --- a/sources/qetdiagrameditor.cpp
 +++ b/sources/qetdiagrameditor.cpp
-@@ -74,6 +74,8 @@
- #include "conductornumexport.h"
- #include "labellistexport.h"
- #include "diagramcommands.h"
- #include "diagramcontent.h"
-@@ -75,6 +77,8 @@
- #include "diagramevent/diagrameventaddbridge.h"
- #include "diagramevent/diagrameventfillet.h"
- #include "diagramevent/diagrameventaddstructurebox.h"
- #include "diagramevent/diagrameventaddtext.h"
+@@ -74,4 +74,6 @@
+ #include "bridge/bridgeundocommands.h"
+ #include "diagramevent/diagrameventaddpaste.h"
+ #include "diagramview.h"
 +#include "circuitassignmentdialog.h"
 +#include "circuitassignmentdocumentsession.h"
- #include "cable/cablepart.h"
- #include "cable/editcablecommand.h"
-@@ -2518,6 +2522,16 @@
+ #include "elementtextpattern.h"
+@@ -2521,5 +2523,15 @@
  	menu_project->addAction(m_device_types);
  	menu_project->addAction(m_check_device_types);
  	menu_project->addAction(m_part_types);
