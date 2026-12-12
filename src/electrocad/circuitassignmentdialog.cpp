@@ -398,11 +398,13 @@ void CircuitAssignmentDialog::reloadTopology()
         }
         m_topology_status->setText(status);
     }
+    const bool topologyEditable = m_session->editorCommandBridge()
+        && !m_session->topology().persistenceError();
     m_connect_button->setEnabled(m_from_terminal->count() >= 2
                                  && m_to_terminal->count() >= 2
-                                 && m_session->editorCommandBridge());
+                                 && topologyEditable);
     m_disconnect_button->setEnabled(m_connections->currentItem() != nullptr
-                                    && m_session->editorCommandBridge());
+                                    && topologyEditable);
 }
 
 void CircuitAssignmentDialog::connectSelectedTerminals()
