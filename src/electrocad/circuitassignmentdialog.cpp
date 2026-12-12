@@ -18,6 +18,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -269,8 +270,8 @@ void CircuitAssignmentDialog::refreshAssignments()
             m_assignments);
         item->setData(Qt::UserRole, assignment.circuit_id);
     }
-    m_update->setEnabled(!assignments.isEmpty() && m_session.commandBridge());
-    m_remove->setEnabled(!assignments.isEmpty() && m_session.commandBridge());
+    m_update->setEnabled(false);
+    m_remove->setEnabled(false);
 }
 
 void CircuitAssignmentDialog::loadSelectedAssignment()
