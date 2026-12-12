@@ -24,6 +24,8 @@ CircuitAssignmentDocumentSession::CircuitAssignmentDocumentSession(Diagram &diag
       m_topology(diagram),
       m_editor(&m_topology.model())
 {
+    m_editor_command_bridge = std::make_unique<EditorCommandBridge>(diagram, m_topology);
+
     bool loaded = false;
     const QVector<CircuitAssignment> assignments =
         CircuitAssignmentDocumentStore::load(&diagram, &loaded);
