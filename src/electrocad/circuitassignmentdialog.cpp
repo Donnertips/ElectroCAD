@@ -316,7 +316,10 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(m_disconnect_button, &QPushButton::clicked,
             this, &CircuitAssignmentDialog::disconnectSelectedTerminals);
     connect(m_connections, &QListWidget::itemSelectionChanged, this, [this] {
-        m_disconnect_button->setEnabled(m_connections->currentItem() != nullptr);
+        const bool topologyEditable = m_session && m_session->editorCommandBridge()
+            && !m_session->topology().persistenceError();
+        m_disconnect_button->setEnabled(
+            m_connections->currentItem() != nullptr && topologyEditable);
     });
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
