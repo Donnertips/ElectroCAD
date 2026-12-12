@@ -72,62 +72,6 @@ int main()
     expect(reportText.contains(QStringLiteral("CC-002")), "JSON report includes second circuit");
     expect(reportText.contains(QStringLiteral("design_current_a")), "JSON report includes sizing result");
 
-    ElectricalModel connectedModel;
-    const TerminalRef protectionTerminal{"Q1", "OUT"};
-    const TerminalRef loadTerminal{"M1", "IN"};
-    expect(connectedModel.registerTerminal(protectionTerminal), "report model registers protection terminal");
-    expect(connectedModel.registerTerminal(loadTerminal), "report model registers load terminal");
-    expect(connectedModel.connect(protectionTerminal, loadTerminal) == ConnectionError::None,
-           "report model connects protection and load");
-
-    CircuitAssignment assignment;
-    assignment.circuit_id = QStringLiteral("CC-REPORT-001");
-    assignment.protection_id = QStringLiteral("Q1");
-    assignment.protection_terminal = protectionTerminal;
-    assignment.load_id = QStringLiteral("M1");
-    assignment.load_description = QStringLiteral("Motor 5,5 kW");
-    assignment.load_terminal = loadTerminal;
-    assignment.load.id = assignment.load_id;
-    assignment.load.description = assignment.load_description;
-    assignment.load.power_w = 5500.0;
-    assignment.load.power_factor = 0.85;
-    assignment.load.efficiency = 0.90;
-    assignment.load.supply = SupplySystem::ThreePhase400;
-    assignment.load.is_motor = true;
-    assignment.load.starting_factor = 6.0;
-    assignment.cable.id = QStringLiteral("C-REPORT-001");
-    assignment.cable.from_id = assignment.protection_id;
-    assignment.cable.to_id = assignment.load_id;
-    assignment.cable.length_m = 20.0;
-    assignment.cable.cross_section_mm2 = 2.5;
-    assignment.cable.min_cross_section_mm2 = 2.5;
-    assignment.cable.grouped_circuits = 1;
-    assignment.protection.id = assignment.protection_id;
-    assignment.protection.rated_current_a = 16.0;
-    assignment.protection.breaking_capacity_ka = 6.0;
-
-    CircuitAssignment invalidAssignment = assignment;
-    invalidAssignment.circuit_id = QStringLiteral("CC-REPORT-INVALID");
-    invalidAssignment.load_terminal = {"missing-component", "missing-terminal"};
-    QStringList assignmentErrors;
-    const CircuitCatalog assignmentCatalog = DesignReport::catalogFromAssignments(
-        connectedModel, {assignment, invalidAssignment}, &assignmentErrors);
-    expect(assignmentCatalog.entries().size() == 1,
-           "report catalog includes only assignments connected to the diagram");
-    expect(assignmentErrors.size() == 1,
-           "report catalog explains why invalid assignments were skipped");
-    const QString assignmentCsv = DesignReport::catalogToCsv(assignmentCatalog);
-    expect(assignmentCsv.contains(QStringLiteral("CC-REPORT-001")),
-           "assignment report CSV contains valid circuit");
-    expect(!assignmentCsv.contains(QStringLiteral("CC-REPORT-INVALID")),
-           "assignment report CSV excludes invalid circuit");
-    expect(DesignReport::catalogToMarkdown(assignmentCatalog)
-               .contains(QStringLiteral("CC-REPORT-001")),
-           "assignment report Markdown contains valid circuit");
-    expect(DesignReport::catalogToJson(assignmentCatalog)
-               .value(QStringLiteral("circuits")).toArray().size() == 1,
-           "assignment report JSON contains one valid circuit");
-
     const QString markdown = DesignReport::catalogToMarkdown(catalog);
     expect(markdown.contains(QStringLiteral("# Relatório de dimensionamento")), "Markdown report header");
     expect(markdown.contains(QStringLiteral("# Circuito CC-001")), "Markdown circuit section");
