@@ -25,7 +25,7 @@ public:
 private:
     bool isAvailable(QString *error = nullptr) const;
     bool pushValidatedSnapshot(const QVector<CircuitAssignment> &next,
-                               const QString &commandText);
+                               const QString &commandText, QString *error);
 
     CircuitAssignmentEditor *m_editor;
     std::weak_ptr<int> m_editorLifetime;
