@@ -377,11 +377,27 @@ void CircuitAssignmentDialog::reloadTopology()
         item->setData(Qt::UserRole, connectionData(connection));
     }
 
-    m_topology_status->setText(
-        tr("%1 terminais disponíveis · %2 ligações existentes · revisão %3")
+    if (m_session->topology().persistenceError()) {
+        m_topology_status->setText(
+            tr("Erro nos dados elétricos guardados — edição bloqueada para proteger o projeto."));
+    } else {
+        int invalidAssignments = 0;
+        for (const CircuitAssignment &assignment : m_session->editor().assignments()) {
+            if (!TopologyCircuitMapper::terminalsConnected(
+                    model, assignment.protection_terminal, assignment.load_terminal)) {
+                ++invalidAssignments;
+            }
+        }
+
+        QString status = tr("%1 terminais disponíveis · %2 ligações existentes · revisão %3")
             .arg(model.terminals().size())
             .arg(model.connections().size())
-            .arg(m_session->topology().revision()));
+            .arg(m_session->topology().revision());
+        if (invalidAssignments > 0) {
+            status += tr(" · %1 circuito(s) com ligações inválidas").arg(invalidAssignments);
+        }
+        m_topology_status->setText(status);
+    }
     m_connect_button->setEnabled(m_from_terminal->count() >= 2
                                  && m_to_terminal->count() >= 2
                                  && m_session->editorCommandBridge());
