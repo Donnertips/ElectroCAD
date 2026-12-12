@@ -437,11 +437,13 @@ void CircuitAssignmentDialog::exportReport()
 {
     if (!m_session) return;
 
+    QString selectedFilter;
     QString path = QFileDialog::getSaveFileName(
         this,
         tr("Exportar relatório de circuitos"),
         QStringLiteral("relatorio-circuitos.md"),
-        tr("Markdown (*.md);;CSV (*.csv);;JSON (*.json)"));
+        tr("Markdown (*.md);;CSV (*.csv);;JSON (*.json)"),
+        &selectedFilter);
     if (path.isEmpty()) return;
 
     QStringList errors;
@@ -460,8 +462,14 @@ void CircuitAssignmentDialog::exportReport()
 
     QString extension = QFileInfo(path).suffix().toLower();
     if (extension.isEmpty()) {
-        path += QStringLiteral(".md");
-        extension = QStringLiteral("md");
+        if (selectedFilter.contains(QStringLiteral("CSV"), Qt::CaseInsensitive)) {
+            extension = QStringLiteral("csv");
+        } else if (selectedFilter.contains(QStringLiteral("JSON"), Qt::CaseInsensitive)) {
+            extension = QStringLiteral("json");
+        } else {
+            extension = QStringLiteral("md");
+        }
+        path += QLatin1Char('.') + extension;
     }
 
     QString output;
