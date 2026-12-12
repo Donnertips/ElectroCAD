@@ -7,6 +7,7 @@ diff --git a/sources/diagramview.h b/sources/diagramview.h
  class Diagram;
 +namespace electrocad { class QetDiagramTopology; }
 +namespace electrocad { class EditorCommandBridge; }
++namespace electrocad { class CircuitAssignmentDocumentSession; }
  class DiagramContextToolbar;
 @@ -61,5 +63,7 @@
  		// attributes
@@ -33,11 +34,13 @@ diff --git a/sources/diagramview.cpp b/sources/diagramview.cpp
  #include "shownkinds.h"
 +#include "qetdiagramtopology.h"
 +#include "editorcommandbridge.h"
++#include "circuitassignmentdocumentsession.h"
  #include "autoNum/ui/pastenumberingimport.h"
 @@ -136,4 +139,6 @@
  	setRenderHint(QPainter::SmoothPixmapTransform, true);
  
  	setScene(m_diagram);
-+	m_electrocad_topology = m_diagram ? new electrocad::QetDiagramTopology(*m_diagram, this) : nullptr;
++	auto *electrocad_session = m_diagram ? &electrocad::CircuitAssignmentDocumentSession::forDiagram(*m_diagram) : nullptr;
++	m_electrocad_topology = electrocad_session ? &electrocad_session->topology() : nullptr;
 +	m_electrocad_command_bridge = m_diagram && m_electrocad_topology ? new electrocad::EditorCommandBridge(*m_diagram, *m_electrocad_topology, this) : nullptr;
  	m_diagram -> undoStack().setClean();
