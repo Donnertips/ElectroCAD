@@ -4,6 +4,7 @@
 #include "circuitassignmenteditor.h"
 
 #include <QPointer>
+#include <functional>
 
 class QUndoStack;
 
@@ -11,8 +12,11 @@ namespace electrocad {
 
 class CircuitAssignmentCommandBridge final {
 public:
+    using PersistenceCallback = std::function<bool(const QVector<CircuitAssignment> &)>;
+
     CircuitAssignmentCommandBridge(CircuitAssignmentEditor &editor,
-                                   QUndoStack &documentUndoStack);
+                                   QUndoStack &documentUndoStack,
+                                   PersistenceCallback persist = {});
 
     bool add(const CircuitAssignment &assignment, QString *error = nullptr);
     bool update(const CircuitAssignment &assignment, QString *error = nullptr);
@@ -26,6 +30,7 @@ private:
     CircuitAssignmentEditor *m_editor;
     std::weak_ptr<int> m_editorLifetime;
     QPointer<QUndoStack> m_undoStack;
+    PersistenceCallback m_persist;
 };
 
 } // namespace electrocad

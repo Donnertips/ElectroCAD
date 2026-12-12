@@ -52,6 +52,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmenteditor.h
     circuitassignmentcommandbridge.cpp
     circuitassignmentcommandbridge.h
+    circuitassignmentdocumentstore.cpp
+    circuitassignmentdocumentstore.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
