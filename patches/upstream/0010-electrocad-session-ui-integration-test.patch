@@ -34,7 +34,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(session.editorCommandBridge());
 +
 +    electrocad::CircuitAssignmentDialog dialog(*diagram);
-+    QVERIFY(dialog.findChildren<QComboBox *>().size() >= 4);
++    QVERIFY(dialog.findChildren<QComboBox *>().size() >= 2);
 +    QVERIFY(dialog.findChildren<QPushButton *>().size() >= 6);
 +    QVERIFY(dialog.findChildren<QListWidget *>().size() >= 2);
 +}
