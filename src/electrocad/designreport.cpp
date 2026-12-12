@@ -78,6 +78,7 @@ QJsonObject DesignReport::circuitToJson(const CircuitEntry &entry)
     protection.insert(QStringLiteral("installed_rating_a"), entry.design.protection.rated_current_a);
     protection.insert(QStringLiteral("suggested_rating_a"), entry.result.suggested_breaker_a);
     protection.insert(QStringLiteral("current_coordination_ok"), entry.result.protection_ok);
+    protection.insert(QStringLiteral("coordinated"), entry.result.protection_ok); // Backward-compatible alias.
     protection.insert(QStringLiteral("short_circuit_verified"), false);
     json.insert(QStringLiteral("protection"), protection);
 
