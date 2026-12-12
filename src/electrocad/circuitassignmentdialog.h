@@ -25,6 +25,7 @@ private:
     void reloadTopology();
     void connectSelectedTerminals();
     void disconnectSelectedTerminals();
+    void exportReport();
     void addAssignment();
     void editAssignment();
     void removeAssignment();
