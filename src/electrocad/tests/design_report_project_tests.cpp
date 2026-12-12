@@ -86,6 +86,16 @@ int main()
     expect(lines.size() == 2 && lines.at(1).startsWith(QStringLiteral("CC-001,M1,C-001,35.0,")),
            "csv row carries circuit, load, cable and length");
 
+    const QJsonObject reportJson = DesignReport::catalogToJson(catalog);
+    const QJsonObject reportProtection = reportJson.value(QStringLiteral("circuits"))
+        .toArray().first().toObject().value(QStringLiteral("protection")).toObject();
+    expect(reportProtection.value(QStringLiteral("installed_rating_a")).toDouble() == 16.0,
+           "JSON report exposes the installed protective device rating");
+    expect(reportProtection.value(QStringLiteral("current_coordination_ok")).toBool(),
+           "JSON report identifies the basic current coordination result");
+    expect(!reportProtection.value(QStringLiteral("short_circuit_verified")).toBool(),
+           "JSON report does not imply short-circuit verification");
+
     const QString markdown = DesignReport::catalogToMarkdown(catalog);
     expect(markdown.contains(QStringLiteral("CC-001")), "markdown includes the project circuit");
 
