@@ -3,6 +3,7 @@
 
 #include "circuitassignmentcommandbridge.h"
 #include "circuitassignmenteditor.h"
+#include "editorcommandbridge.h"
 #include "qetdiagramtopology.h"
 
 #include <QObject>
@@ -30,6 +31,7 @@ public:
     QetDiagramTopology &topology() noexcept { return m_topology; }
     CircuitAssignmentEditor &editor() noexcept { return m_editor; }
     CircuitAssignmentCommandBridge *commandBridge() noexcept { return m_command_bridge.get(); }
+    EditorCommandBridge *editorCommandBridge() noexcept { return m_editor_command_bridge.get(); }
 
     bool assignmentsLoaded() const noexcept { return m_assignments_loaded; }
     QString persistenceError() const { return m_persistence_error; }
@@ -40,6 +42,7 @@ private:
     QetDiagramTopology m_topology;
     CircuitAssignmentEditor m_editor;
     std::unique_ptr<CircuitAssignmentCommandBridge> m_command_bridge;
+    std::unique_ptr<EditorCommandBridge> m_editor_command_bridge;
     bool m_assignments_loaded = false;
     QString m_persistence_error;
 };
