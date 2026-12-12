@@ -127,6 +127,7 @@ jobs:
             grep -q 'CircuitAssignmentDialog' sources/qetdiagrameditor.cpp
             grep -q 'Gestão de circuitos' sources/qetdiagrameditor.cpp
             grep -q 'QSaveFile' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdialog.cpp"
+            grep -q 'Exportar relatório' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdialog.cpp"
             grep -q 'catalogFromAssignments' "$GITHUB_WORKSPACE/src/electrocad/designreport.cpp"
             grep -q 'documentSessionOwnsEditorAndDialog' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
