@@ -16,6 +16,8 @@ add_library(electrocad_core OBJECT
     circuitassignment.h
     circuitassignmentstore.cpp
     circuitassignmentstore.h
+    circuitassignmentblock.cpp
+    circuitassignmentblock.h
     circuitassignmenteditor.cpp
     circuitassignmenteditor.h
     circuitassignmentcommandbridge.cpp
@@ -48,6 +50,10 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignment.h
     circuitassignmentstore.cpp
     circuitassignmentstore.h
+    circuitassignmentblock.cpp
+    circuitassignmentblock.h
+    circuitassignmentpersistence.cpp
+    circuitassignmentpersistence.h
     circuitassignmenteditor.cpp
     circuitassignmenteditor.h
     circuitassignmentcommandbridge.cpp
@@ -128,6 +134,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_circuit_persistence_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_circuit_persistence_tests COMMAND electrocad_circuit_persistence_tests)
+
+    add_executable(electrocad_circuit_assignment_block_tests
+        tests/circuit_assignment_block_tests.cpp
+    )
+    target_link_libraries(electrocad_circuit_assignment_block_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_circuit_assignment_block_tests COMMAND electrocad_circuit_assignment_block_tests)
 
     add_executable(electrocad_circuit_editor_tests
         tests/circuit_editor_tests.cpp
