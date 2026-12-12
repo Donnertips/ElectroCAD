@@ -173,7 +173,9 @@ CircuitDesignResult CircuitSizer::evaluate(const CircuitDesign &design)
         design.load.power_w, design.load.power_factor, design.load.efficiency,
         design.load.starting_factor, design.cable.length_m,
         design.cable.cross_section_mm2, design.cable.min_cross_section_mm2,
-        design.cable.ambient_temperature_c
+        design.cable.ambient_temperature_c,
+        design.protection.rated_current_a,
+        design.protection.breaking_capacity_ka
     };
     for (double value : numericValues) {
         if (!std::isfinite(value)) {
@@ -185,6 +187,7 @@ CircuitDesignResult CircuitSizer::evaluate(const CircuitDesign &design)
     if (result.design_current_a <= 0.0
         || design.cable.length_m <= 0.0
         || design.cable.min_cross_section_mm2 <= 0.0
+        || design.protection.rated_current_a <= 0.0
         || design.cable.grouped_circuits < 1
         || design.cable.grouped_circuits > 6) {
         result.warnings << QStringLiteral("A carga, o cabo ou as condições de instalação têm parâmetros inválidos.");
@@ -218,14 +221,31 @@ CircuitDesignResult CircuitSizer::evaluate(const CircuitDesign &design)
     for (const double rating : standardBreakerRatings()) {
         if (rating >= result.design_current_a && rating <= result.cable_ampacity_a) {
             result.suggested_breaker_a = rating;
-            result.protection_ok = true;
             break;
         }
     }
 
-    if (!result.protection_ok) {
-        result.warnings << QStringLiteral("Não foi possível coordenar uma proteção padrão com o cabo selecionado.");
+    if (result.suggested_breaker_a <= 0.0) {
+        result.warnings << QStringLiteral("Não foi encontrada uma corrente nominal padrão que satisfaça a corrente de projeto e a ampacidade do cabo.");
     }
+
+    // Check the installed protective device, not merely whether some standard
+    // rating could theoretically be selected. This is the basic Ib <= In <= Iz
+    // current-coordination check; it is not a short-circuit or disconnection-time
+    // verification.
+    if (design.protection.rated_current_a < result.design_current_a) {
+        result.warnings << QStringLiteral("A corrente nominal da proteção instalada é inferior à corrente de projeto (Ib <= In não cumprido).");
+    } else if (design.protection.rated_current_a > result.cable_ampacity_a) {
+        result.warnings << QStringLiteral("A corrente nominal da proteção instalada excede a ampacidade do cabo (In <= Iz não cumprido).");
+    } else {
+        result.protection_ok = true;
+    }
+
+    if (design.protection.breaking_capacity_ka <= 0.0) {
+        result.warnings << QStringLiteral("O poder de corte da proteção não está indicado.");
+    }
+
+    result.warnings << QStringLiteral("Verificação limitada: corrente de curto-circuito, poder de corte efetivo, curva de disparo e tempos de desligamento não foram verificados.");
 
     result.voltage_drop_v = voltageDropVolts(design.load, selected, result.design_current_a);
     const double supply_voltage = design.load.supply == SupplySystem::ThreePhase400 ? 400.0 : 230.0;
