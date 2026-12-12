@@ -9,7 +9,7 @@ diff --git a/sources/qetdiagrameditor.cpp b/sources/qetdiagrameditor.cpp
  #ifdef QET_HAS_QTPDF
  #include "diagramevent/diagrameventaddpdf.h"
  #endif
-@@ -2566,6 +2567,12 @@
+@@ -2566,6 +2567,13 @@
  	menu_lists -> addAction(m_add_summary);
  	menu_lists -> addAction(m_add_nomenclature);
 +	menu_lists -> addSeparator();
