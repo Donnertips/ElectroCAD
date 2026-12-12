@@ -301,12 +301,12 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     auto *add = new QPushButton(tr("Adicionar circuito"), this);
     auto *edit = new QPushButton(tr("Editar"), this);
     auto *remove = new QPushButton(tr("Remover"), this);
-    auto *exportReport = new QPushButton(tr("Exportar relatório"), this);
+    auto *exportButton = new QPushButton(tr("Exportar relatório"), this);
     auto *close = new QPushButton(tr("Fechar"), this);
     buttons->addWidget(add);
     buttons->addWidget(edit);
     buttons->addWidget(remove);
-    buttons->addWidget(exportReport);
+    buttons->addWidget(exportButton);
     buttons->addStretch();
     buttons->addWidget(close);
     root->addLayout(buttons);
@@ -321,7 +321,7 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
-    connect(exportReport, &QPushButton::clicked, this, [this] { exportReport(); });
+    connect(exportButton, &QPushButton::clicked, this, [this] { exportReport(); });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
