@@ -125,6 +125,7 @@ jobs:
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'CircuitAssignmentDocumentSession' sources/diagramview.cpp
             grep -q 'CircuitAssignmentDialog' sources/qetdiagrameditor.cpp
+            grep -q 'Gestão de circuitos' sources/qetdiagrameditor.cpp
             grep -q 'documentSessionOwnsEditorAndDialog' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
