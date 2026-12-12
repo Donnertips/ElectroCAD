@@ -88,6 +88,7 @@ public:
     ConnectionError connect(const TerminalRef &from, const TerminalRef &to);
     ConnectionError disconnect(const TerminalRef &from, const TerminalRef &to);
     bool hasTerminal(const TerminalRef &terminal) const;
+    const std::set<TerminalRef> &terminals() const noexcept { return terminals_; }
     const std::vector<Connection> &connections() const noexcept;
 
     bool createNet(const std::string &net_id);
