@@ -21,7 +21,7 @@ CircuitAssignmentDocumentSession &CircuitAssignmentDocumentSession::forDiagram(D
 
 CircuitAssignmentDocumentSession::CircuitAssignmentDocumentSession(Diagram &diagram)
     : QObject(&diagram),
-      m_topology(diagram, this),
+      m_topology(diagram),
       m_editor(&m_topology.model())
 {
     bool loaded = false;
