@@ -62,6 +62,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmentdocumentstore.h
     circuitassignmentdocumentsession.cpp
     circuitassignmentdocumentsession.h
+    circuitassignmentdialog.cpp
+    circuitassignmentdialog.h
     identificationservice.cpp
     identificationservice.h
     labelcatalog.cpp
