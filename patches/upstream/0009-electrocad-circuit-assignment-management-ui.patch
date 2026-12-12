@@ -1,0 +1,28 @@
+diff --git a/sources/qetdiagrameditor.cpp b/sources/qetdiagrameditor.cpp
+--- a/sources/qetdiagrameditor.cpp
++++ b/sources/qetdiagrameditor.cpp
+@@ -74,4 +74,6 @@
+ #include "bridge/bridgeundocommands.h"
+ #include "diagramevent/diagrameventaddpaste.h"
+ #include "diagramview.h"
++#include "circuitassignmentdialog.h"
++#include "circuitassignmentdocumentsession.h"
+ #include "elementtextpattern.h"
+@@ -2521,5 +2521,17 @@
+ 	menu_project->addAction(m_device_types);
+ 	menu_project->addAction(m_check_device_types);
+ 	menu_project->addAction(m_part_types);
++	menu_project->addSeparator();
++	QAction *manage_circuit_assignments =
++		menu_project->addAction(tr("Circuit assignments..."));
++	connect(manage_circuit_assignments, &QAction::triggered, this, [this]() {
++		DiagramView *view = currentDiagramView();
++		if (!view || !view->diagram()) {
++			return;
++		}
++		auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*view->diagram());
++		electrocad::CircuitAssignmentDialog dialog(session, *view->diagram(), this);
++		dialog.exec();
++	});
+ 	//Every check above at once, in the Check panel
+ 	menu_project->addAction(m_check_project);
