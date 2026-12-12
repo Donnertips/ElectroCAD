@@ -217,7 +217,6 @@ QString DesignReport::catalogToCsv(const CircuitCatalog &catalog)
             number(entry.result.suggested_cross_section_mm2, 1),
             number(entry.result.cable_ampacity_a),
             number(entry.design.protection.rated_current_a, 0),
-            number(entry.design.protection.rated_current_a, 0),
             number(entry.result.suggested_breaker_a, 0),
             number(entry.result.design_current_a),
             number(entry.result.voltage_drop_percent),
