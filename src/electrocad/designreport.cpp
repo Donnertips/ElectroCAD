@@ -75,8 +75,10 @@ QJsonObject DesignReport::circuitToJson(const CircuitEntry &entry)
     QJsonObject protection;
     protection.insert(QStringLiteral("id"), entry.design.protection.id);
     protection.insert(QStringLiteral("description"), entry.design.protection.description);
+    protection.insert(QStringLiteral("installed_rating_a"), entry.design.protection.rated_current_a);
     protection.insert(QStringLiteral("suggested_rating_a"), entry.result.suggested_breaker_a);
-    protection.insert(QStringLiteral("coordinated"), entry.result.protection_ok);
+    protection.insert(QStringLiteral("current_coordination_ok"), entry.result.protection_ok);
+    protection.insert(QStringLiteral("short_circuit_verified"), false);
     json.insert(QStringLiteral("protection"), protection);
 
     QJsonObject result;
@@ -210,6 +212,7 @@ QString DesignReport::catalogToCsv(const CircuitCatalog &catalog)
             number(entry.design.cable.length_m, 1),
             number(entry.result.suggested_cross_section_mm2, 1),
             number(entry.result.cable_ampacity_a),
+            number(entry.design.protection.rated_current_a, 0),
             number(entry.result.suggested_breaker_a, 0),
             number(entry.result.design_current_a),
             number(entry.result.voltage_drop_percent),
