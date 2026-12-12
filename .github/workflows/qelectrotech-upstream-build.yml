@@ -123,7 +123,7 @@ jobs:
             echo "Changed files: [$changed]"
             test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp tests/qttest/tst_electrocad_topology_lifecycle.h "
             grep -q 'QetDiagramTopology' sources/diagramview.h
-            grep -q 'QetDiagramTopology' sources/diagramview.cpp
+            grep -q 'CircuitAssignmentDocumentSession' sources/diagramview.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
             grep -q 'tst_electrocad_model_roundtrip' tests/qttest/CMakeLists.txt
