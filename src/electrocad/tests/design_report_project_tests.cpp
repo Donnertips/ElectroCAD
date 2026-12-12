@@ -87,6 +87,8 @@ int main()
            "CSV does not present preliminary calculations as certified OK");
     expect(lines.size() == 2 && lines.at(1).startsWith(QStringLiteral("CC-001,M1,C-001,35.0,")),
            "csv row carries circuit, load, cable and length");
+    expect(csv.contains(QStringLiteral(",16,13,10.38,")),
+           "CSV distinguishes installed 16 A protection from the 13 A theoretical suggestion");
 
     const QJsonObject reportJson = DesignReport::catalogToJson(catalog);
     const QJsonObject reportProtection = reportJson.value(QStringLiteral("circuits"))
