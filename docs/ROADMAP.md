@@ -58,6 +58,8 @@ Estado: **integração inicial validada em CI Windows x64. Existe uma ponte de c
 ## Fase 5 — Engenharia e verificações
 
 - [ ] Cálculos com entradas, hipóteses, fórmulas e unidades.
+- [x] Corrigir a verificação básica da proteção instalada para testar Ib ≤ In ≤ Iz, distinguindo-a de uma sugestão teórica; explicitar no relatório que curto-circuito e tempos de desligamento não estão verificados.
+- [ ] Substituir as tabelas provisórias de ampacidade e a queda de tensão resistiva simplificada por métodos completos validados; consultar docs/ENGINEERING_CALCULATION_LIMITS.md.
 - [ ] Referência normativa e edição por verificação.
 - [ ] Testes com casos de referência independentes.
 - [ ] Avisos explícitos: apoio à engenharia, não certificação automática.
