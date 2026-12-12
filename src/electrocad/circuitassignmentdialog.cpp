@@ -2,6 +2,7 @@
 #include "circuitassignmentdialog.h"
 
 #include "circuitassignmentdocumentsession.h"
+#include "designreport.h"
 #include "diagram.h"
 
 #include <QCheckBox>
@@ -9,6 +10,8 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -17,6 +20,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <QVariantMap>
@@ -297,10 +301,12 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     auto *add = new QPushButton(tr("Adicionar circuito"), this);
     auto *edit = new QPushButton(tr("Editar"), this);
     auto *remove = new QPushButton(tr("Remover"), this);
+    auto *exportReport = new QPushButton(tr("Exportar relatório"), this);
     auto *close = new QPushButton(tr("Fechar"), this);
     buttons->addWidget(add);
     buttons->addWidget(edit);
     buttons->addWidget(remove);
+    buttons->addWidget(exportReport);
     buttons->addStretch();
     buttons->addWidget(close);
     root->addLayout(buttons);
@@ -315,6 +321,7 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
+    connect(exportReport, &QPushButton::clicked, this, [this] { exportReport(); });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
@@ -424,6 +431,71 @@ void CircuitAssignmentDialog::disconnectSelectedTerminals()
                              tr("Não foi possível remover a ligação selecionada."));
     }
     reloadTopology();
+}
+
+void CircuitAssignmentDialog::exportReport()
+{
+    if (!m_session) return;
+
+    QString path = QFileDialog::getSaveFileName(
+        this,
+        tr("Exportar relatório de circuitos"),
+        QStringLiteral("relatorio-circuitos.md"),
+        tr("Markdown (*.md);;CSV (*.csv);;JSON (*.json)"));
+    if (path.isEmpty()) return;
+
+    QStringList errors;
+    const CircuitCatalog catalog = DesignReport::catalogFromAssignments(
+        m_session->topology().model(),
+        m_session->editor().assignments(),
+        &errors);
+    if (catalog.entries().isEmpty()) {
+        QMessageBox::warning(
+            this, tr("Relatório não exportado"),
+            errors.isEmpty()
+                ? tr("Não existem circuitos para exportar.")
+                : errors.join(QLatin1Char('\n')));
+        return;
+    }
+
+    QString extension = QFileInfo(path).suffix().toLower();
+    if (extension.isEmpty()) {
+        path += QStringLiteral(".md");
+        extension = QStringLiteral("md");
+    }
+
+    QString output;
+    if (extension == QStringLiteral("csv")) {
+        output = DesignReport::catalogToCsv(catalog);
+    } else if (extension == QStringLiteral("json")) {
+        output = DesignReport::toJsonText(DesignReport::catalogToJson(catalog));
+    } else if (extension == QStringLiteral("md")) {
+        output = DesignReport::catalogToMarkdown(catalog);
+    } else {
+        QMessageBox::warning(
+            this, tr("Formato não suportado"),
+            tr("Escolhe um ficheiro Markdown (.md), CSV (.csv) ou JSON (.json)."));
+        return;
+    }
+
+    QSaveFile file(path);
+    const QByteArray bytes = output.toUtf8();
+    if (!file.open(QIODevice::WriteOnly)
+        || file.write(bytes) != bytes.size()
+        || !file.commit()) {
+        QMessageBox::critical(
+            this, tr("Erro ao exportar"),
+            tr("Não foi possível gravar o relatório em %1.").arg(path));
+        return;
+    }
+
+    QString message = tr("Relatório exportado com %1 circuito(s).").arg(catalog.entries().size());
+    if (!errors.isEmpty()) {
+        message += QStringLiteral("\n\n")
+            + tr("Alguns circuitos foram ignorados:")
+            + QStringLiteral("\n") + errors.join(QLatin1Char('\n'));
+    }
+    QMessageBox::information(this, tr("Exportação concluída"), message);
 }
 
 void CircuitAssignmentDialog::reloadAssignments()
