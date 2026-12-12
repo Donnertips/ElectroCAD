@@ -82,13 +82,17 @@ bool CircuitAssignmentCommandBridge::isAvailable(QString *error) const
 }
 
 bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
-    const QVector<CircuitAssignment> &next, const QString &commandText)
+    const QVector<CircuitAssignment> &next, const QString &commandText,
+    QString *error)
 {
     if (!isAvailable()) {
         return false;
     }
 
     if (m_persist && !m_persist(next)) {
+        if (error) {
+            *error = QStringLiteral("Não foi possível guardar as atribuições de circuitos no projeto. A alteração não foi aplicada.");
+        }
         return false;
     }
 
@@ -110,7 +114,7 @@ bool CircuitAssignmentCommandBridge::add(const CircuitAssignment &assignment,
         return false;
     }
     return pushValidatedSnapshot(candidate.assignments(),
-                                 QStringLiteral("Adicionar circuito"));
+                                 QStringLiteral("Adicionar circuito"), error);
 }
 
 bool CircuitAssignmentCommandBridge::update(const CircuitAssignment &assignment,
@@ -125,7 +129,7 @@ bool CircuitAssignmentCommandBridge::update(const CircuitAssignment &assignment,
         return false;
     }
     return pushValidatedSnapshot(candidate.assignments(),
-                                 QStringLiteral("Editar circuito"));
+                                 QStringLiteral("Editar circuito"), error);
 }
 
 bool CircuitAssignmentCommandBridge::remove(const QString &circuitId, QString *error)
@@ -139,7 +143,7 @@ bool CircuitAssignmentCommandBridge::remove(const QString &circuitId, QString *e
         return false;
     }
     return pushValidatedSnapshot(candidate.assignments(),
-                                 QStringLiteral("Remover circuito"));
+                                 QStringLiteral("Remover circuito"), error);
 }
 
 } // namespace electrocad

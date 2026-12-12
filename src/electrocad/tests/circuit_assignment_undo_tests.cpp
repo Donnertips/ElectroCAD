@@ -117,6 +117,20 @@ int main()
     CircuitAssignmentCommandBridge failureBridge(
         failureEditor, failureHistory,
         [&allowPersistence](const QVector<CircuitAssignment> &) { return allowPersistence; });
+    allowPersistence = false;
+    error.clear();
+    const int historyBeforePersistenceFailure = failureHistory.count();
+    expect(!failureBridge.add(assignment(QStringLiteral("CC-PERSIST-FAIL")), &error),
+           "assignment is rejected when initial persistence fails");
+    expect(!error.trimmed().isEmpty(),
+           "initial persistence failure provides a useful error message");
+    expect(failureEditor.assignments().isEmpty(),
+           "initial persistence failure leaves editor unchanged");
+    expect(failureHistory.count() == historyBeforePersistenceFailure,
+           "initial persistence failure does not add an undo command");
+
+    allowPersistence = true;
+    error.clear();
     expect(failureBridge.add(assignment(QStringLiteral("CC-PERSIST")), &error),
            "assignment with persistence callback is added");
     allowPersistence = false;
