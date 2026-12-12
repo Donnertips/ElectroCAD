@@ -117,7 +117,10 @@ QString DesignReport::circuitToMarkdown(const CircuitEntry &entry)
     report += QStringLiteral("- Secção mínima calculada: %1 mm²\n")
         .arg(number(entry.result.suggested_cross_section_mm2, 1));
     report += QStringLiteral("- Ampacidade disponível: %1 A\n").arg(number(entry.result.cable_ampacity_a));
-    report += QStringLiteral("- Proteção sugerida: %1 A\n").arg(number(entry.result.suggested_breaker_a, 0));
+    report += QStringLiteral("- Proteção instalada: %1 A\n").arg(number(entry.design.protection.rated_current_a, 0));
+    report += QStringLiteral("- Corrente nominal padrão sugerida: %1 A\n").arg(number(entry.result.suggested_breaker_a, 0));
+    report += QStringLiteral("- Coordenação básica Ib ≤ In ≤ Iz: %1\n")
+        .arg(entry.result.protection_ok ? QStringLiteral("OK") : QStringLiteral("Requer revisão"));
     report += QStringLiteral("- Queda de tensão: %1 V (%2 %)\n")
         .arg(number(entry.result.voltage_drop_v))
         .arg(number(entry.result.voltage_drop_percent));
@@ -201,7 +204,7 @@ QString DesignReport::catalogToCsv(const CircuitCatalog &catalog)
 {
     QString csv = QStringLiteral(
         "circuit_id,load_id,cable_id,length_m,cross_section_mm2,ampacity_a,"
-        "breaker_a,design_current_a,voltage_drop_percent,status,warnings\n");
+        "installed_protection_a,suggested_breaker_a,design_current_a,voltage_drop_percent,status,warnings\n");
 
     for (const CircuitEntry &entry : catalog.entries()) {
         const bool ok = entry.result.protection_ok && entry.result.voltage_drop_ok;
@@ -212,6 +215,7 @@ QString DesignReport::catalogToCsv(const CircuitCatalog &catalog)
             number(entry.design.cable.length_m, 1),
             number(entry.result.suggested_cross_section_mm2, 1),
             number(entry.result.cable_ampacity_a),
+            number(entry.design.protection.rated_current_a, 0),
             number(entry.design.protection.rated_current_a, 0),
             number(entry.result.suggested_breaker_a, 0),
             number(entry.result.design_current_a),
