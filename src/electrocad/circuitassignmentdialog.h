@@ -6,6 +6,9 @@
 class Diagram;
 class QWidget;
 class QListWidget;
+class QComboBox;
+class QPushButton;
+class QLabel;
 
 namespace electrocad {
 
@@ -19,6 +22,9 @@ public:
 
 private:
     void reloadAssignments();
+    void reloadTopology();
+    void connectSelectedTerminals();
+    void disconnectSelectedTerminals();
     void addAssignment();
     void editAssignment();
     void removeAssignment();
@@ -26,6 +32,12 @@ private:
     Diagram *m_diagram = nullptr;
     CircuitAssignmentDocumentSession *m_session = nullptr;
     QListWidget *m_list = nullptr;
+    QComboBox *m_from_terminal = nullptr;
+    QComboBox *m_to_terminal = nullptr;
+    QListWidget *m_connections = nullptr;
+    QPushButton *m_connect_button = nullptr;
+    QPushButton *m_disconnect_button = nullptr;
+    QLabel *m_topology_status = nullptr;
 };
 
 } // namespace electrocad
