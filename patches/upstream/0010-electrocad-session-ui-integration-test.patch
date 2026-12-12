@@ -15,6 +15,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
 +#include "../../../src/electrocad/circuitassignmentdialog.h"
 +#include <QComboBox>
++#include <QPushButton>
++#include <QListWidget>
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
 @@ -465,6 +468,30 @@
