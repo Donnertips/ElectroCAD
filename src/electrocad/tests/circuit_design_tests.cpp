@@ -43,6 +43,7 @@ static CircuitDesign motorDesign(double length_m)
 
     design.protection.id = QStringLiteral("Q1");
     design.protection.description = QStringLiteral("Disjuntor motor");
+    design.protection.rated_current_a = 16.0;
     return design;
 }
 
@@ -58,10 +59,26 @@ int main()
     const CircuitDesignResult result = CircuitSizer::evaluate(design);
     expectNear(result.suggested_cross_section_mm2, 2.5, 0.001, "minimum power cable section");
     expectNear(result.cable_ampacity_a, 18.0, 0.001, "2.5 mm2 B1 ampacity");
-    expect(result.protection_ok, "protection coordinated");
+    expect(result.protection_ok, "installed 16 A protection satisfies basic Ib <= In <= Iz coordination");
     expect(result.suggested_breaker_a >= current, "breaker covers design current");
     expect(result.suggested_breaker_a <= result.cable_ampacity_a, "breaker protects cable");
     expect(result.voltage_drop_ok, "35 m run within voltage-drop limit");
+    CircuitDesign underRated = design;
+    underRated.protection.rated_current_a = 6.0;
+    const CircuitDesignResult underRatedResult = CircuitSizer::evaluate(underRated);
+    expect(!underRatedResult.protection_ok,
+           "installed protection below design current is not marked coordinated");
+    expect(underRatedResult.warnings.join(QStringLiteral(" ")).contains(QStringLiteral("Ib <= In")),
+           "undersized protection emits the Ib <= In warning");
+
+    CircuitDesign overRated = design;
+    overRated.protection.rated_current_a = 25.0;
+    const CircuitDesignResult overRatedResult = CircuitSizer::evaluate(overRated);
+    expect(!overRatedResult.protection_ok,
+           "installed protection above cable ampacity is not marked coordinated");
+    expect(overRatedResult.warnings.join(QStringLiteral(" ")).contains(QStringLiteral("In <= Iz")),
+           "oversized protection emits the In <= Iz warning");
+
 
     const CircuitDesignResult longResult = CircuitSizer::evaluate(motorDesign(200.0));
     expect(!longResult.voltage_drop_ok, "200 m run exceeds voltage-drop limit");

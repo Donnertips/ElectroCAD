@@ -73,7 +73,7 @@ int main()
     expect(reportText.contains(QStringLiteral("design_current_a")), "JSON report includes sizing result");
 
     const QString markdown = DesignReport::catalogToMarkdown(catalog);
-    expect(markdown.contains(QStringLiteral("# Relatório de dimensionamento")), "Markdown report header");
+    expect(markdown.contains(QStringLiteral("# Relatório preliminar de dimensionamento")), "Markdown report header");
     expect(markdown.contains(QStringLiteral("# Circuito CC-001")), "Markdown circuit section");
     expect(markdown.contains(QStringLiteral("Secção mínima calculada")), "Markdown sizing result");
 
