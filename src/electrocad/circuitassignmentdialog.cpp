@@ -1,0 +1,355 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "circuitassignmentdialog.h"
+
+#include "circuitassignmentdocumentsession.h"
+#include "diagram.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QInputDialog>
+#include <QLabel>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+#include <string>
+
+namespace electrocad {
+namespace {
+
+QString terminalLabel(const TerminalRef &terminal)
+{
+    return QString::fromStdString(terminal.component_id)
+        + QStringLiteral(" / ")
+        + QString::fromStdString(terminal.terminal_id);
+}
+
+QVariantMap terminalData(const TerminalRef &terminal)
+{
+    return {{QStringLiteral("component"), QString::fromStdString(terminal.component_id)},
+            {QStringLiteral("terminal"), QString::fromStdString(terminal.terminal_id)}};
+}
+
+TerminalRef terminalFromCombo(const QComboBox *combo)
+{
+    const QVariantMap data = combo->currentData().toMap();
+    return {data.value(QStringLiteral("component")).toString().toStdString(),
+            data.value(QStringLiteral("terminal")).toString().toStdString()};
+}
+
+void populateTerminals(QComboBox *combo, const ElectricalModel &model,
+                       const TerminalRef &selected)
+{
+    combo->clear();
+    int selectedIndex = -1;
+    for (const TerminalRef &terminal : model.terminals()) {
+        combo->addItem(terminalLabel(terminal), terminalData(terminal));
+        if (terminal == selected) {
+            selectedIndex = combo->count() - 1;
+        }
+    }
+    if (selectedIndex >= 0) {
+        combo->setCurrentIndex(selectedIndex);
+    }
+}
+
+class CircuitAssignmentForm final : public QDialog
+{
+public:
+    CircuitAssignmentForm(const ElectricalModel &model,
+                          const CircuitAssignment *existing,
+                          QWidget *parent)
+        : QDialog(parent)
+    {
+        setWindowTitle(existing ? tr("Editar circuito") : tr("Adicionar circuito"));
+        setMinimumWidth(520);
+
+        auto *layout = new QVBoxLayout(this);
+        auto *form = new QFormLayout;
+        layout->addLayout(form);
+
+        m_circuitId = new QLineEdit;
+        m_protectionId = new QLineEdit;
+        m_loadId = new QLineEdit;
+        m_description = new QLineEdit;
+        m_protectionTerminal = new QComboBox;
+        m_loadTerminal = new QComboBox;
+        populateTerminals(m_protectionTerminal, model,
+                          existing ? existing->protection_terminal : TerminalRef{});
+        populateTerminals(m_loadTerminal, model,
+                          existing ? existing->load_terminal : TerminalRef{});
+
+        form->addRow(tr("Identificação do circuito"), m_circuitId);
+        form->addRow(tr("Identificação da proteção"), m_protectionId);
+        form->addRow(tr("Terminal da proteção"), m_protectionTerminal);
+        form->addRow(tr("Identificação da carga"), m_loadId);
+        form->addRow(tr("Descrição da carga"), m_description);
+        form->addRow(tr("Terminal da carga"), m_loadTerminal);
+
+        m_power = makeDouble(1.0, 100000000.0, 1000.0, 1);
+        m_powerFactor = makeDouble(0.01, 1.0, 0.9, 2);
+        m_efficiency = makeDouble(0.01, 1.0, 0.9, 2);
+        m_startFactor = makeDouble(1.0, 100.0, 1.0, 1);
+        m_length = makeDouble(0.01, 10000.0, 10.0, 2);
+        m_section = makeDouble(0.0, 1000.0, 2.5, 2);
+        m_minSection = makeDouble(0.1, 1000.0, 2.5, 2);
+        m_ambient = makeDouble(-40.0, 100.0, 30.0, 1);
+        m_protectionCurrent = makeDouble(0.1, 10000.0, 10.0, 2);
+        m_breakingCapacity = makeDouble(0.0, 1000.0, 6.0, 2);
+        m_groupedCircuits = new QSpinBox;
+        m_groupedCircuits->setRange(1, 6);
+        m_curve = new QLineEdit;
+        m_motor = new QCheckBox(tr("Carga motorizada"));
+        m_supply = new QComboBox;
+        m_supply->addItem(tr("Monofásico 230 V"), static_cast<int>(SupplySystem::SinglePhase230));
+        m_supply->addItem(tr("Trifásico 400 V"), static_cast<int>(SupplySystem::ThreePhase400));
+        m_method = new QComboBox;
+        m_method->addItem(QStringLiteral("B1"), static_cast<int>(InstallationMethod::B1));
+        m_method->addItem(QStringLiteral("B2"), static_cast<int>(InstallationMethod::B2));
+        m_method->addItem(QStringLiteral("C"), static_cast<int>(InstallationMethod::C));
+
+        form->addRow(tr("Potência (W)"), m_power);
+        form->addRow(tr("Fator de potência"), m_powerFactor);
+        form->addRow(tr("Rendimento"), m_efficiency);
+        form->addRow(tr("Fator de arranque"), m_startFactor);
+        form->addRow(tr("Alimentação"), m_supply);
+        form->addRow(QString(), m_motor);
+        form->addRow(tr("Comprimento do cabo (m)"), m_length);
+        form->addRow(tr("Secção instalada (mm²)"), m_section);
+        form->addRow(tr("Secção mínima (mm²)"), m_minSection);
+        form->addRow(tr("Método de instalação"), m_method);
+        form->addRow(tr("Temperatura ambiente (°C)"), m_ambient);
+        form->addRow(tr("Circuitos agrupados"), m_groupedCircuits);
+        form->addRow(tr("Corrente nominal proteção (A)"), m_protectionCurrent);
+        form->addRow(tr("Poder de corte (kA)"), m_breakingCapacity);
+        form->addRow(tr("Curva da proteção"), m_curve);
+
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        layout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+        if (existing) {
+            m_circuitId->setText(existing->circuit_id);
+            m_circuitId->setReadOnly(true);
+            m_protectionId->setText(existing->protection_id);
+            m_loadId->setText(existing->load_id);
+            m_description->setText(existing->load_description);
+            m_power->setValue(existing->load.power_w);
+            m_powerFactor->setValue(existing->load.power_factor);
+            m_efficiency->setValue(existing->load.efficiency);
+            m_startFactor->setValue(existing->load.starting_factor);
+            m_length->setValue(existing->cable.length_m);
+            m_section->setValue(existing->cable.cross_section_mm2);
+            m_minSection->setValue(existing->cable.min_cross_section_mm2);
+            m_ambient->setValue(existing->cable.ambient_temperature_c);
+            m_groupedCircuits->setValue(existing->cable.grouped_circuits);
+            m_protectionCurrent->setValue(existing->protection.rated_current_a);
+            m_breakingCapacity->setValue(existing->protection.breaking_capacity_ka);
+            m_curve->setText(existing->protection.curve);
+            m_motor->setChecked(existing->load.is_motor);
+            m_supply->setCurrentIndex(m_supply->findData(static_cast<int>(existing->load.supply)));
+            m_method->setCurrentIndex(m_method->findData(static_cast<int>(existing->cable.method)));
+        }
+        if (m_protectionTerminal->count() == 0 || m_loadTerminal->count() == 0) {
+            buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
+        }
+    }
+
+    CircuitAssignment assignment() const
+    {
+        CircuitAssignment result;
+        result.circuit_id = m_circuitId->text().trimmed();
+        result.protection_id = m_protectionId->text().trimmed();
+        result.protection_terminal = terminalFromCombo(m_protectionTerminal);
+        result.load_id = m_loadId->text().trimmed();
+        result.load_description = m_description->text().trimmed();
+        result.load_terminal = terminalFromCombo(m_loadTerminal);
+
+        result.load.id = result.load_id;
+        result.load.description = result.load_description;
+        result.load.power_w = m_power->value();
+        result.load.power_factor = m_powerFactor->value();
+        result.load.efficiency = m_efficiency->value();
+        result.load.starting_factor = m_startFactor->value();
+        result.load.is_motor = m_motor->isChecked();
+        result.load.supply = static_cast<SupplySystem>(m_supply->currentData().toInt());
+
+        result.cable.id = QStringLiteral("CABO-%1").arg(result.circuit_id);
+        result.cable.from_id = result.protection_id;
+        result.cable.to_id = result.load_id;
+        result.cable.length_m = m_length->value();
+        result.cable.cross_section_mm2 = m_section->value();
+        result.cable.min_cross_section_mm2 = m_minSection->value();
+        result.cable.method = static_cast<InstallationMethod>(m_method->currentData().toInt());
+        result.cable.ambient_temperature_c = m_ambient->value();
+        result.cable.grouped_circuits = m_groupedCircuits->value();
+
+        result.protection.id = result.protection_id;
+        result.protection.rated_current_a = m_protectionCurrent->value();
+        result.protection.breaking_capacity_ka = m_breakingCapacity->value();
+        result.protection.curve = m_curve->text().trimmed();
+        return result;
+    }
+
+private:
+    static QDoubleSpinBox *makeDouble(double minimum, double maximum,
+                                      double value, int decimals)
+    {
+        auto *spin = new QDoubleSpinBox;
+        spin->setRange(minimum, maximum);
+        spin->setDecimals(decimals);
+        spin->setValue(value);
+        return spin;
+    }
+
+    QLineEdit *m_circuitId = nullptr;
+    QLineEdit *m_protectionId = nullptr;
+    QLineEdit *m_loadId = nullptr;
+    QLineEdit *m_description = nullptr;
+    QComboBox *m_protectionTerminal = nullptr;
+    QComboBox *m_loadTerminal = nullptr;
+    QDoubleSpinBox *m_power = nullptr;
+    QDoubleSpinBox *m_powerFactor = nullptr;
+    QDoubleSpinBox *m_efficiency = nullptr;
+    QDoubleSpinBox *m_startFactor = nullptr;
+    QDoubleSpinBox *m_length = nullptr;
+    QDoubleSpinBox *m_section = nullptr;
+    QDoubleSpinBox *m_minSection = nullptr;
+    QDoubleSpinBox *m_ambient = nullptr;
+    QDoubleSpinBox *m_protectionCurrent = nullptr;
+    QDoubleSpinBox *m_breakingCapacity = nullptr;
+    QSpinBox *m_groupedCircuits = nullptr;
+    QLineEdit *m_curve = nullptr;
+    QCheckBox *m_motor = nullptr;
+    QComboBox *m_supply = nullptr;
+    QComboBox *m_method = nullptr;
+};
+
+} // namespace
+
+CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *parent)
+    : QDialog(parent),
+      m_diagram(&diagram),
+      m_session(&CircuitAssignmentDocumentSession::forDiagram(diagram))
+{
+    setWindowTitle(tr("Gestão de circuitos ElectroCAD"));
+    resize(760, 480);
+
+    auto *root = new QVBoxLayout(this);
+    root->addWidget(new QLabel(tr("Atribuições de circuitos associadas à topologia elétrica desta folha."), this));
+
+    m_list = new QListWidget(this);
+    root->addWidget(m_list, 1);
+
+    auto *buttons = new QHBoxLayout;
+    auto *add = new QPushButton(tr("Adicionar"), this);
+    auto *edit = new QPushButton(tr("Editar"), this);
+    auto *remove = new QPushButton(tr("Remover"), this);
+    auto *close = new QPushButton(tr("Fechar"), this);
+    buttons->addWidget(add);
+    buttons->addWidget(edit);
+    buttons->addWidget(remove);
+    buttons->addStretch();
+    buttons->addWidget(close);
+    root->addLayout(buttons);
+
+    connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
+    connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
+    connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
+    connect(close, &QPushButton::clicked, this, &QDialog::accept);
+    connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
+
+    reloadAssignments();
+}
+
+void CircuitAssignmentDialog::showForDiagram(Diagram *diagram, QWidget *parent)
+{
+    if (!diagram) {
+        QMessageBox::information(parent, QObject::tr("Circuitos"),
+                                 QObject::tr("Não existe uma folha ativa."));
+        return;
+    }
+    auto &session = CircuitAssignmentDocumentSession::forDiagram(*diagram);
+    if (!session.assignmentsLoaded() || !session.commandBridge()) {
+        QMessageBox::critical(parent, QObject::tr("Circuitos"),
+                              session.persistenceError().isEmpty()
+                                  ? QObject::tr("Não foi possível iniciar a gestão de circuitos.")
+                                  : session.persistenceError());
+        return;
+    }
+    CircuitAssignmentDialog dialog(*diagram, parent);
+    dialog.exec();
+}
+
+void CircuitAssignmentDialog::reloadAssignments()
+{
+    m_list->clear();
+    if (!m_session) return;
+    for (const CircuitAssignment &assignment : m_session->editor().assignments()) {
+        auto *item = new QListWidgetItem(
+            QStringLiteral("%1  —  %2  (%3)")
+                .arg(assignment.circuit_id, assignment.load_description, assignment.load_id),
+            m_list);
+        item->setData(Qt::UserRole, assignment.circuit_id);
+    }
+    if (m_list->count() > 0) m_list->setCurrentRow(0);
+}
+
+void CircuitAssignmentDialog::addAssignment()
+{
+    m_session->topology().refreshNow();
+    CircuitAssignmentForm form(m_session->topology().model(), nullptr, this);
+    if (form.exec() != QDialog::Accepted) return;
+    QString error;
+    if (!m_session->commandBridge()->add(form.assignment(), &error)) {
+        QMessageBox::warning(this, tr("Não foi possível adicionar"), error);
+        return;
+    }
+    reloadAssignments();
+}
+
+void CircuitAssignmentDialog::editAssignment()
+{
+    const auto *item = m_list->currentItem();
+    if (!item) return;
+    const QString id = item->data(Qt::UserRole).toString();
+    const CircuitAssignment *existing = m_session->editor().find(id);
+    if (!existing) return;
+
+    m_session->topology().refreshNow();
+    CircuitAssignmentForm form(m_session->topology().model(), existing, this);
+    if (form.exec() != QDialog::Accepted) return;
+    QString error;
+    if (!m_session->commandBridge()->update(form.assignment(), &error)) {
+        QMessageBox::warning(this, tr("Não foi possível editar"), error);
+        return;
+    }
+    reloadAssignments();
+}
+
+void CircuitAssignmentDialog::removeAssignment()
+{
+    const auto *item = m_list->currentItem();
+    if (!item) return;
+    const QString id = item->data(Qt::UserRole).toString();
+    if (QMessageBox::question(this, tr("Remover circuito"),
+                              tr("Pretende remover o circuito %1?").arg(id))
+        != QMessageBox::Yes) {
+        return;
+    }
+    QString error;
+    if (!m_session->commandBridge()->remove(id, &error)) {
+        QMessageBox::warning(this, tr("Não foi possível remover"), error);
+        return;
+    }
+    reloadAssignments();
+}
+
+} // namespace electrocad
