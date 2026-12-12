@@ -1,0 +1,23 @@
+diff --git a/sources/qetdiagrameditor.cpp b/sources/qetdiagrameditor.cpp
+--- a/sources/qetdiagrameditor.cpp
++++ b/sources/qetdiagrameditor.cpp
+@@ -75,6 +75,7 @@
+ #include "diagramcommands.h"
+ #include "diagramcontent.h"
+ #include "diagramevent/diagrameventaddimage.h"
++#include "circuitassignmentdialog.h"
+ #ifdef QET_HAS_QTPDF
+ #include "diagramevent/diagrameventaddpdf.h"
+ #endif
+@@ -2566,6 +2567,13 @@
+ 	menu_lists -> addAction(m_add_summary);
+ 	menu_lists -> addAction(m_add_nomenclature);
++	menu_lists -> addSeparator();
++	QAction *circuit_assignments = menu_lists->addAction(tr("Circuit assignments..."));
++	connect(circuit_assignments, &QAction::triggered, this, [this]() {
++		DiagramView *view = currentDiagramView();
++		electrocad::CircuitAssignmentDialog::showForDiagram(
++			view ? view->diagram() : nullptr, this);
++	});
+ 	menu_lists -> addSeparator();
+ 	menu_lists -> addAction(m_terminal_strip_dialog);
