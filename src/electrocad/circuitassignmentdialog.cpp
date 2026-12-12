@@ -469,7 +469,7 @@ void CircuitAssignmentDialog::exportReport()
         } else {
             extension = QStringLiteral("md");
         }
-        path += QLatin1Char('.') + extension;
+        path += QStringLiteral(".") + extension;
     }
 
     QString output;
