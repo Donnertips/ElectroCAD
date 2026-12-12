@@ -5,6 +5,7 @@
 #include "diagram.h"
 
 #include <QCheckBox>
+#include <QFrame>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -18,6 +19,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <QVariantMap>
 
 #include <string>
 
@@ -37,11 +39,23 @@ QVariantMap terminalData(const TerminalRef &terminal)
             {QStringLiteral("terminal"), QString::fromStdString(terminal.terminal_id)}};
 }
 
-TerminalRef terminalFromCombo(const QComboBox *combo)
+TerminalRef terminalFromMap(const QVariantMap &data)
 {
-    const QVariantMap data = combo->currentData().toMap();
     return {data.value(QStringLiteral("component")).toString().toStdString(),
             data.value(QStringLiteral("terminal")).toString().toStdString()};
+}
+
+TerminalRef terminalFromCombo(const QComboBox *combo)
+{
+    return terminalFromMap(combo->currentData().toMap());
+}
+
+QVariantMap connectionData(const Connection &connection)
+{
+    return {{QStringLiteral("fromComponent"), QString::fromStdString(connection.from.component_id)},
+            {QStringLiteral("fromTerminal"), QString::fromStdString(connection.from.terminal_id)},
+            {QStringLiteral("toComponent"), QString::fromStdString(connection.to.component_id)},
+            {QStringLiteral("toTerminal"), QString::fromStdString(connection.to.terminal_id)}};
 }
 
 void populateTerminals(QComboBox *combo, const ElectricalModel &model,
@@ -240,17 +254,47 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
       m_diagram(&diagram),
       m_session(&CircuitAssignmentDocumentSession::forDiagram(diagram))
 {
-    setWindowTitle(tr("Gestão de circuitos ElectroCAD"));
-    resize(760, 480);
+    setWindowTitle(tr("ElectroCAD — Ligações e circuitos"));
+    resize(920, 680);
 
     auto *root = new QVBoxLayout(this);
-    root->addWidget(new QLabel(tr("Atribuições de circuitos associadas à topologia elétrica desta folha."), this));
+    root->addWidget(new QLabel(tr("Ligações elétricas da folha ativa"), this));
+
+    auto *terminalRow = new QHBoxLayout;
+    m_from_terminal = new QComboBox(this);
+    m_to_terminal = new QComboBox(this);
+    m_connect_button = new QPushButton(tr("Ligar terminais"), this);
+    terminalRow->addWidget(new QLabel(tr("De:"), this));
+    terminalRow->addWidget(m_from_terminal, 1);
+    terminalRow->addWidget(new QLabel(tr("Para:"), this));
+    terminalRow->addWidget(m_to_terminal, 1);
+    terminalRow->addWidget(m_connect_button);
+    root->addLayout(terminalRow);
+
+    m_topology_status = new QLabel(this);
+    root->addWidget(m_topology_status);
+    m_connections = new QListWidget(this);
+    m_connections->setMinimumHeight(110);
+    root->addWidget(m_connections, 1);
+
+    auto *disconnectRow = new QHBoxLayout;
+    m_disconnect_button = new QPushButton(tr("Desligar ligação selecionada"), this);
+    disconnectRow->addWidget(m_disconnect_button);
+    disconnectRow->addStretch();
+    root->addLayout(disconnectRow);
+
+    auto *separator = new QFrame(this);
+    separator->setFrameShape(QFrame::HLine);
+    separator->setFrameShadow(QFrame::Sunken);
+    root->addWidget(separator);
+    root->addWidget(new QLabel(tr("Atribuições de circuitos"), this));
 
     m_list = new QListWidget(this);
+    m_list->setMinimumHeight(120);
     root->addWidget(m_list, 1);
 
     auto *buttons = new QHBoxLayout;
-    auto *add = new QPushButton(tr("Adicionar"), this);
+    auto *add = new QPushButton(tr("Adicionar circuito"), this);
     auto *edit = new QPushButton(tr("Editar"), this);
     auto *remove = new QPushButton(tr("Remover"), this);
     auto *close = new QPushButton(tr("Fechar"), this);
@@ -261,12 +305,20 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     buttons->addWidget(close);
     root->addLayout(buttons);
 
+    connect(m_connect_button, &QPushButton::clicked,
+            this, &CircuitAssignmentDialog::connectSelectedTerminals);
+    connect(m_disconnect_button, &QPushButton::clicked,
+            this, &CircuitAssignmentDialog::disconnectSelectedTerminals);
+    connect(m_connections, &QListWidget::itemSelectionChanged, this, [this] {
+        m_disconnect_button->setEnabled(m_connections->currentItem() != nullptr);
+    });
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
+    reloadTopology();
     reloadAssignments();
 }
 
@@ -287,6 +339,90 @@ void CircuitAssignmentDialog::showForDiagram(Diagram *diagram, QWidget *parent)
     }
     CircuitAssignmentDialog dialog(*diagram, parent);
     dialog.exec();
+}
+
+void CircuitAssignmentDialog::reloadTopology()
+{
+    if (!m_session) return;
+    m_session->topology().refreshNow();
+    const ElectricalModel &model = m_session->topology().model();
+
+    const TerminalRef previousFrom = terminalFromCombo(m_from_terminal);
+    const TerminalRef previousTo = terminalFromCombo(m_to_terminal);
+    auto populate = [&model](QComboBox *combo, const TerminalRef &previous) {
+        combo->clear();
+        int selected = -1;
+        for (const TerminalRef &terminal : model.terminals()) {
+            combo->addItem(terminalLabel(terminal), terminalData(terminal));
+            if (terminal == previous) selected = combo->count() - 1;
+        }
+        if (selected >= 0) combo->setCurrentIndex(selected);
+    };
+    populate(m_from_terminal, previousFrom);
+    populate(m_to_terminal, previousTo);
+
+    m_connections->clear();
+    for (const Connection &connection : model.connections()) {
+        auto *item = new QListWidgetItem(
+            terminalLabel(connection.from) + QStringLiteral("  ↔  ")
+                + terminalLabel(connection.to), m_connections);
+        item->setData(Qt::UserRole, connectionData(connection));
+    }
+
+    m_topology_status->setText(
+        tr("%1 terminais disponíveis · %2 ligações existentes · revisão %3")
+            .arg(model.terminals().size())
+            .arg(model.connections().size())
+            .arg(m_session->topology().revision()));
+    m_connect_button->setEnabled(m_from_terminal->count() >= 2
+                                 && m_to_terminal->count() >= 2
+                                 && m_session->editorCommandBridge());
+    m_disconnect_button->setEnabled(m_connections->currentItem() != nullptr
+                                    && m_session->editorCommandBridge());
+}
+
+void CircuitAssignmentDialog::connectSelectedTerminals()
+{
+    if (!m_session || !m_session->editorCommandBridge()) return;
+    const auto result = m_session->editorCommandBridge()->connectTerminals(
+        terminalFromCombo(m_from_terminal), terminalFromCombo(m_to_terminal));
+    if (result != EditorCommandBridge::EditResult::Success) {
+        QString message;
+        switch (result) {
+        case EditorCommandBridge::EditResult::DiagramUnavailable:
+            message = tr("A folha já não está disponível."); break;
+        case EditorCommandBridge::EditResult::PersistenceError:
+            message = tr("O modelo guardado contém um erro. A edição foi bloqueada."); break;
+        case EditorCommandBridge::EditResult::TerminalNotFound:
+            message = tr("Um dos terminais já não existe no desenho."); break;
+        case EditorCommandBridge::EditResult::SameTerminal:
+            message = tr("Seleciona dois terminais diferentes."); break;
+        case EditorCommandBridge::EditResult::AlreadyConnected:
+            message = tr("Estes terminais já estão ligados."); break;
+        default:
+            message = tr("Não foi possível criar a ligação."); break;
+        }
+        QMessageBox::warning(this, tr("Ligação não criada"), message);
+    }
+    reloadTopology();
+}
+
+void CircuitAssignmentDialog::disconnectSelectedTerminals()
+{
+    if (!m_session || !m_session->editorCommandBridge()) return;
+    const auto *item = m_connections->currentItem();
+    if (!item) return;
+    const QVariantMap data = item->data(Qt::UserRole).toMap();
+    const TerminalRef from{data.value(QStringLiteral("fromComponent")).toString().toStdString(),
+                           data.value(QStringLiteral("fromTerminal")).toString().toStdString()};
+    const TerminalRef to{data.value(QStringLiteral("toComponent")).toString().toStdString(),
+                         data.value(QStringLiteral("toTerminal")).toString().toStdString()};
+    const auto result = m_session->editorCommandBridge()->disconnectTerminals(from, to);
+    if (result != EditorCommandBridge::EditResult::Success) {
+        QMessageBox::warning(this, tr("Ligação não removida"),
+                             tr("Não foi possível remover a ligação selecionada."));
+    }
+    reloadTopology();
 }
 
 void CircuitAssignmentDialog::reloadAssignments()
