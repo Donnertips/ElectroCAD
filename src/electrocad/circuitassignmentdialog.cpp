@@ -318,7 +318,9 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
-    reloadTopology();
+    connect(&m_session->topology(), &QetDiagramTopology::refreshed,
+            this, [this] { reloadTopology(); });
+    m_session->topology().refreshNow();
     reloadAssignments();
 }
 
@@ -344,7 +346,6 @@ void CircuitAssignmentDialog::showForDiagram(Diagram *diagram, QWidget *parent)
 void CircuitAssignmentDialog::reloadTopology()
 {
     if (!m_session) return;
-    m_session->topology().refreshNow();
     const ElectricalModel &model = m_session->topology().model();
 
     const TerminalRef previousFrom = terminalFromCombo(m_from_terminal);
