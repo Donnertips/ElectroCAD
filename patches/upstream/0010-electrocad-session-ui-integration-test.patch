@@ -19,7 +19,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include <QListWidget>
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -465,6 +468,30 @@
+@@ -465,1 +468,24 @@
 +void TestElectroCadTopologyLifecycle::documentSessionOwnsEditorAndDialog()
 +{
 +    QETProject project;
@@ -39,4 +39,4 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(dialog.findChildren<QListWidget *>().size() >= 2);
 +}
 +
-+QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
