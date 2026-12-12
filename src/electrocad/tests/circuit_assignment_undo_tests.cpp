@@ -107,6 +107,30 @@ int main()
     survivingDocumentHistory.redo();
     expect(true, "document undo history safely ignores commands after editor destruction");
 
+    // Persistence failures must not mutate the in-memory editor snapshot.
+    ElectricalModel failureModel;
+    failureModel.registerTerminal(protection);
+    failureModel.registerTerminal(load);
+    CircuitAssignmentEditor failureEditor(&failureModel);
+    QUndoStack failureHistory;
+    bool allowPersistence = true;
+    CircuitAssignmentCommandBridge failureBridge(
+        failureEditor, failureHistory,
+        [&allowPersistence](const QVector<CircuitAssignment> &) { return allowPersistence; });
+    expect(failureBridge.add(assignment(QStringLiteral("CC-PERSIST")), &error),
+           "assignment with persistence callback is added");
+    allowPersistence = false;
+    failureHistory.undo();
+    expect(failureEditor.assignments().size() == 1,
+           "failed undo persistence leaves editor snapshot unchanged");
+    failureHistory.redo();
+    expect(failureEditor.assignments().size() == 1,
+           "failed redo persistence leaves editor snapshot unchanged");
+    allowPersistence = true;
+    failureHistory.undo();
+    expect(failureEditor.assignments().isEmpty(),
+           "undo applies after persistence becomes available");
+
     if (failures == 0) {
         std::cout << "circuit assignment native undo tests passed\n";
         return 0;

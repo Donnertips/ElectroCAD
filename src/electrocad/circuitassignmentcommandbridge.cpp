@@ -30,7 +30,9 @@ public:
     void undo() override
     {
         if (!m_editorLifetime.expired()) {
-            if (m_persist) m_persist(m_before);
+            if (m_persist && !m_persist(m_before)) {
+                return;
+            }
             m_editor->setAssignments(m_before);
         }
     }
@@ -40,8 +42,8 @@ public:
         if (!m_editorLifetime.expired()) {
             if (m_skipFirstRedoPersistence) {
                 m_skipFirstRedoPersistence = false;
-            } else if (m_persist) {
-                m_persist(m_after);
+            } else if (m_persist && !m_persist(m_after)) {
+                return;
             }
             m_editor->setAssignments(m_after);
         }
