@@ -5,6 +5,7 @@
 
 class Diagram;
 class QWidget;
+class QListWidget;
 
 namespace electrocad {
 
