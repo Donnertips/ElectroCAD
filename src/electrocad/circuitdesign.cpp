@@ -187,10 +187,14 @@ CircuitDesignResult CircuitSizer::evaluate(const CircuitDesign &design)
     if (result.design_current_a <= 0.0
         || design.cable.length_m <= 0.0
         || design.cable.min_cross_section_mm2 <= 0.0
-        || design.protection.rated_current_a <= 0.0
         || design.cable.grouped_circuits < 1
         || design.cable.grouped_circuits > 6) {
         result.warnings << QStringLiteral("A carga, o cabo ou as condições de instalação têm parâmetros inválidos.");
+        return result;
+    }
+
+    if (design.protection.rated_current_a <= 0.0) {
+        result.warnings << QStringLiteral("A corrente nominal da proteção instalada tem de ser positiva.");
         return result;
     }
 
