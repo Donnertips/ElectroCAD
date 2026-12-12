@@ -83,6 +83,8 @@ int main()
     const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     expect(lines.size() == 2, "csv has a header and one row");
     expect(csv.startsWith(QStringLiteral("circuit_id,")), "csv starts with the header");
+    expect(csv.contains(QStringLiteral("PRELIMINARY_REVIEW_REQUIRED")),
+           "CSV does not present preliminary calculations as certified OK");
     expect(lines.size() == 2 && lines.at(1).startsWith(QStringLiteral("CC-001,M1,C-001,35.0,")),
            "csv row carries circuit, load, cable and length");
 
@@ -93,11 +95,17 @@ int main()
            "JSON report exposes the installed protective device rating");
     expect(reportProtection.value(QStringLiteral("current_coordination_ok")).toBool(),
            "JSON report identifies the basic current coordination result");
+    expect(reportJson.value(QStringLiteral("circuits")).toArray().first().toObject()
+               .value(QStringLiteral("engineering_status")).toString()
+               == QStringLiteral("preliminary_review_required"),
+           "JSON report marks engineering review as mandatory");
     expect(!reportProtection.value(QStringLiteral("short_circuit_verified")).toBool(),
            "JSON report does not imply short-circuit verification");
 
     const QString markdown = DesignReport::catalogToMarkdown(catalog);
     expect(markdown.contains(QStringLiteral("CC-001")), "markdown includes the project circuit");
+    expect(markdown.contains(QStringLiteral("Relatório preliminar")),
+           "Markdown clearly identifies the report as preliminary");
 
     const CircuitCatalog empty = DesignReport::catalogFromAssignments(model, {});
     expect(DesignReport::catalogToCsv(empty).split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() == 1,
