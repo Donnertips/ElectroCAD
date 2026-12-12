@@ -13,7 +13,7 @@ diff --git a/sources/qetdiagrameditor.cpp b/sources/qetdiagrameditor.cpp
  	menu_lists -> addAction(m_add_summary);
  	menu_lists -> addAction(m_add_nomenclature);
 +	menu_lists -> addSeparator();
-+	QAction *circuit_assignments = menu_lists->addAction(tr("Circuit assignments..."));
++	QAction *circuit_assignments = menu_lists->addAction(tr("Gestão de circuitos..."));
 +	connect(circuit_assignments, &QAction::triggered, this, [this]() {
 +		DiagramView *view = currentDiagramView();
 +		electrocad::CircuitAssignmentDialog::showForDiagram(
