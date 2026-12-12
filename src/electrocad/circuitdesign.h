@@ -59,11 +59,11 @@ struct CircuitDesignResult {
     double design_current_a = 0.0;
     double motor_starting_current_a = 0.0;
     double cable_ampacity_a = 0.0;
-    double suggested_breaker_a = 0.0;
+    double suggested_breaker_a = 0.0; // Theoretical standard rating; not the installed device.
     double suggested_cross_section_mm2 = 0.0;
     double voltage_drop_v = 0.0;
     double voltage_drop_percent = 0.0;
-    bool protection_ok = false;
+    bool protection_ok = false; // Basic Ib <= In <= Iz only; not full protective-device verification.
     bool voltage_drop_ok = false;
     QStringList warnings;
 };
