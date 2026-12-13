@@ -22,24 +22,33 @@ A aplicação deve parecer uma bancada de engenharia digital: um espaço de trab
 
 ## Direção artística
 
-### Paleta proposta
+### Paleta aprovada como direção visual
+
+A referência visual fornecida pelo utilizador passa a ser a base cromática do ElectroCAD. O **tema claro é o padrão inicial**; o escuro é uma alternativa completa e o modo automático pode seguir a preferência do Windows.
 
 | Token | Valor | Utilização |
 |---|---|---|
-| Graphite 950 | #111820 | Fundo principal da aplicação |
-| Graphite 900 | #18232D | Painéis e barras de navegação |
-| Graphite 800 | #243442 | Superfícies elevadas e separadores |
-| Mist 100 | #E9EFF3 | Texto principal em superfícies escuras |
-| Mist 400 | #A8B6C2 | Texto secundário e metadados |
-| Electric Cyan | #27C2D1 | Seleção, foco e ações principais |
-| Signal Amber | #F2B544 | Atenção, estado pendente e avisos |
+| Graphite | #111820 | Fundo principal do tema escuro |
+| Graphite Surface | #202B34 | Cartões e painéis escuros |
+| Graphite Raised | #263541 | Superfícies elevadas e controlos escuros |
+| Mist | #EAF0F3 | Texto principal em tema escuro |
+| Steel Blue | #91A6B5 | Texto secundário e separadores escuros |
+| Electric Cyan | #36D5F2 | Dados técnicos destacados, foco e seleção |
+| Signal Yellow | #FFC52E | Ações primárias, seleção ativa e realces |
+| Status Green | #42D990 | Estado validado e sucesso |
 | Safety Red | #E45B62 | Erros e condições críticas |
-| Confirm Green | #55B88A | Estado validado e sucesso |
 
-A paleta é uma hipótese de identidade e deve ser validada com protótipos e testes de contraste. As cores semânticas devem ser acompanhadas por texto, ícone ou padrão.
+O tema claro usa superfícies de papel e cinza muito claro, texto grafite, bordas cinza-azuladas, ciano escurecido para texto e indicadores, e o mesmo amarelo de ação. Não usar ciano muito claro como texto sobre branco: garantir contraste legível.
+
+As cores semânticas devem ser acompanhadas por texto, ícone ou padrão. Os valores finais de cada token claro/escuro devem ser centralizados num único sistema de temas, nunca espalhados por widgets individuais.
 
 ### Contraste entre aplicação e folha
 
+- Preferência inicial: **Claro**.
+- Opções de aparência: **Claro**, **Escuro** e **Automático (seguir Windows)**.
+- A escolha do utilizador deve persistir entre sessões e ser alterável nas definições, sem reiniciar o projeto.
+- A mudança de tema deve atualizar a aplicação inteira de forma consistente, incluindo menus, diálogos, bibliotecas, painéis, tabelas, estados, tooltips e janelas auxiliares.
+- O tema da aplicação não deve mudar o conteúdo, as cores técnicas nem a saída de impressão do desenho.
 - A aplicação pode ter tema escuro e claro.
 - A folha de desenho deve ter fundo de papel branco ou configurável, com cores de impressão explícitas e independentes do tema da aplicação.
 - A pré-visualização PDF deve representar o resultado real de impressão, não uma inversão automática do tema.
@@ -132,3 +141,45 @@ Os workspaces não devem criar aplicações ou modelos de dados separados. São 
 A interface atual está integrada através de patches sobre o upstream QElectroTech. A identidade visual deve ser implementada gradualmente nessa aplicação integrada, evitando criar um segundo editor, um wrapper independente ou uma camada visual que esconda funcionalidades nativas ainda necessárias.
 
 Este documento define a direção de design; não declara que a nova interface já foi implementada.
+
+
+## Especificação de temas e comportamento
+
+### Tema claro — padrão
+
+- Fundo de aplicação em cinza muito claro, com superfícies principais brancas.
+- Texto principal em grafite escuro; texto secundário em azul acinzentado.
+- Amarelo Signal para ações primárias e seleção ativa, sem o usar em grandes áreas de fundo.
+- Ciano mais escuro para valores, ligações de navegação e indicadores que precisem de contraste sobre branco.
+- Bordas discretas e divisórias frias; evitar cartões excessivos e sombras fortes.
+
+### Tema escuro — alternativa
+
+- Fundo Graphite #111820 e superfícies Graphite Surface #202B34.
+- Texto Mist #EAF0F3 e texto secundário Steel Blue #91A6B5.
+- Manter amarelo, ciano, verde e vermelho como cores de acento e estado.
+- Evitar preto absoluto e grandes áreas de ciano luminoso.
+
+### Tema automático e persistência
+
+- A opção Automático acompanha o tema do sistema operativo quando a plataforma disponibiliza essa informação.
+- A preferência escolhida (Claro, Escuro ou Automático) fica guardada nas definições do utilizador.
+- A primeira execução usa Claro se ainda não existir preferência guardada.
+- A alteração de tema não pode modificar dados do projeto, histórico undo/redo ou estado de gravação.
+
+### Limites técnicos e de acessibilidade
+
+- Criar tokens semânticos para fundo, superfície, texto, texto secundário, borda, foco, seleção, sucesso, aviso e erro.
+- Os widgets devem consumir tokens; não introduzir cores literais isoladas em cada componente.
+- Verificar contraste em texto normal, texto pequeno, ícones, foco e controlos desativados.
+- A seleção e o estado de validação não podem depender exclusivamente da cor.
+- Não forçar tema escuro na folha de desenho nem inverter automaticamente símbolos ou condutores.
+- A impressão e a exportação PDF devem usar as definições explícitas do desenho e do template, independentemente do tema da janela.
+
+### Critérios adicionais de aceitação
+
+- O arranque limpo apresenta o tema Claro.
+- Claro, Escuro e Automático podem ser selecionados e a escolha persiste após fechar e reabrir.
+- Todos os diálogos e janelas auxiliares acompanham o tema ativo.
+- Não existem controlos ilegíveis, ícones invisíveis ou texto de baixo contraste em nenhum tema.
+- Alternar o tema durante a edição não altera o conteúdo nem marca o projeto como modificado.
