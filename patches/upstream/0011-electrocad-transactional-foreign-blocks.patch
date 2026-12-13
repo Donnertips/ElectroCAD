@@ -90,14 +90,6 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
      void documentSessionOwnsEditorAndDialog();
 +    void foreignBlockPersistenceFailureIsAtomic();
  };
-diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
---- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-+++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -38,6 +38,7 @@
- #include <QComboBox>
- #include <QPushButton>
- #include <QListWidget>
-+#include <QSqlQuery>
 @@ -489,1 +490,28 @@
  QTEST_MAIN(TestElectroCadTopologyLifecycle)
 +
