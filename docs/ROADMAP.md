@@ -39,7 +39,7 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [x] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs (PR #29, patch de integração 0006; CI Windows x64 aprovado).
 - [ ] Migração/estabilidade dos IDs ElectroCAD em projetos reais existentes e compatibilidade entre versões.
 - [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
-- [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta.
+- [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta. Matriz de cenários e critérios: [PHASE1_REFERENCE_PROJECT_VALIDATION.md](PHASE1_REFERENCE_PROJECT_VALIDATION.md).
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [ ] Potenciais e continuidade elétrica, incluindo modelos funcionais validados de aparelhos.
 - [ ] Identificação/numeração de condutores, referências cruzadas e diagnóstico.
