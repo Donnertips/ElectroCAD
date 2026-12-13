@@ -127,7 +127,12 @@ index 0000000..0000000 100644
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
-@@ -109,0 +110,14 @@
+@@ -105,7 +105,21 @@
+ GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
+ 	ConfigPage(parent),
+ 	ui(new Ui::GeneralConfigurationPage)
+ {
+ 	ui->setupUi(this);
 +	// ElectroCAD owns a light-first theme selector. Keep the legacy QET
 +	// color controls hidden so there is only one authoritative preference.
 +	ui->m_use_system_color_cb->hide();
