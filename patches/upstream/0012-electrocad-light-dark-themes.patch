@@ -127,7 +127,7 @@ index 0000000..0000000 100644
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
-@@ -105,9 +105,23 @@ GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
+@@ -105,6 +105,22 @@ GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
  	ConfigPage(parent),
  	ui(new Ui::GeneralConfigurationPage)
  {
@@ -146,10 +146,6 @@ index 0000000..0000000 100644
 +	theme_row->addWidget(m_electrocad_theme_combo);
 +	if (auto *theme_layout = qobject_cast<QVBoxLayout *>(ui->m_theme_gb->layout()))
 +		theme_layout->insertLayout(0, theme_row);
- 
- 	QSettings settings;
-+	
-+		//Appearance tab
 @@ -185,6 +201,8 @@
  	ui->m_use_system_color_cb->setChecked(settings.value("usesystemcolors", "true").toBool());
 +	const QString theme = settings.value("electrocad/theme", QStringLiteral("light")).toString();
