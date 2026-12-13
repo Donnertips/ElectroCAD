@@ -38,7 +38,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,288 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -194,6 +194,20 @@ new file mode 100644
 +    QVERIFY(!topology.restoredFromPersistence());
 +    QVERIFY(topology.persistenceError());
 +    QCOMPARE(topology.model(), electrocad::ElectricalModel{});
++    // A malformed XML document with the ElectroCAD root must be reported
++    // as corrupt persisted data rather than silently treated as missing.
++    QETProject malformedProject;
++    Diagram *malformedDiagram = malformedProject.addNewDiagram();
++    QVERIFY(malformedDiagram);
++    malformedProject.dataBase()->storeForeignBlocks(
++        malformedDiagram->uuid().toString(),
++        QStringList{QStringLiteral("<electrocad-model>{broken")});
++
++    electrocad::QetDiagramTopology malformedTopology(*malformedDiagram);
++    QVERIFY(!malformedTopology.restoredFromPersistence());
++    QVERIFY(malformedTopology.persistenceError());
++    QCOMPARE(malformedTopology.model(), electrocad::ElectricalModel{});
++
 +
 +    topology.refreshNow();
 +    QVERIFY(topology.persistenceError());
