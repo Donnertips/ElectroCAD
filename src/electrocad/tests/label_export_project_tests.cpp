@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "labelexport.h"
 
+#include <cmath>
 #include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
@@ -26,8 +28,10 @@ CircuitAssignment makeAssignment(const QString &circuit,
     CircuitAssignment a;
     a.circuit_id = circuit;
     a.protection_id = protectionId;
+    a.protection_terminal = {protectionId.toStdString(), "2"};
     a.load_id = loadId;
     a.load_description = loadDescription;
+    a.load_terminal = {loadId.toStdString(), "1"};
     a.load.id = loadId;
     a.load.description = loadDescription;
     a.load.power_w = 1000.0;
@@ -52,11 +56,22 @@ QVector<CircuitAssignment> sampleAssignments()
 const LabelRecord *findRecord(const QVector<LabelRecord> &records, const QString &identifier)
 {
     for (const LabelRecord &record : records) {
-        if (record.identifier == identifier) {
-            return &record;
-        }
+        if (record.identifier == identifier) return &record;
     }
     return nullptr;
+}
+
+QVector<LabelRecord> conductorRecords(const CircuitAssignment &assignment)
+{
+    QStringList errors;
+    const QVector<LabelRecord> records =
+        LabelExport::fromAssignments({assignment}, &errors);
+    CHECK(errors.isEmpty());
+    QVector<LabelRecord> conductors;
+    for (const LabelRecord &record : records) {
+        if (record.type == QLatin1String("CONDUCTOR")) conductors.append(record);
+    }
+    return conductors;
 }
 
 void buildsLabelsWithoutDuplicates()
@@ -66,9 +81,7 @@ void buildsLabelsWithoutDuplicates()
 
     int protections = 0;
     for (const LabelRecord &record : records) {
-        if (record.type == QLatin1String("PROTECTION")) {
-            ++protections;
-        }
+        if (record.type == QLatin1String("PROTECTION")) ++protections;
     }
     CHECK(protections == 1);
 
@@ -86,6 +99,49 @@ void buildsLabelsWithoutDuplicates()
     if (conductor) {
         CHECK(LabelExport::labelText(*conductor) == QLatin1String("CABO-C1.1 Q1->M1"));
         CHECK(conductor->cross_section == QLatin1String("2.5"));
+        CHECK(conductor->function == QLatin1String("Fase L"));
+    }
+    const LabelRecord *pe = findRecord(records, QStringLiteral("CABO-C1.3"));
+    CHECK(pe != nullptr);
+    if (pe) CHECK(pe->function == QLatin1String("Proteção PE"));
+}
+
+void exportsCorrectPhaseNeutralAndPeSets()
+{
+    CircuitAssignment single = makeAssignment(
+        QStringLiteral("S1"), QStringLiteral("Q2"), QStringLiteral("L1"),
+        QStringLiteral("Carga monofásica"), 2.5);
+    const QVector<LabelRecord> singleConductors = conductorRecords(single);
+    CHECK(singleConductors.size() == 3);
+    if (singleConductors.size() == 3) {
+        CHECK(singleConductors.at(0).function == QLatin1String("Fase L"));
+        CHECK(singleConductors.at(1).function == QLatin1String("Neutro N"));
+        CHECK(singleConductors.at(2).function == QLatin1String("Proteção PE"));
+    }
+
+    CircuitAssignment three = makeAssignment(
+        QStringLiteral("T1"), QStringLiteral("Q3"), QStringLiteral("M3"),
+        QStringLiteral("Motor trifásico"), 2.5);
+    three.load.supply = SupplySystem::ThreePhase400;
+    three.load.is_motor = true;
+    const QVector<LabelRecord> threeConductors = conductorRecords(three);
+    CHECK(threeConductors.size() == 4);
+    if (threeConductors.size() == 4) {
+        CHECK(threeConductors.at(0).function == QLatin1String("Fase L1"));
+        CHECK(threeConductors.at(1).function == QLatin1String("Fase L2"));
+        CHECK(threeConductors.at(2).function == QLatin1String("Fase L3"));
+        CHECK(threeConductors.at(3).function == QLatin1String("Proteção PE"));
+    }
+
+    three.circuit_id = QStringLiteral("T2");
+    three.cable.id = QStringLiteral("CABO-T2");
+    three.load.id = three.load_id;
+    three.load.neutral_required = true;
+    const QVector<LabelRecord> threeWithNeutral = conductorRecords(three);
+    CHECK(threeWithNeutral.size() == 5);
+    if (threeWithNeutral.size() == 5) {
+        CHECK(threeWithNeutral.at(3).function == QLatin1String("Neutro N"));
+        CHECK(threeWithNeutral.at(4).function == QLatin1String("Proteção PE"));
     }
 }
 
@@ -113,7 +169,6 @@ void writesSemicolonCsvWithDecimalComma()
 void writesUtf8WithOptionalBom()
 {
     const QVector<LabelRecord> records = LabelExport::fromAssignments(sampleAssignments());
-
     LabelExportOptions withBom;
     const QByteArray bomBytes = LabelExport::toBytes(records, withBom);
     CHECK(bomBytes.startsWith(QByteArray("\xEF\xBB\xBF", 3)));
@@ -133,14 +188,40 @@ void neutralisesFormulasAndSkipsEmptyIdentifiers()
     const QString csv = LabelExport::toCsv(LabelExport::fromAssignments(items));
     CHECK(csv.contains(QStringLiteral("'=X")));
 
+    LabelRecord dangerous;
+    dangerous.type = QStringLiteral("LOAD");
+    dangerous.identifier = QStringLiteral("L1");
+    dangerous.description = QStringLiteral(" \t=HYPERLINK(\"https://bad\")");
+    const QString dangerousCsv = LabelExport::toCsv({dangerous});
+    CHECK(dangerousCsv.contains(QStringLiteral("' \t=HYPERLINK")));
+
+    dangerous.description = QStringLiteral("\n+SUM(1,1)");
+    const QString newlineCsv = LabelExport::toCsv({dangerous});
+    CHECK(newlineCsv.contains(QStringLiteral("'\n+SUM")));
+
     QVector<CircuitAssignment> blank;
     CircuitAssignment a = makeAssignment(QStringLiteral("C9"), QString(), QString(),
                                          QString(), 2.5);
     a.cable.id.clear();
     blank.append(a);
-    for (const LabelRecord &record : LabelExport::fromAssignments(blank)) {
+    QStringList errors;
+    for (const LabelRecord &record : LabelExport::fromAssignments(blank, &errors)) {
         CHECK(!record.identifier.trimmed().isEmpty());
     }
+}
+
+void rejectsInvalidAssignmentsAndNonFiniteValues()
+{
+    CircuitAssignment invalid = makeAssignment(
+        QStringLiteral("BAD"), QStringLiteral("Q9"), QStringLiteral("M9"),
+        QStringLiteral("Inválido"), 2.5);
+    invalid.protection_terminal.terminal_id.clear();
+    invalid.load.power_w = std::numeric_limits<double>::quiet_NaN();
+
+    QStringList errors;
+    const QVector<LabelRecord> records = LabelExport::fromAssignments({invalid}, &errors);
+    CHECK(records.isEmpty());
+    CHECK(!errors.isEmpty());
 }
 
 void emptyInputGivesHeaderOnly()
@@ -155,10 +236,12 @@ void emptyInputGivesHeaderOnly()
 int main()
 {
     buildsLabelsWithoutDuplicates();
+    exportsCorrectPhaseNeutralAndPeSets();
     writesCommaCsvWithPortugueseHeader();
     writesSemicolonCsvWithDecimalComma();
     writesUtf8WithOptionalBom();
     neutralisesFormulasAndSkipsEmptyIdentifiers();
+    rejectsInvalidAssignmentsAndNonFiniteValues();
     emptyInputGivesHeaderOnly();
     return failures == 0 ? 0 : 1;
 }
