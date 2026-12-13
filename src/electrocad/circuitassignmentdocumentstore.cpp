@@ -74,8 +74,7 @@ bool CircuitAssignmentDocumentStore::save(
         }
     }
     blocks.append(document.toString(-1));
-    diagram->project()->dataBase()->storeForeignBlocks(owner, blocks);
-    return true;
+    return diagram->project()->dataBase()->storeForeignBlocks(owner, blocks);
 }
 
 QVector<CircuitAssignment> CircuitAssignmentDocumentStore::load(
