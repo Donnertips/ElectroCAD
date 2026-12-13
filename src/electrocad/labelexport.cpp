@@ -11,27 +11,27 @@ namespace {
 
 QString typeName(const QString &type)
 {
-    if (type == QLatin1String("PROTECTION")) {
-        return QStringLiteral("Proteção");
-    }
-    if (type == QLatin1String("LOAD")) {
-        return QStringLiteral("Carga");
-    }
-    if (type == QLatin1String("CABLE")) {
-        return QStringLiteral("Cabo");
-    }
-    if (type == QLatin1String("CONDUCTOR")) {
-        return QStringLiteral("Condutor");
-    }
+    if (type == QLatin1String("PROTECTION")) return QStringLiteral("Proteção");
+    if (type == QLatin1String("LOAD")) return QStringLiteral("Carga");
+    if (type == QLatin1String("CABLE")) return QStringLiteral("Cabo");
+    if (type == QLatin1String("CONDUCTOR")) return QStringLiteral("Condutor");
     return type;
 }
 
 QString neutralise(QString value)
 {
-    if (!value.isEmpty()) {
-        const QChar first = value.at(0);
-        if (first == QLatin1Char('=') || first == QLatin1Char('+')
-            || first == QLatin1Char('-') || first == QLatin1Char('@')) {
+    int index = 0;
+    while (index < value.size()) {
+        const QChar ch = value.at(index);
+        if (!ch.isSpace() && ch.category() != QChar::Other_Control) break;
+        ++index;
+    }
+    if (index < value.size()) {
+        const QChar firstMeaningful = value.at(index);
+        if (firstMeaningful == QLatin1Char('=')
+            || firstMeaningful == QLatin1Char('+')
+            || firstMeaningful == QLatin1Char('-')
+            || firstMeaningful == QLatin1Char('@')) {
             value.prepend(QLatin1Char('\''));
         }
     }
@@ -45,25 +45,42 @@ QString field(const QString &raw, const QChar delimiter)
         || value.contains(QLatin1Char('"'))
         || value.contains(QLatin1Char('\n'))
         || value.contains(QLatin1Char('\r'));
-    if (!needsQuotes) {
-        return value;
-    }
+    if (!needsQuotes) return value;
     value.replace(QLatin1Char('"'), QStringLiteral("\"\""));
     return QLatin1Char('"') + value + QLatin1Char('"');
 }
 
 } // namespace
 
-QVector<LabelRecord> LabelExport::fromAssignments(const QVector<CircuitAssignment> &assignments)
+QVector<LabelRecord> LabelExport::fromAssignments(
+    const QVector<CircuitAssignment> &assignments, QStringList *errors)
 {
     QVector<LabelRecord> records;
     QSet<QString> seen;
 
+    if (errors) errors->clear();
     for (const CircuitAssignment &assignment : assignments) {
+        const QStringList validationErrors = TopologyCircuitMapper::validate(assignment);
+        if (!validationErrors.isEmpty()) {
+            if (errors) {
+                errors->append(QStringLiteral("Circuit %1: %2")
+                    .arg(assignment.circuit_id, validationErrors.join(QLatin1Char(' '))));
+            }
+            continue;
+        }
+
         CircuitDesign design;
         design.load = assignment.load;
+        design.load.id = assignment.load_id;
+        design.load.description = assignment.load_description;
         design.cable = assignment.cable;
+        design.cable.id = assignment.cable.id.isEmpty()
+            ? QStringLiteral("CABLE-%1").arg(assignment.circuit_id)
+            : assignment.cable.id;
+        design.cable.from_id = assignment.protection_id;
+        design.cable.to_id = assignment.load_id;
         design.protection = assignment.protection;
+        design.protection.id = assignment.protection_id;
         const CircuitDesignResult result = CircuitSizer::evaluate(design);
 
         const bool hasInstalledSection = assignment.cable.cross_section_mm2 > 0.0;
@@ -72,9 +89,7 @@ QVector<LabelRecord> LabelExport::fromAssignments(const QVector<CircuitAssignmen
 
         const QVector<LabelRecord> circuitRecords = LabelCatalog::fromCircuit(design, result);
         for (LabelRecord record : circuitRecords) {
-            if (record.identifier.trimmed().isEmpty()) {
-                continue;
-            }
+            if (record.identifier.trimmed().isEmpty()) continue;
             if (hasInstalledSection
                 && (record.type == QLatin1String("CABLE")
                     || record.type == QLatin1String("CONDUCTOR"))) {
@@ -85,9 +100,7 @@ QVector<LabelRecord> LabelExport::fromAssignments(const QVector<CircuitAssignmen
             }
             const QString key = record.type + QLatin1Char('|') + record.identifier
                 + QLatin1Char('|') + record.origin + QLatin1Char('|') + record.destination;
-            if (seen.contains(key)) {
-                continue;
-            }
+            if (seen.contains(key)) continue;
             seen.insert(key);
             records.append(record);
         }
@@ -122,9 +135,7 @@ QString LabelExport::toCsv(const QVector<LabelRecord> &records, CsvDelimiter del
 
     for (const LabelRecord &record : records) {
         QString section = record.cross_section;
-        if (semicolon) {
-            section.replace(QLatin1Char('.'), QLatin1Char(','));
-        }
+        if (semicolon) section.replace(QLatin1Char('.'), QLatin1Char(','));
         const QStringList fields = {
             field(typeName(record.type), delimiter),
             field(record.identifier, delimiter),
@@ -148,9 +159,7 @@ QByteArray LabelExport::toBytes(const QVector<LabelRecord> &records,
                                 const LabelExportOptions &options)
 {
     QByteArray bytes;
-    if (options.utf8_bom) {
-        bytes.append("\xEF\xBB\xBF", 3);
-    }
+    if (options.utf8_bom) bytes.append("\xEF\xBB\xBF", 3);
     bytes.append(toCsv(records, options.delimiter).toUtf8());
     return bytes;
 }
