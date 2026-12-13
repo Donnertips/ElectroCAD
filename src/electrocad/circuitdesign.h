@@ -27,6 +27,9 @@ struct ElectricalLoad {
     SupplySystem supply = SupplySystem::SinglePhase230;
     bool is_motor = false;
     double starting_factor = 1.0;
+    // Explicitly identifies a neutral conductor on three-phase circuits.
+    // Single-phase circuits are modelled as L + N + PE by default.
+    bool neutral_required = false;
 };
 
 struct ProtectiveDevice {
