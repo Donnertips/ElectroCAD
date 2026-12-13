@@ -22,6 +22,7 @@ on:
       - feature/topology-editor-sync
       - feature/topology-change-notifications
       - feature/phase1-editor-model-commands
+      - test/direct-diagram-scene-sync
     paths:
       - "CMakeLists.txt"
       - "src/electrocad/**"
@@ -138,6 +139,7 @@ jobs:
             grep -q 'projectSaveCloseReopenRestoresNonEmptyElectricalModel' tests/qttest/tst_electrocad_model_roundtrip.cpp
             grep -q 'circuitAssignmentEditsUseDiagramUndoStack' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'circuitAssignmentsSurviveProjectSaveCloseReopen' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'directSceneEditsRefreshTopologyWithoutUndoCommands' tests/qttest/tst_electrocad_topology_lifecycle.cpp
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree

@@ -30,6 +30,7 @@ new file mode 100644
 +    void restoresPersistedModelFromForeignFolioBlock();
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
++    void directSceneEditsRefreshTopologyWithoutUndoCommands();
 +    void modelAddressedConnectDisconnectUndoRedo();
 +    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
@@ -248,6 +249,36 @@ new file mode 100644
 +    const auto connectionAfterSecondRedo = topology.model().connections().front();
 +    QVERIFY((connectionAfterSecondRedo.from == firstRef && connectionAfterSecondRedo.to == secondRef)
 +            || (connectionAfterSecondRedo.from == secondRef && connectionAfterSecondRedo.to == firstRef));
++}
++
++void TestElectroCadTopologyLifecycle::directSceneEditsRefreshTopologyWithoutUndoCommands()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    QSignalSpy refreshed(&topology, &electrocad::QetDiagramTopology::refreshed);
++    QVERIFY(refreshed.isValid());
++
++    Element *added = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_direct_scene_edit"));
++    QVERIFY(added);
++    diagram->addItem(added);
++
++    // A direct scene edit must refresh the projection even when no native
++    // QUndoStack command was pushed by the caller.
++    QTRY_COMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++    QVERIFY(refreshed.count() > 0);
++
++    const int refreshesBeforeMove = refreshed.count();
++    added->setPos(240, 160);
++    QTRY_VERIFY(refreshed.count() > refreshesBeforeMove);
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++
++    diagram->removeItem(added);
++    delete added;
++    QTRY_VERIFY(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.empty());
 +}
 +
 +
