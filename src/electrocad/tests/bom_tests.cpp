@@ -1,0 +1,131 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "bom.h"
+
+#include <iostream>
+
+using namespace electrocad;
+
+namespace {
+
+int failures = 0;
+
+#define CHECK(condition)                                                        \
+    do {                                                                        \
+        if (!(condition)) {                                                     \
+            std::cerr << "FAIL line " << __LINE__ << ": " #condition << "\n";  \
+            ++failures;                                                         \
+        }                                                                       \
+    } while (false)
+
+CircuitAssignment makeAssignment(const QString &id,
+                                 double length,
+                                 double section,
+                                 double rated,
+                                 double breaking,
+                                 const QString &curve,
+                                 const QString &description)
+{
+    CircuitAssignment a;
+    a.circuit_id = id;
+    a.load_id = QStringLiteral("L-") + id;
+    a.load_description = description;
+    a.load.power_w = 1000.0;
+    a.cable.length_m = length;
+    a.cable.cross_section_mm2 = section;
+    a.protection.rated_current_a = rated;
+    a.protection.breaking_capacity_ka = breaking;
+    a.protection.curve = curve;
+    return a;
+}
+
+const BomLine *findLine(const QVector<BomLine> &lines, const QString &description)
+{
+    for (const BomLine &line : lines) {
+        if (line.description == description) {
+            return &line;
+        }
+    }
+    return nullptr;
+}
+
+void groupsCablesProtectionsAndLoads()
+{
+    QVector<CircuitAssignment> items;
+    items.append(makeAssignment(QStringLiteral("C1"), 10.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("Bomba")));
+    items.append(makeAssignment(QStringLiteral("C2"), 15.5, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("Ventilador")));
+    items.append(makeAssignment(QStringLiteral("C3"), 5.0, 4.0, 10.0, 0.0,
+                                QString(), QStringLiteral("Luz")));
+
+    const QVector<BomLine> lines = BillOfMaterials::fromAssignments(items);
+    CHECK(lines.size() == 7);
+
+    const BomLine *cable = findLine(lines, QStringLiteral("Cabo 2.5 mm²"));
+    CHECK(cable != nullptr);
+    if (cable) {
+        CHECK(qAbs(cable->quantity - 25.5) < 1e-9);
+        CHECK(cable->unit == QLatin1String("m"));
+        CHECK(cable->circuits == QStringList({QStringLiteral("C1"), QStringLiteral("C2")}));
+    }
+    const BomLine *thick = findLine(lines, QStringLiteral("Cabo 4 mm²"));
+    CHECK(thick != nullptr);
+    if (thick) {
+        CHECK(qAbs(thick->quantity - 5.0) < 1e-9);
+    }
+
+    const BomLine *breaker = findLine(lines, QStringLiteral("Proteção 16 A, 6 kA, curva C"));
+    CHECK(breaker != nullptr);
+    if (breaker) {
+        CHECK(qAbs(breaker->quantity - 2.0) < 1e-9);
+        CHECK(breaker->unit == QLatin1String("un"));
+    }
+    CHECK(findLine(lines, QStringLiteral("Proteção 10 A")) != nullptr);
+    CHECK(findLine(lines, QStringLiteral("Bomba, 1000 W")) != nullptr);
+}
+
+void skipsCablesWithoutLength()
+{
+    QVector<CircuitAssignment> items;
+    items.append(makeAssignment(QStringLiteral("C1"), 0.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("Bomba")));
+    const QVector<BomLine> lines = BillOfMaterials::fromAssignments(items);
+    CHECK(lines.size() == 2);
+    for (const BomLine &line : lines) {
+        CHECK(line.category != QLatin1String("Cabo"));
+    }
+}
+
+void csvQuotesAndNeutralisesFormulas()
+{
+    QVector<CircuitAssignment> items;
+    items.append(makeAssignment(QStringLiteral("C1"), 10.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("Motor, bomba")));
+    items.append(makeAssignment(QStringLiteral("C2"), 10.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("=cmd")));
+
+    const QString csv = BillOfMaterials::toCsv(BillOfMaterials::fromAssignments(items));
+    CHECK(csv.startsWith(QStringLiteral("Categoria,Descrição,Quantidade,Unidade,Circuitos\n")));
+    CHECK(csv.contains(QStringLiteral("\"Motor, bomba, 1000 W\"")));
+    CHECK(csv.contains(QStringLiteral("'=cmd")));
+    CHECK(csv.contains(QStringLiteral("Cabo 2.5 mm²,20.00,m,")));
+}
+
+void emptyInputGivesHeaderOnly()
+{
+    const QVector<BomLine> lines = BillOfMaterials::fromAssignments({});
+    CHECK(lines.isEmpty());
+    CHECK(BillOfMaterials::toCsv(lines)
+          == QStringLiteral("Categoria,Descrição,Quantidade,Unidade,Circuitos\n"));
+}
+
+} // namespace
+
+int main()
+{
+    groupsCablesProtectionsAndLoads();
+    skipsCablesWithoutLength();
+    csvQuotesAndNeutralisesFormulas();
+    emptyInputGivesHeaderOnly();
+    return failures == 0 ? 0 : 1;
+}
