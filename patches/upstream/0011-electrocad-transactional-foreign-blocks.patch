@@ -1,13 +1,24 @@
 diff --git a/sources/dataBase/projectdatabase.h b/sources/dataBase/projectdatabase.h
 --- a/sources/dataBase/projectdatabase.h
 +++ b/sources/dataBase/projectdatabase.h
-@@ -1,1 +1,1 @@
+@@ -385,7 +385,7 @@
+ 			/// folio's uuid.
+ 		static constexpr const char *project_owner = "project";
+ 		static QStringList foreignChildren(const QDomElement &parent, bool folio);
 -		void storeForeignBlocks(const QString &owner, const QStringList &blocks);
 +		bool storeForeignBlocks(const QString &owner, const QStringList &blocks);
+ 		QStringList foreignBlocks(const QString &owner) const;
+ 		static QStringList foreignBlocksOf(const QSqlDatabase &db, const QString &owner);
+ 		static void appendForeignBlocks(QDomElement &parent, const QStringList &blocks);
 diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdatabase.cpp
 --- a/sources/dataBase/projectdatabase.cpp
 +++ b/sources/dataBase/projectdatabase.cpp
-@@ -1,25 +1,52 @@
+@@ -9496,27 +9496,54 @@
+ /**
+ 	@brief projectDataBase::storeForeignBlocks
+ 	Keep @p blocks (foreignChildren()) as the unknown blocks of @p owner
+ 	(project_owner, or a folio's uuid), in the foreign_block table.
+ */
 -void projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
 +bool projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
  {
@@ -73,16 +84,23 @@ diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdata
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -1,1 +1,2 @@
+@@ -16,6 +16,7 @@
+     void circuitAssignmentEditsUseDiagramUndoStack();
+     void circuitAssignmentsSurviveProjectSaveCloseReopen();
      void documentSessionOwnsEditorAndDialog();
 +    void foreignBlockPersistenceFailureIsAtomic();
+ };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -1,1 +1,2 @@
+@@ -38,6 +38,7 @@
+ #include <QComboBox>
+ #include <QPushButton>
  #include <QListWidget>
 +#include <QSqlQuery>
-@@ -1,1 +1,38 @@
+@@ -489,1 +490,28 @@
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
++
 +void TestElectroCadTopologyLifecycle::foreignBlockPersistenceFailureIsAtomic()
 +{
 +    QETProject project;
@@ -112,5 +130,3 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +
 +    QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
 +}
-+
- QTEST_MAIN(TestElectroCadTopologyLifecycle)
