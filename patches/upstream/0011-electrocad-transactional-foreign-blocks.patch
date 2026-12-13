@@ -1,0 +1,92 @@
+diff --git a/sources/dataBase/projectdatabase.h b/sources/dataBase/projectdatabase.h
+--- a/sources/dataBase/projectdatabase.h
++++ b/sources/dataBase/projectdatabase.h
+@@ -385,7 +385,7 @@
+ 			/// folio's uuid.
+ 		static constexpr const char *project_owner = "project";
+ 		static QStringList foreignChildren(const QDomElement &parent, bool folio);
+-		void storeForeignBlocks(const QString &owner, const QStringList &blocks);
++		bool storeForeignBlocks(const QString &owner, const QStringList &blocks);
+ 		QStringList foreignBlocks(const QString &owner) const;
+ 		static QStringList foreignBlocksOf(const QSqlDatabase &db, const QString &owner);
+ 		static void appendForeignBlocks(QDomElement &parent, const QStringList &blocks);
+diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdatabase.cpp
+--- a/sources/dataBase/projectdatabase.cpp
++++ b/sources/dataBase/projectdatabase.cpp
+@@ -9496,27 +9496,54 @@
+ /**
+ 	@brief projectDataBase::storeForeignBlocks
+ 	Keep @p blocks (foreignChildren()) as the unknown blocks of @p owner
+ 	(project_owner, or a folio's uuid), in the foreign_block table.
+ */
+-void projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
++bool projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
+ {
+-	if (m_foreign_blocks.value(owner) == blocks) return;
+-	if (blocks.isEmpty()) m_foreign_blocks.remove(owner);
+-	else m_foreign_blocks.insert(owner, blocks);
++	if (m_foreign_blocks.value(owner) == blocks) return true;
++
++	// A savepoint is safe both in autocommit mode and inside the project's
++	// longer-lived working-copy transaction. Do not update the in-memory
++	// cache until the complete SQL replacement has succeeded.
++	QSqlQuery savepoint(m_data_base);
++	if (!savepoint.exec(QStringLiteral("SAVEPOINT electrocad_foreign_blocks"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks savepoint error : " << savepoint.lastError();
++		return false;
++	}
++
++	auto rollback = [this]() {
++		QSqlQuery query(m_data_base);
++		if (!query.exec(QStringLiteral("ROLLBACK TO SAVEPOINT electrocad_foreign_blocks"))) {
++			qDebug() << "projectDataBase::storeForeignBlocks rollback error : " << query.lastError();
++		}
++		if (!query.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++			qDebug() << "projectDataBase::storeForeignBlocks release-after-rollback error : " << query.lastError();
++		}
++	};
++
+ 	QSqlQuery remove(m_data_base);
+ 	remove.prepare(QStringLiteral("DELETE FROM foreign_block WHERE owner = :owner"));
+ 	remove.bindValue(QStringLiteral(":owner"), owner);
+ 	if (!remove.exec()) {
+ 		qDebug() << "projectDataBase::storeForeignBlocks remove error : " << remove.lastError();
++		rollback();
++		return false;
+ 	}
+ 	QSqlQuery insert(m_data_base);
+-	insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"));
++	if (!insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks prepare error : " << insert.lastError();
++		rollback();
++		return false;
++	}
+ 	for (int i = 0 ; i < blocks.size() ; ++i) {
+ 		insert.bindValue(QStringLiteral(":owner"), owner);
+ 		insert.bindValue(QStringLiteral(":ord"), i);
+ 		insert.bindValue(QStringLiteral(":content"), blocks.at(i));
+ 		if (!insert.exec()) {
+ 			qDebug() << "projectDataBase::storeForeignBlocks insert error : " << insert.lastError();
++			rollback();
++			return false;
+ 		}
+ 	}
++	if (!savepoint.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks release error : " << savepoint.lastError();
++		rollback();
++		return false;
++	}
++
++	if (blocks.isEmpty()) m_foreign_blocks.remove(owner);
++	else m_foreign_blocks.insert(owner, blocks);
++	return true;
+ }
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -16,6 +16,7 @@
+     void circuitAssignmentEditsUseDiagramUndoStack();
+     void circuitAssignmentsSurviveProjectSaveCloseReopen();
+     void documentSessionOwnsEditorAndDialog();
++    void foreignBlockPersistenceFailureIsAtomic();
+ };

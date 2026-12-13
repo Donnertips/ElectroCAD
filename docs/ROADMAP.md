@@ -27,7 +27,10 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [x] Assinalar atribuições de circuitos cujos terminais deixaram de estar ligados e bloquear edição quando o modelo persistido está corrompido, preservando as atribuições para recuperação (PR #55; CI Windows x64 run 49038229135).
 - [ ] Tornar o modelo elétrico uma fonte de verdade transacional, ou manter explicitamente o diagrama QET como fonte de verdade com sincronização determinística e sem divergências.
 - [ ] Sincronização segura e sem ciclos entre modelo elétrico e alterações gráficas, incluindo undo/redo externo, movimentos e alterações de terminais.
-- [ ] Cobertura de integração para alterações diretas na cena (inserção, movimento e remoção sem comando no QUndoStack) adicionada ao teste Windows x64; aguarda execução CI.
+- [x] Cobertura de integração para alterações diretas na cena (inserção, movimento e remoção sem comando no QUndoStack), validada em CI Windows x64 (PR #57; run 49079984248).
+- [x] Reutilizar a ponte de comandos da sessão do documento em todas as vistas, evitando uma instância redundante por DiagramView (PR #59; run 49080939104).
+- [ ] Persistência transacional de blocos estrangeiros, com propagação de erros SQL até ao editor e teste de rollback (PR #60; CI em curso).
+- [ ] Tornar falhas de persistência no Undo/Redo compatíveis com o índice do QUndoStack: o comando atual evita alterar o modelo quando a gravação falha, mas o QUndoStack ainda avança o índice; a correção tem de preservar o histórico unificado nativo do QET.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
