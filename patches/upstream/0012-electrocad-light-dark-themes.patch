@@ -1,0 +1,159 @@
+diff --git a/sources/qetapp.h b/sources/qetapp.h
+index 0000000..0000000 100644
+--- a/sources/qetapp.h
++++ b/sources/qetapp.h
+@@ -352,6 +352,7 @@
+ 		void invertMainWindowVisibility(QWidget *);
+ 		void useSystemPalette(bool);
+ 		void useCustomPalette(const QColor &color);
++		void setElectroCadTheme(const QString &theme);
+ 		void quitQET();
+ 		void checkRemainingWindows();
+ 		void openFiles(const QETArguments &);
+diff --git a/sources/qetapp.cpp b/sources/qetapp.cpp
+index 0000000..0000000 100644
+--- a/sources/qetapp.cpp
++++ b/sources/qetapp.cpp
+@@ -3262,6 +3262,61 @@
+ 	QET::Palette::refreshStyleSheets();
+ }
+ 
++/**
++	@brief QETApp::setElectroCadTheme
++	Apply one of ElectroCAD's light-first application themes.
++	The drawing palette and project data are deliberately left untouched.
++	@param theme "light", "dark" or "system"
++*/
++void QETApp::setElectroCadTheme(const QString &theme)
++{
++	const QString mode = theme.toLower();
++	QSettings settings;
++	settings.setValue(QStringLiteral("electrocad/theme"), mode);
++
++	if (mode == QStringLiteral("system")) {
++		useSystemPalette(true);
++		return;
++	}
++
++	const bool dark = mode == QStringLiteral("dark");
++	const QColor window = dark ? QColor("#111820") : QColor("#F0F3F5");
++	const QColor base = dark ? QColor("#18232B") : QColor("#FFFFFF");
++	const QColor alternate = dark ? QColor("#202B34") : QColor("#E8EEF2");
++	const QColor text = dark ? QColor("#EAF0F3") : QColor("#17232C");
++	const QColor secondary = dark ? QColor("#91A6B5") : QColor("#526879");
++	const QColor button = dark ? QColor("#263541") : QColor("#DFE7EC");
++	const QColor border = dark ? QColor("#354653") : QColor("#CBD6DE");
++	const QColor accent = QColor("#FFC52E");
++	const QColor cyan = dark ? QColor("#36D5F2") : QColor("#007F9D");
++
++	QPalette palette = qApp->palette();
++	for (const auto group : {QPalette::Active, QPalette::Inactive}) {
++		palette.setColor(group, QPalette::Window, window);
++		palette.setColor(group, QPalette::WindowText, text);
++		palette.setColor(group, QPalette::Base, base);
++		palette.setColor(group, QPalette::AlternateBase, alternate);
++		palette.setColor(group, QPalette::Text, text);
++		palette.setColor(group, QPalette::Button, button);
++		palette.setColor(group, QPalette::ButtonText, text);
++		palette.setColor(group, QPalette::BrightText, QColor("#E45B62"));
++		palette.setColor(group, QPalette::Highlight, accent);
++		palette.setColor(group, QPalette::HighlightedText, QColor("#17232C"));
++		palette.setColor(group, QPalette::Link, cyan);
++		palette.setColor(group, QPalette::ToolTipBase, dark ? alternate : QColor("#202B34"));
++		palette.setColor(group, QPalette::ToolTipText, dark ? text : QColor("#FFFFFF"));
++		palette.setColor(group, QPalette::Light, border.lighter(125));
++		palette.setColor(group, QPalette::Midlight, border);
++		palette.setColor(group, QPalette::Mid, border);
++		palette.setColor(group, QPalette::Dark, border.darker(115));
++		palette.setColor(group, QPalette::Shadow, QColor("#101820"));
++	}
++	palette.setColor(QPalette::Disabled, QPalette::WindowText, secondary);
++	palette.setColor(QPalette::Disabled, QPalette::Text, secondary);
++	palette.setColor(QPalette::Disabled, QPalette::ButtonText, secondary);
++	palette.setColor(QPalette::Disabled, QPalette::Highlight, border);
++
++#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
++	qApp->styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark
++	                                      : Qt::ColorScheme::Light);
++#endif
++	qApp->setPalette(palette);
++	qApp->setStyleSheet(QString());
++	applyIconTheme(palette);
++	QET::Palette::refreshStyleSheets();
++}
++
+ /**
+ 	@brief QETApp::initStyle
+ 	Setup the gui style
+@@ -3295,6 +3350,10 @@
+ 	} else {
+ 		useSystemPalette(false);
+ 	}
++	if (!settings.contains(QStringLiteral("electrocad/theme")))
++		settings.setValue(QStringLiteral("electrocad/theme"), QStringLiteral("light"));
++	setElectroCadTheme(settings.value(QStringLiteral("electrocad/theme"),
++									  QStringLiteral("light")).toString());
+ 
+ #if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+ 	// Setting an application palette stops Qt from following the OS
+diff --git a/sources/ui/configpage/generalconfigurationpage.h b/sources/ui/configpage/generalconfigurationpage.h
+index 0000000..0000000 100644
+--- a/sources/ui/configpage/generalconfigurationpage.h
++++ b/sources/ui/configpage/generalconfigurationpage.h
+@@ -21,6 +21,7 @@
+ 
+ #include <QWidget>
+ 
++class QComboBox;
+ namespace Ui {
+ 	class GeneralConfigurationPage;
+ }
+@@ -74,6 +75,7 @@
+ 	private:
+ 		Ui::GeneralConfigurationPage *ui;
++		QComboBox *m_electrocad_theme_combo = nullptr;
+ };
+ 
+ #endif // GENERALCONFIGURATIONPAGE_H
+diff --git a/sources/ui/configpage/generalconfigurationpage.cpp b/sources/ui/configpage/generalconfigurationpage.cpp
+index 0000000..0000000 100644
+--- a/sources/ui/configpage/generalconfigurationpage.cpp
++++ b/sources/ui/configpage/generalconfigurationpage.cpp
+@@ -62,6 +62,9 @@
+ #include <QFontDialog>
++#include <QComboBox>
++#include <QHBoxLayout>
++#include <QLabel>
+ #include <QMessageBox>
+ #include <QSettings>
+ #include <QTemporaryFile>
+@@ -96,6 +99,19 @@
+ {
+ 	ui->setupUi(this);
++
++	// ElectroCAD owns a light-first theme selector. Keep the legacy QET
++	// color controls hidden so there is only one authoritative preference.
++	ui->m_use_system_color_cb->hide();
++	ui->m_custom_app_color_kpb->hide();
++	m_electrocad_theme_combo = new QComboBox(this);
++	m_electrocad_theme_combo->addItem(tr("Claro"), QStringLiteral("light"));
++	m_electrocad_theme_combo->addItem(tr("Escuro"), QStringLiteral("dark"));
++	m_electrocad_theme_combo->addItem(tr("Automático (seguir Windows)"), QStringLiteral("system"));
++	auto *theme_row = new QHBoxLayout;
++	theme_row->addWidget(new QLabel(tr("Aparência do ElectroCAD:"), this));
++	theme_row->addWidget(m_electrocad_theme_combo);
++	if (auto *theme_layout = qobject_cast<QVBoxLayout *>(ui->m_theme_gb->layout()))
++		theme_layout->insertLayout(0, theme_row);
+ 
+ 	QSettings settings;
+@@ -185,6 +201,8 @@
+ 	ui->m_use_system_color_cb->setChecked(settings.value("usesystemcolors", "true").toBool());
++	const QString theme = settings.value("electrocad/theme", QStringLiteral("light")).toString();
++	m_electrocad_theme_combo->setCurrentIndex(qMax(0, m_electrocad_theme_combo->findData(theme)));
+ 	bool sysColors = ui->m_use_system_color_cb->isChecked();
+@@ -472,6 +490,8 @@
+ 		QETApp::instance()->useCustomPalette(custom_color);
+ 	}
++	if (m_electrocad_theme_combo)
++		QETApp::instance()->setElectroCadTheme(m_electrocad_theme_combo->currentData().toString());
+ 	settings.setValue("border-columns_0",ui->m_border_0->isChecked());
