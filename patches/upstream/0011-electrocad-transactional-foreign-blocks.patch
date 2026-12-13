@@ -2,8 +2,8 @@ diff --git a/sources/dataBase/projectdatabase.h b/sources/dataBase/projectdataba
 --- a/sources/dataBase/projectdatabase.h
 +++ b/sources/dataBase/projectdatabase.h
 @@ -1,1 +1,1 @@
--\t\tvoid storeForeignBlocks(const QString &owner, const QStringList &blocks);
-+\t\tbool storeForeignBlocks(const QString &owner, const QStringList &blocks);
+-		void storeForeignBlocks(const QString &owner, const QStringList &blocks);
++		bool storeForeignBlocks(const QString &owner, const QStringList &blocks);
 diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdatabase.cpp
 --- a/sources/dataBase/projectdatabase.cpp
 +++ b/sources/dataBase/projectdatabase.cpp
@@ -11,64 +11,64 @@ diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdata
 -void projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
 +bool projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
  {
--\tif (m_foreign_blocks.value(owner) == blocks) return;
--\tif (blocks.isEmpty()) m_foreign_blocks.remove(owner);
--\telse m_foreign_blocks.insert(owner, blocks);
-+\tif (m_foreign_blocks.value(owner) == blocks) return true;
+-	if (m_foreign_blocks.value(owner) == blocks) return;
+-	if (blocks.isEmpty()) m_foreign_blocks.remove(owner);
+-	else m_foreign_blocks.insert(owner, blocks);
++	if (m_foreign_blocks.value(owner) == blocks) return true;
 +
-+\t// A savepoint is safe both in autocommit mode and inside the project's
-+\t// longer-lived working-copy transaction. Do not update the in-memory
-+\t// cache until the complete SQL replacement has succeeded.
-+\tQSqlQuery savepoint(m_data_base);
-+\tif (!savepoint.exec(QStringLiteral("SAVEPOINT electrocad_foreign_blocks"))) {
-+\t\tqDebug() << "projectDataBase::storeForeignBlocks savepoint error : " << savepoint.lastError();
-+\t\treturn false;
-+\t}
++	// A savepoint is safe both in autocommit mode and inside the project's
++	// longer-lived working-copy transaction. Do not update the in-memory
++	// cache until the complete SQL replacement has succeeded.
++	QSqlQuery savepoint(m_data_base);
++	if (!savepoint.exec(QStringLiteral("SAVEPOINT electrocad_foreign_blocks"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks savepoint error : " << savepoint.lastError();
++		return false;
++	}
 +
-+\tauto rollback = [this]() {
-+\t\tQSqlQuery query(m_data_base);
-+\t\tif (!query.exec(QStringLiteral("ROLLBACK TO SAVEPOINT electrocad_foreign_blocks"))) {
-+\t\t\tqDebug() << "projectDataBase::storeForeignBlocks rollback error : " << query.lastError();
-+\t\t}
-+\t\tif (!query.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
-+\t\t\tqDebug() << "projectDataBase::storeForeignBlocks release-after-rollback error : " << query.lastError();
-+\t\t}
-+\t};
++	auto rollback = [this]() {
++		QSqlQuery query(m_data_base);
++		if (!query.exec(QStringLiteral("ROLLBACK TO SAVEPOINT electrocad_foreign_blocks"))) {
++			qDebug() << "projectDataBase::storeForeignBlocks rollback error : " << query.lastError();
++		}
++		if (!query.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++			qDebug() << "projectDataBase::storeForeignBlocks release-after-rollback error : " << query.lastError();
++		}
++	};
 +
- \tQSqlQuery remove(m_data_base);
- \tremove.prepare(QStringLiteral("DELETE FROM foreign_block WHERE owner = :owner"));
- \tremove.bindValue(QStringLiteral(":owner"), owner);
- \tif (!remove.exec()) {
- \t\tqDebug() << "projectDataBase::storeForeignBlocks remove error : " << remove.lastError();
-+\t\trollback();
-+\t\treturn false;
- \t}
- \tQSqlQuery insert(m_data_base);
--\tinsert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"));
-+\tif (!insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"))) {
-+\t\tqDebug() << "projectDataBase::storeForeignBlocks prepare error : " << insert.lastError();
-+\t\trollback();
-+\t\treturn false;
-+\t}
- \tfor (int i = 0 ; i < blocks.size() ; ++i) {
- \t\tinsert.bindValue(QStringLiteral(":owner"), owner);
- \t\tinsert.bindValue(QStringLiteral(":ord"), i);
- \t\tinsert.bindValue(QStringLiteral(":content"), blocks.at(i));
- \t\tif (!insert.exec()) {
- \t\t\tqDebug() << "projectDataBase::storeForeignBlocks insert error : " << insert.lastError();
-+\t\t\trollback();
-+\t\t\treturn false;
- \t\t}
- \t}
-+\tif (!savepoint.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
-+\t\tqDebug() << "projectDataBase::storeForeignBlocks release error : " << savepoint.lastError();
-+\t\trollback();
-+\t\treturn false;
-+\t}
+ 	QSqlQuery remove(m_data_base);
+ 	remove.prepare(QStringLiteral("DELETE FROM foreign_block WHERE owner = :owner"));
+ 	remove.bindValue(QStringLiteral(":owner"), owner);
+ 	if (!remove.exec()) {
+ 		qDebug() << "projectDataBase::storeForeignBlocks remove error : " << remove.lastError();
++		rollback();
++		return false;
+ 	}
+ 	QSqlQuery insert(m_data_base);
+-	insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"));
++	if (!insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks prepare error : " << insert.lastError();
++		rollback();
++		return false;
++	}
+ 	for (int i = 0 ; i < blocks.size() ; ++i) {
+ 		insert.bindValue(QStringLiteral(":owner"), owner);
+ 		insert.bindValue(QStringLiteral(":ord"), i);
+ 		insert.bindValue(QStringLiteral(":content"), blocks.at(i));
+ 		if (!insert.exec()) {
+ 			qDebug() << "projectDataBase::storeForeignBlocks insert error : " << insert.lastError();
++			rollback();
++			return false;
+ 		}
+ 	}
++	if (!savepoint.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++		qDebug() << "projectDataBase::storeForeignBlocks release error : " << savepoint.lastError();
++		rollback();
++		return false;
++	}
 +
-+\tif (blocks.isEmpty()) m_foreign_blocks.remove(owner);
-+\telse m_foreign_blocks.insert(owner, blocks);
-+\treturn true;
++	if (blocks.isEmpty()) m_foreign_blocks.remove(owner);
++	else m_foreign_blocks.insert(owner, blocks);
++	return true;
  }
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
