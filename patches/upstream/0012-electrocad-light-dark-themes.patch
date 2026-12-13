@@ -123,7 +123,7 @@ index 0000000..0000000 100644
 +#include <QComboBox>
 +#include <QHBoxLayout>
 +#include <QLabel>
-#include <QVBoxLayout>
++#include <QVBoxLayout>
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
