@@ -48,6 +48,16 @@ const BomLine *findLine(const QVector<BomLine> &lines, const QString &descriptio
     return nullptr;
 }
 
+QVector<CircuitAssignment> csvSample()
+{
+    QVector<CircuitAssignment> items;
+    items.append(makeAssignment(QStringLiteral("C1"), 10.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("Motor, bomba")));
+    items.append(makeAssignment(QStringLiteral("C2"), 10.0, 2.5, 16.0, 6.0,
+                                QStringLiteral("C"), QStringLiteral("=cmd")));
+    return items;
+}
+
 void groupsCablesProtectionsAndLoads()
 {
     QVector<CircuitAssignment> items;
@@ -98,17 +108,40 @@ void skipsCablesWithoutLength()
 
 void csvQuotesAndNeutralisesFormulas()
 {
-    QVector<CircuitAssignment> items;
-    items.append(makeAssignment(QStringLiteral("C1"), 10.0, 2.5, 16.0, 6.0,
-                                QStringLiteral("C"), QStringLiteral("Motor, bomba")));
-    items.append(makeAssignment(QStringLiteral("C2"), 10.0, 2.5, 16.0, 6.0,
-                                QStringLiteral("C"), QStringLiteral("=cmd")));
-
-    const QString csv = BillOfMaterials::toCsv(BillOfMaterials::fromAssignments(items));
+    const QString csv = BillOfMaterials::toCsv(BillOfMaterials::fromAssignments(csvSample()));
     CHECK(csv.startsWith(QStringLiteral("Categoria,Descrição,Quantidade,Unidade,Circuitos\n")));
     CHECK(csv.contains(QStringLiteral("\"Motor, bomba, 1000 W\"")));
     CHECK(csv.contains(QStringLiteral("'=cmd")));
     CHECK(csv.contains(QStringLiteral("Cabo 2.5 mm²,20.00,m,")));
+}
+
+void semicolonCsvUsesDecimalComma()
+{
+    const QString csv = BillOfMaterials::toCsv(
+        BillOfMaterials::fromAssignments(csvSample()), CsvDelimiter::Semicolon);
+    CHECK(csv.startsWith(QStringLiteral("Categoria;Descrição;Quantidade;Unidade;Circuitos\n")));
+    CHECK(csv.contains(QStringLiteral("Cabo 2.5 mm²;20,00;m;")));
+    CHECK(csv.contains(QStringLiteral("'=cmd")));
+}
+
+void utf8BytesHaveOptionalBom()
+{
+    const QVector<BomLine> lines = BillOfMaterials::fromAssignments(csvSample());
+
+    LabelExportOptions withBom;
+    CHECK(BillOfMaterials::toBytes(lines, withBom)
+              .startsWith(QByteArray("\xEF\xBB\xBF", 3)));
+
+    LabelExportOptions withoutBom;
+    withoutBom.utf8_bom = false;
+    const QByteArray plain = BillOfMaterials::toBytes(lines, withoutBom);
+    CHECK(!plain.startsWith(QByteArray("\xEF\xBB\xBF", 3)));
+    CHECK(plain.startsWith(QByteArray("Categoria,")));
+
+    LabelExportOptions semicolon;
+    semicolon.delimiter = CsvDelimiter::Semicolon;
+    CHECK(BillOfMaterials::toBytes(lines, semicolon)
+              .mid(3).startsWith(QByteArray("Categoria;")));
 }
 
 void emptyInputGivesHeaderOnly()
@@ -126,6 +159,8 @@ int main()
     groupsCablesProtectionsAndLoads();
     skipsCablesWithoutLength();
     csvQuotesAndNeutralisesFormulas();
+    semicolonCsvUsesDecimalComma();
+    utf8BytesHaveOptionalBom();
     emptyInputGivesHeaderOnly();
     return failures == 0 ? 0 : 1;
 }
