@@ -26,6 +26,7 @@ private:
     void connectSelectedTerminals();
     void disconnectSelectedTerminals();
     void exportReport();
+    void exportLabels();
     void addAssignment();
     void editAssignment();
     void removeAssignment();

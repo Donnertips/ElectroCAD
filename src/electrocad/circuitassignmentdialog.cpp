@@ -3,6 +3,7 @@
 
 #include "circuitassignmentdocumentsession.h"
 #include "designreport.h"
+#include "labelexport.h"
 #include "diagram.h"
 
 #include <QCheckBox>
@@ -125,6 +126,7 @@ public:
         m_groupedCircuits->setRange(1, 6);
         m_curve = new QLineEdit;
         m_motor = new QCheckBox(tr("Carga motorizada"));
+        m_neutral = new QCheckBox(tr("Inclui neutro (N)"));
         m_supply = new QComboBox;
         m_supply->addItem(tr("Monofásico 230 V"), static_cast<int>(SupplySystem::SinglePhase230));
         m_supply->addItem(tr("Trifásico 400 V"), static_cast<int>(SupplySystem::ThreePhase400));
@@ -139,6 +141,7 @@ public:
         form->addRow(tr("Fator de arranque"), m_startFactor);
         form->addRow(tr("Alimentação"), m_supply);
         form->addRow(QString(), m_motor);
+        form->addRow(QString(), m_neutral);
         form->addRow(tr("Comprimento do cabo (m)"), m_length);
         form->addRow(tr("Secção instalada (mm²)"), m_section);
         form->addRow(tr("Secção mínima (mm²)"), m_minSection);
@@ -174,8 +177,18 @@ public:
             m_curve->setText(existing->protection.curve);
             m_motor->setChecked(existing->load.is_motor);
             m_supply->setCurrentIndex(m_supply->findData(static_cast<int>(existing->load.supply)));
+            m_neutral->setChecked(existing->load.neutral_required);
             m_method->setCurrentIndex(m_method->findData(static_cast<int>(existing->cable.method)));
         }
+        auto updateNeutralAvailability = [this](int) {
+            const bool threePhase = m_supply->currentData().toInt()
+                == static_cast<int>(SupplySystem::ThreePhase400);
+            m_neutral->setEnabled(threePhase);
+            if (!threePhase) m_neutral->setChecked(false);
+        };
+        connect(m_supply, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, updateNeutralAvailability);
+        updateNeutralAvailability(m_supply->currentIndex());
         if (m_protectionTerminal->count() == 0 || m_loadTerminal->count() == 0) {
             buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
         }
@@ -199,6 +212,8 @@ public:
         result.load.starting_factor = m_startFactor->value();
         result.load.is_motor = m_motor->isChecked();
         result.load.supply = static_cast<SupplySystem>(m_supply->currentData().toInt());
+        result.load.neutral_required =
+            result.load.supply == SupplySystem::ThreePhase400 && m_neutral->isChecked();
 
         result.cable.id = QStringLiteral("CABO-%1").arg(result.circuit_id);
         result.cable.from_id = result.protection_id;
@@ -247,6 +262,7 @@ private:
     QSpinBox *m_groupedCircuits = nullptr;
     QLineEdit *m_curve = nullptr;
     QCheckBox *m_motor = nullptr;
+    QCheckBox *m_neutral = nullptr;
     QComboBox *m_supply = nullptr;
     QComboBox *m_method = nullptr;
 };
@@ -302,11 +318,13 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     auto *edit = new QPushButton(tr("Editar"), this);
     auto *remove = new QPushButton(tr("Remover"), this);
     auto *exportButton = new QPushButton(tr("Exportar relatório"), this);
+    auto *exportLabelsButton = new QPushButton(tr("Exportar etiquetas CSV"), this);
     auto *close = new QPushButton(tr("Fechar"), this);
     buttons->addWidget(add);
     buttons->addWidget(edit);
     buttons->addWidget(remove);
     buttons->addWidget(exportButton);
+    buttons->addWidget(exportLabelsButton);
     buttons->addStretch();
     buttons->addWidget(close);
     root->addLayout(buttons);
@@ -325,6 +343,7 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
     connect(exportButton, &QPushButton::clicked, this, [this] { exportReport(); });
+    connect(exportLabelsButton, &QPushButton::clicked, this, [this] { exportLabels(); });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
@@ -522,6 +541,71 @@ void CircuitAssignmentDialog::exportReport()
     if (!errors.isEmpty()) {
         message += QStringLiteral("\n\n")
             + tr("Alguns circuitos foram ignorados:")
+            + QStringLiteral("\n") + errors.join(QLatin1Char('\n'));
+    }
+    QMessageBox::information(this, tr("Exportação concluída"), message);
+}
+
+void CircuitAssignmentDialog::exportLabels()
+{
+    if (!m_session) return;
+    m_session->topology().refreshNow();
+
+    QString path = QFileDialog::getSaveFileName(
+        this,
+        tr("Exportar etiquetas de circuitos"),
+        QStringLiteral("etiquetas-circuitos.csv"),
+        tr("CSV (*.csv)"));
+    if (path.isEmpty()) return;
+    if (QFileInfo(path).suffix().isEmpty()) path += QStringLiteral(".csv");
+
+    QVector<CircuitAssignment> connectedAssignments;
+    QStringList topologyErrors;
+    const ElectricalModel &model = m_session->topology().model();
+    for (const CircuitAssignment &assignment : m_session->editor().assignments()) {
+        QString topologyError;
+        if (!TopologyCircuitMapper::terminalsConnected(
+                model, assignment.protection_terminal, assignment.load_terminal,
+                &topologyError)) {
+            topologyErrors.append(tr("Circuito %1: %2").arg(assignment.circuit_id, topologyError));
+            continue;
+        }
+        connectedAssignments.append(assignment);
+    }
+
+    QStringList validationErrors;
+    const QVector<LabelRecord> records =
+        LabelExport::fromAssignments(connectedAssignments, &validationErrors);
+    QStringList errors = topologyErrors;
+    errors.append(validationErrors);
+    if (records.isEmpty()) {
+        QMessageBox::warning(
+            this, tr("Etiquetas não exportadas"),
+            errors.isEmpty() ? tr("Não existem etiquetas para exportar.")
+                             : errors.join(QLatin1Char('\n')));
+        return;
+    }
+
+    LabelExportOptions options;
+    options.delimiter = CsvDelimiter::Semicolon;
+    options.utf8_bom = true;
+    const QByteArray bytes = LabelExport::toBytes(records, options);
+
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)
+        || file.write(bytes) != bytes.size()
+        || !file.commit()) {
+        QMessageBox::critical(
+            this, tr("Erro ao exportar etiquetas"),
+            tr("Não foi possível gravar o ficheiro em %1.").arg(path));
+        return;
+    }
+
+    QString message = tr("Foram exportadas %1 etiquetas para %2.")
+        .arg(records.size()).arg(path);
+    if (!errors.isEmpty()) {
+        message += QStringLiteral("\n\n")
+            + tr("Foram ignorados circuitos inválidos:")
             + QStringLiteral("\n") + errors.join(QLatin1Char('\n'));
     }
     QMessageBox::information(this, tr("Exportação concluída"), message);
