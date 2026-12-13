@@ -22,6 +22,7 @@ on:
       - feature/topology-editor-sync
       - feature/topology-change-notifications
       - feature/phase1-editor-model-commands
+      - test/direct-diagram-scene-sync
     paths:
       - "CMakeLists.txt"
       - "src/electrocad/**"
