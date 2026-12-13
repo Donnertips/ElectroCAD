@@ -21,8 +21,8 @@ diff --git a/sources/diagramview.h b/sources/diagramview.h
  		QString title() const;
  		void editDiagramProperties();
  		Diagram *diagram() { return(m_diagram); }
-+		electrocad::QetDiagramTopology *electricalTopology() const { return m_electrocad_topology; }
-+		electrocad::EditorCommandBridge *electricalCommandBridge() const { return m_electrocad_command_bridge; }
++	electrocad::QetDiagramTopology *electricalTopology() const { return m_electrocad_topology; }
++	electrocad::EditorCommandBridge *electricalCommandBridge() const { return m_electrocad_command_bridge; }
  		QETDiagramEditor *diagramEditor() const;
  		void editSelection();
 diff --git a/sources/diagramview.cpp b/sources/diagramview.cpp
@@ -42,5 +42,5 @@ diff --git a/sources/diagramview.cpp b/sources/diagramview.cpp
  	setScene(m_diagram);
 +	auto *electrocad_session = m_diagram ? &electrocad::CircuitAssignmentDocumentSession::forDiagram(*m_diagram) : nullptr;
 +	m_electrocad_topology = electrocad_session ? &electrocad_session->topology() : nullptr;
-+	m_electrocad_command_bridge = m_diagram && m_electrocad_topology ? new electrocad::EditorCommandBridge(*m_diagram, *m_electrocad_topology, this) : nullptr;
++	m_electrocad_command_bridge = electrocad_session ? electrocad_session->editorCommandBridge() : nullptr;
  	m_diagram -> undoStack().setClean();
