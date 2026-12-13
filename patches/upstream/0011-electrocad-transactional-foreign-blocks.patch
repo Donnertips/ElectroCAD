@@ -90,7 +90,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
      void documentSessionOwnsEditorAndDialog();
 +    void foreignBlockPersistenceFailureIsAtomic();
  };
-@@ -489,1 +490,28 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -489,1 +489,29 @@
  QTEST_MAIN(TestElectroCadTopologyLifecycle)
 +
 +void TestElectroCadTopologyLifecycle::foreignBlockPersistenceFailureIsAtomic()
