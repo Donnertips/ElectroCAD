@@ -2,6 +2,9 @@
 #include "labelexport.h"
 #include "circuitassignmentstore.h"
 
+#include <QJsonArray>
+#include <QJsonObject>
+
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -241,6 +244,24 @@ void persistsExplicitThreePhaseNeutralSelection()
     if (restored.size() == 1) {
         CHECK(restored.first().load.neutral_required);
         CHECK(restored.first().load.supply == SupplySystem::ThreePhase400);
+    }
+
+    QJsonObject legacyDocument = CircuitAssignmentStore::toJson({assignment});
+    QJsonArray legacyItems = legacyDocument.value(QStringLiteral("assignments")).toArray();
+    QJsonObject legacyItem = legacyItems.first().toObject();
+    QJsonObject legacyLoad = legacyItem.value(QStringLiteral("load")).toObject();
+    legacyLoad.remove(QStringLiteral("neutral_required"));
+    legacyItem.insert(QStringLiteral("load"), legacyLoad);
+    legacyItems.replace(0, legacyItem);
+    legacyDocument.insert(QStringLiteral("assignments"), legacyItems);
+
+    bool legacyOk = false;
+    const QVector<CircuitAssignment> legacyRestored =
+        CircuitAssignmentStore::fromJson(legacyDocument, &legacyOk);
+    CHECK(legacyOk);
+    CHECK(legacyRestored.size() == 1);
+    if (legacyRestored.size() == 1) {
+        CHECK(!legacyRestored.first().load.neutral_required);
     }
 }
 
