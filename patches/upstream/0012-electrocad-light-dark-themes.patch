@@ -127,7 +127,7 @@ index 0000000..0000000 100644
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
-@@ -105,7 +105,20 @@
+@@ -105,5 +105,18 @@
  GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
  	ConfigPage(parent),
  	ui(new Ui::GeneralConfigurationPage)
