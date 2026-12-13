@@ -70,6 +70,7 @@ QJsonObject assignmentToJson(const CircuitAssignment &a)
                     : QStringLiteral("single_phase_230"));
     load.insert(QStringLiteral("is_motor"), a.load.is_motor);
     load.insert(QStringLiteral("starting_factor"), a.load.starting_factor);
+    load.insert(QStringLiteral("neutral_required"), a.load.neutral_required);
 
     QJsonObject cable;
     cable.insert(QStringLiteral("id"), a.cable.id);
@@ -130,6 +131,9 @@ bool assignmentFromJson(const QJsonValue &value, CircuitAssignment *a)
         : SupplySystem::SinglePhase230;
     a->load.is_motor = load.value(QStringLiteral("is_motor")).toBool();
     a->load.starting_factor = load.value(QStringLiteral("starting_factor")).toDouble(1.0);
+    // Optional for backwards compatibility with assignments saved before
+    // neutral conductor selection was persisted.
+    a->load.neutral_required = load.value(QStringLiteral("neutral_required")).toBool(false);
 
     const QJsonObject cable = json.value(QStringLiteral("cable")).toObject();
     a->cable.id = cable.value(QStringLiteral("id")).toString();
