@@ -1,0 +1,116 @@
+diff --git a/sources/dataBase/projectdatabase.h b/sources/dataBase/projectdatabase.h
+--- a/sources/dataBase/projectdatabase.h
++++ b/sources/dataBase/projectdatabase.h
+@@ -1,1 +1,1 @@
+-\t\tvoid storeForeignBlocks(const QString &owner, const QStringList &blocks);
++\t\tbool storeForeignBlocks(const QString &owner, const QStringList &blocks);
+diff --git a/sources/dataBase/projectdatabase.cpp b/sources/dataBase/projectdatabase.cpp
+--- a/sources/dataBase/projectdatabase.cpp
++++ b/sources/dataBase/projectdatabase.cpp
+@@ -1,25 +1,52 @@
+-void projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
++bool projectDataBase::storeForeignBlocks(const QString &owner, const QStringList &blocks)
+ {
+-\tif (m_foreign_blocks.value(owner) == blocks) return;
+-\tif (blocks.isEmpty()) m_foreign_blocks.remove(owner);
+-\telse m_foreign_blocks.insert(owner, blocks);
++\tif (m_foreign_blocks.value(owner) == blocks) return true;
++
++\t// A savepoint is safe both in autocommit mode and inside the project's
++\t// longer-lived working-copy transaction. Do not update the in-memory
++\t// cache until the complete SQL replacement has succeeded.
++\tQSqlQuery savepoint(m_data_base);
++\tif (!savepoint.exec(QStringLiteral("SAVEPOINT electrocad_foreign_blocks"))) {
++\t\tqDebug() << "projectDataBase::storeForeignBlocks savepoint error : " << savepoint.lastError();
++\t\treturn false;
++\t}
++
++\tauto rollback = [this]() {
++\t\tQSqlQuery query(m_data_base);
++\t\tif (!query.exec(QStringLiteral("ROLLBACK TO SAVEPOINT electrocad_foreign_blocks"))) {
++\t\t\tqDebug() << "projectDataBase::storeForeignBlocks rollback error : " << query.lastError();
++\t\t}
++\t\tif (!query.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++\t\t\tqDebug() << "projectDataBase::storeForeignBlocks release-after-rollback error : " << query.lastError();
++\t\t}
++\t};
++
+ \tQSqlQuery remove(m_data_base);
+ \tremove.prepare(QStringLiteral("DELETE FROM foreign_block WHERE owner = :owner"));
+ \tremove.bindValue(QStringLiteral(":owner"), owner);
+ \tif (!remove.exec()) {
+ \t\tqDebug() << "projectDataBase::storeForeignBlocks remove error : " << remove.lastError();
++\t\trollback();
++\t\treturn false;
+ \t}
+ \tQSqlQuery insert(m_data_base);
+-\tinsert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"));
++\tif (!insert.prepare(QStringLiteral("INSERT INTO foreign_block (owner, ord, content) VALUES (:owner, :ord, :content)"))) {
++\t\tqDebug() << "projectDataBase::storeForeignBlocks prepare error : " << insert.lastError();
++\t\trollback();
++\t\treturn false;
++\t}
+ \tfor (int i = 0 ; i < blocks.size() ; ++i) {
+ \t\tinsert.bindValue(QStringLiteral(":owner"), owner);
+ \t\tinsert.bindValue(QStringLiteral(":ord"), i);
+ \t\tinsert.bindValue(QStringLiteral(":content"), blocks.at(i));
+ \t\tif (!insert.exec()) {
+ \t\t\tqDebug() << "projectDataBase::storeForeignBlocks insert error : " << insert.lastError();
++\t\t\trollback();
++\t\t\treturn false;
+ \t\t}
+ \t}
++\tif (!savepoint.exec(QStringLiteral("RELEASE SAVEPOINT electrocad_foreign_blocks"))) {
++\t\tqDebug() << "projectDataBase::storeForeignBlocks release error : " << savepoint.lastError();
++\t\trollback();
++\t\treturn false;
++\t}
++
++\tif (blocks.isEmpty()) m_foreign_blocks.remove(owner);
++\telse m_foreign_blocks.insert(owner, blocks);
++\treturn true;
+ }
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -1,1 +1,2 @@
+     void documentSessionOwnsEditorAndDialog();
++    void foreignBlockPersistenceFailureIsAtomic();
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -1,1 +1,2 @@
+ #include <QListWidget>
++#include <QSqlQuery>
+@@ -1,1 +1,38 @@
++void TestElectroCadTopologyLifecycle::foreignBlockPersistenceFailureIsAtomic()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++    auto *database = project.dataBase();
++    QVERIFY(database);
++
++    const QString owner = diagram->uuid().toString();
++    const QStringList original{QStringLiteral("<electrocad-original>safe</electrocad-original>")};
++    QVERIFY(database->storeForeignBlocks(owner, original));
++    QCOMPARE(database->foreignBlocks(owner), original);
++
++    QSqlQuery query(database->database());
++    QVERIFY2(query.exec(QStringLiteral(
++        "CREATE TRIGGER electrocad_reject_foreign_block "
++        "BEFORE INSERT ON foreign_block BEGIN "
++        "SELECT RAISE(FAIL, 'injected ElectroCAD persistence failure'); END")),
++        qPrintable(query.lastError().text()));
++
++    const QStringList replacement{QStringLiteral("<electrocad-replacement>bad</electrocad-replacement>")};
++    QVERIFY(!database->storeForeignBlocks(owner, replacement));
++    QCOMPARE(database->foreignBlocks(owner), original);
++
++    const QStringList stored = projectDataBase::foreignBlocksOf(database->database(), owner);
++    QCOMPARE(stored, original);
++
++    QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
++}
++
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
