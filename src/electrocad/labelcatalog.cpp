@@ -19,6 +19,28 @@ QString supplyText(SupplySystem supply)
         : QStringLiteral("230 V AC");
 }
 
+QStringList conductorFunctions(const ElectricalLoad &load)
+{
+    if (load.supply == SupplySystem::SinglePhase230) {
+        return {
+            QStringLiteral("Fase L"),
+            QStringLiteral("Neutro N"),
+            QStringLiteral("Proteção PE")
+        };
+    }
+
+    QStringList functions = {
+        QStringLiteral("Fase L1"),
+        QStringLiteral("Fase L2"),
+        QStringLiteral("Fase L3")
+    };
+    if (load.neutral_required) {
+        functions.append(QStringLiteral("Neutro N"));
+    }
+    functions.append(QStringLiteral("Proteção PE"));
+    return functions;
+}
+
 } // namespace
 
 QVector<LabelRecord> LabelCatalog::fromCircuit(const CircuitDesign &design,
@@ -58,20 +80,21 @@ QVector<LabelRecord> LabelCatalog::fromCircuit(const CircuitDesign &design,
     cable.voltage = voltage;
     records.append(cable);
 
-    const int conductor_count = design.load.supply == SupplySystem::ThreePhase400 ? 4 : 3;
-    for (int index = 1; index <= conductor_count; ++index) {
-        const QString conductor_id = QStringLiteral("%1.%2").arg(design.cable.id).arg(index);
+    const QStringList functions = conductorFunctions(design.load);
+    for (int index = 0; index < functions.size(); ++index) {
+        const QString conductor_id = QStringLiteral("%1.%2")
+            .arg(design.cable.id).arg(index + 1);
 
         LabelRecord conductor;
         conductor.type = QStringLiteral("CONDUCTOR");
         conductor.identifier = conductor_id;
-        conductor.description = QStringLiteral("Condutor %1").arg(index);
+        conductor.description = functions.at(index);
         conductor.origin = design.protection.id;
         conductor.destination = design.load.id;
         conductor.cable = design.cable.id;
         conductor.conductor = conductor_id;
         conductor.cross_section = section;
-        conductor.function = index <= 3 ? QStringLiteral("Fase") : QStringLiteral("Neutro");
+        conductor.function = functions.at(index);
         conductor.voltage = voltage;
         records.append(conductor);
     }
