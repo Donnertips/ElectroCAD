@@ -29,8 +29,9 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [ ] Sincronização segura e sem ciclos entre modelo elétrico e alterações gráficas, incluindo undo/redo externo, movimentos e alterações de terminais.
 - [x] Cobertura de integração para alterações diretas na cena (inserção, movimento e remoção sem comando no QUndoStack), validada em CI Windows x64 (PR #57; run 49079984248).
 - [x] Reutilizar a ponte de comandos da sessão do documento em todas as vistas, evitando uma instância redundante por DiagramView (PR #59; run 49080939104).
-- [ ] Persistência transacional de blocos estrangeiros, com propagação de erros SQL até ao editor e teste de rollback (PR #60; CI em curso).
-- [ ] Tornar falhas de persistência no Undo/Redo compatíveis com o índice do QUndoStack: o comando atual evita alterar o modelo quando a gravação falha, mas o QUndoStack ainda avança o índice; a correção tem de preservar o histórico unificado nativo do QET.
+- [x] Gerar lista de materiais do projeto a partir das atribuições de circuitos (PR #58; integrado na main e validado em CI Windows x64).
+- [x] Persistência transacional de blocos estrangeiros, com propagação de erros SQL até ao editor e teste de rollback (PR #60; merge na main e CI Windows x64 aprovado, run 49115055605).
+- [ ] Tornar falhas de persistência no Undo/Redo compatíveis com o índice do QUndoStack: o comando atual evita alterar o modelo quando a gravação falha, mas o QUndoStack ainda avança o índice; a correção tem de preservar o histórico unificado nativo do QET (PR #51 melhora a consistência do modelo, mas não resolve o índice do histórico).
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
@@ -42,6 +43,8 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [ ] Potenciais e continuidade elétrica, incluindo modelos funcionais validados de aparelhos.
 - [ ] Identificação/numeração de condutores, referências cruzadas e diagnóstico.
+- [x] Exportação de etiquetas/identificadores de circuitos em CSV, com validação e tratamento seguro de campos (PR #61; merge na main e CI Windows x64 aprovado, run 49143915512).
+- [x] Persistência da opção explícita de neutro e respetiva exposição na interface/CSV, mantendo compatibilidade com projetos antigos (PRs #62 e #63; merges na main e CI Windows x64 aprovados, runs 49144313644 e 49144268460).
 - [ ] Biblioteca IEC com proveniência e licenças verificadas.
 
 ## Fase 2 — Documentação e manuais
