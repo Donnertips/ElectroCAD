@@ -549,6 +549,7 @@ void CircuitAssignmentDialog::exportReport()
 void CircuitAssignmentDialog::exportLabels()
 {
     if (!m_session) return;
+    m_session->topology().refreshNow();
 
     QString path = QFileDialog::getSaveFileName(
         this,
@@ -559,21 +560,24 @@ void CircuitAssignmentDialog::exportLabels()
     if (QFileInfo(path).suffix().isEmpty()) path += QStringLiteral(".csv");
 
     QVector<CircuitAssignment> connectedAssignments;
-    QStringList errors;
+    QStringList topologyErrors;
     const ElectricalModel &model = m_session->topology().model();
     for (const CircuitAssignment &assignment : m_session->editor().assignments()) {
         QString topologyError;
         if (!TopologyCircuitMapper::terminalsConnected(
                 model, assignment.protection_terminal, assignment.load_terminal,
                 &topologyError)) {
-            errors.append(tr("Circuito %1: %2").arg(assignment.circuit_id, topologyError));
+            topologyErrors.append(tr("Circuito %1: %2").arg(assignment.circuit_id, topologyError));
             continue;
         }
         connectedAssignments.append(assignment);
     }
 
+    QStringList validationErrors;
     const QVector<LabelRecord> records =
-        LabelExport::fromAssignments(connectedAssignments, &errors);
+        LabelExport::fromAssignments(connectedAssignments, &validationErrors);
+    QStringList errors = topologyErrors;
+    errors.append(validationErrors);
     if (records.isEmpty()) {
         QMessageBox::warning(
             this, tr("Etiquetas não exportadas"),
