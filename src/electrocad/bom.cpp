@@ -123,18 +123,45 @@ QVector<BomLine> BillOfMaterials::fromAssignments(const QVector<CircuitAssignmen
     return lines;
 }
 
-QString BillOfMaterials::toCsv(const QVector<BomLine> &lines)
+QString BillOfMaterials::toCsv(const QVector<BomLine> &lines, CsvDelimiter delimiterKind)
 {
-    QString csv = QStringLiteral("Categoria,Descrição,Quantidade,Unidade,Circuitos\n");
+    const bool semicolon = delimiterKind == CsvDelimiter::Semicolon;
+    const QChar delimiter = QLatin1Char(semicolon ? ';' : ',');
+
+    const QStringList header = {
+        QStringLiteral("Categoria"), QStringLiteral("Descrição"),
+        QStringLiteral("Quantidade"), QStringLiteral("Unidade"),
+        QStringLiteral("Circuitos")
+    };
+    QString csv = header.join(delimiter) + QLatin1Char('\n');
+
     for (const BomLine &line : lines) {
         const int decimals = line.unit == QLatin1String("m") ? 2 : 0;
-        csv += csvField(line.category) + QLatin1Char(',')
-            + csvField(line.description) + QLatin1Char(',')
-            + QString::number(line.quantity, 'f', decimals) + QLatin1Char(',')
-            + csvField(line.unit) + QLatin1Char(',')
-            + csvField(line.circuits.join(QStringLiteral("; "))) + QLatin1Char('\n');
+        QString quantity = QString::number(line.quantity, 'f', decimals);
+        if (semicolon) {
+            quantity.replace(QLatin1Char('.'), QLatin1Char(','));
+        }
+        const QStringList fields = {
+            csvField(line.category),
+            csvField(line.description),
+            quantity,
+            csvField(line.unit),
+            csvField(line.circuits.join(QStringLiteral("; ")))
+        };
+        csv += fields.join(delimiter) + QLatin1Char('\n');
     }
     return csv;
+}
+
+QByteArray BillOfMaterials::toBytes(const QVector<BomLine> &lines,
+                                    const LabelExportOptions &options)
+{
+    QByteArray bytes;
+    if (options.utf8_bom) {
+        bytes.append("\xEF\xBB\xBF", 3);
+    }
+    bytes.append(toCsv(lines, options.delimiter).toUtf8());
+    return bytes;
 }
 
 } // namespace electrocad

@@ -2,7 +2,9 @@
 #pragma once
 
 #include "circuitassignment.h"
+#include "labelexport.h"
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -26,8 +28,15 @@ public:
     static QVector<BomLine> fromAssignments(const QVector<CircuitAssignment> &assignments);
 
     // One header line plus one line per BOM line. Fields are quoted when
-    // needed and neutralised against spreadsheet formula injection.
-    static QString toCsv(const QVector<BomLine> &lines);
+    // needed and neutralised against spreadsheet formula injection. With the
+    // semicolon delimiter the quantities use a decimal comma.
+    static QString toCsv(const QVector<BomLine> &lines,
+                         CsvDelimiter delimiter = CsvDelimiter::Comma);
+
+    // UTF-8 bytes of toCsv, optionally preceded by a byte order mark so that
+    // spreadsheets read accented characters correctly.
+    static QByteArray toBytes(const QVector<BomLine> &lines,
+                              const LabelExportOptions &options);
 };
 
 } // namespace electrocad
