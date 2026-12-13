@@ -125,6 +125,8 @@ jobs:
             test "$changed" = "sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h sources/qetdiagrameditor.cpp tests/qttest/CMakeLists.txt tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp tests/qttest/tst_electrocad_topology_lifecycle.h "
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'CircuitAssignmentDocumentSession' sources/diagramview.cpp
+            grep -q 'electrocad_session->editorCommandBridge()' sources/diagramview.cpp
+            ! grep -q 'new electrocad::EditorCommandBridge' sources/diagramview.cpp
             grep -q 'CircuitAssignmentDialog' sources/qetdiagrameditor.cpp
             grep -q 'Gestão de circuitos' sources/qetdiagrameditor.cpp
             grep -q 'QSaveFile' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdialog.cpp"
