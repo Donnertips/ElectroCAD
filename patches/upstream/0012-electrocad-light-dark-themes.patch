@@ -14,8 +14,7 @@ diff --git a/sources/qetapp.cpp b/sources/qetapp.cpp
 index 0000000..0000000 100644
 --- a/sources/qetapp.cpp
 +++ b/sources/qetapp.cpp
-@@ -3262,6 +3262,61 @@
- 	QET::Palette::refreshStyleSheets();
+@@ -3263,6 +3263,61 @@
  }
  
 +/**
@@ -124,6 +123,7 @@ index 0000000..0000000 100644
 +#include <QComboBox>
 +#include <QHBoxLayout>
 +#include <QLabel>
+#include <QVBoxLayout>
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
