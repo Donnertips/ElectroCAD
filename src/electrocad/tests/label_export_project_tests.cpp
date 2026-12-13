@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "labelexport.h"
+#include "circuitassignmentstore.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
 
 #include <cmath>
 #include <iostream>
@@ -224,6 +228,43 @@ void rejectsInvalidAssignmentsAndNonFiniteValues()
     CHECK(!errors.isEmpty());
 }
 
+void persistsExplicitThreePhaseNeutralSelection()
+{
+    CircuitAssignment assignment = makeAssignment(
+        QStringLiteral("T3"), QStringLiteral("Q4"), QStringLiteral("M4"),
+        QStringLiteral("Motor trifásico com neutro"), 4.0);
+    assignment.load.supply = SupplySystem::ThreePhase400;
+    assignment.load.neutral_required = true;
+
+    bool ok = false;
+    const QVector<CircuitAssignment> restored = CircuitAssignmentStore::fromJson(
+        CircuitAssignmentStore::toJson({assignment}), &ok);
+    CHECK(ok);
+    CHECK(restored.size() == 1);
+    if (restored.size() == 1) {
+        CHECK(restored.first().load.neutral_required);
+        CHECK(restored.first().load.supply == SupplySystem::ThreePhase400);
+    }
+
+    QJsonObject legacyDocument = CircuitAssignmentStore::toJson({assignment});
+    QJsonArray legacyItems = legacyDocument.value(QStringLiteral("assignments")).toArray();
+    QJsonObject legacyItem = legacyItems.first().toObject();
+    QJsonObject legacyLoad = legacyItem.value(QStringLiteral("load")).toObject();
+    legacyLoad.remove(QStringLiteral("neutral_required"));
+    legacyItem.insert(QStringLiteral("load"), legacyLoad);
+    legacyItems.replace(0, legacyItem);
+    legacyDocument.insert(QStringLiteral("assignments"), legacyItems);
+
+    bool legacyOk = false;
+    const QVector<CircuitAssignment> legacyRestored =
+        CircuitAssignmentStore::fromJson(legacyDocument, &legacyOk);
+    CHECK(legacyOk);
+    CHECK(legacyRestored.size() == 1);
+    if (legacyRestored.size() == 1) {
+        CHECK(!legacyRestored.first().load.neutral_required);
+    }
+}
+
 void emptyInputGivesHeaderOnly()
 {
     const QVector<LabelRecord> records = LabelExport::fromAssignments({});
@@ -242,6 +283,7 @@ int main()
     writesUtf8WithOptionalBom();
     neutralisesFormulasAndSkipsEmptyIdentifiers();
     rejectsInvalidAssignmentsAndNonFiniteValues();
+    persistsExplicitThreePhaseNeutralSelection();
     emptyInputGivesHeaderOnly();
     return failures == 0 ? 0 : 1;
 }
