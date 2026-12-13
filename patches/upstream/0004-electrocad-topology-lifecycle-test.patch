@@ -30,7 +30,7 @@ new file mode 100644
 +    void restoresPersistedModelFromForeignFolioBlock();
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
-    void directSceneEditsRefreshTopologyWithoutUndoCommands();
++    void directSceneEditsRefreshTopologyWithoutUndoCommands();
 +    void modelAddressedConnectDisconnectUndoRedo();
 +    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
