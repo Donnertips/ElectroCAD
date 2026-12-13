@@ -11,7 +11,7 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 ## Fase 1 — Integração do motor CAD elétrico
 
-Estado: **a integração nativa e a primeira interface de gestão já compilam, passam os testes automatizados e geram um pacote Windows x64 em CI. A interface permite gerir atribuições de circuitos e criar/remover ligações entre terminais reais do desenho usando o undo/redo nativo. O desenho QET continua a ser a fonte de verdade; o modelo ElectroCAD é uma projeção read-only. A sincronização, ferramentas de desenho próprias, validação em utilização real e biblioteca IEC continuam abertas. A base upstream Qt6/KF6 permanece experimental.**
+Estado: **a integração nativa, a gestão de atribuições e a edição de ligações entre terminais reais estão integradas e validadas em CI Windows x64. O desenho QET continua a ser a fonte de verdade e o modelo ElectroCAD é uma projeção da topologia. A interface deteta atribuições que perderam continuidade e bloqueia operações quando os dados persistidos estão corrompidos (PR #55; run 49038229135). Permanecem por implementar e validar a sincronização determinística em todos os ciclos de edição, ferramentas de desenho próprias, projetos reais de referência e biblioteca IEC. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
@@ -23,7 +23,8 @@ Estado: **a integração nativa e a primeira interface de gestão já compilam, 
 - [x] Validar `CircuitAssignmentCommandBridge` com o `Diagram::undoStack()` real do QElectroTech, incluindo undo/redo e ausência de um segundo histórico (teste de integração upstream; PR seguinte).
 - [x] Guardar e recuperar atribuições de circuitos no próprio ficheiro QET, incluindo undo/redo e roundtrip de fechar/reabrir (PR #40; CI Windows x64 run 48904300286).
 - [x] Ligar o editor de atribuições à interface nativa do QElectroTech, com sessão persistente por Diagram (PR #45; CI Windows x64 aprovado).
-- [x] Expor na interface operações de ligar/desligar terminais reais através da ponte nativa e do QUndoStack (PR seguinte; validação CI pendente).
+- [x] Expor na interface operações de ligar/desligar terminais reais através da ponte nativa e do QUndoStack, com validação Windows x64.
+- [x] Assinalar atribuições de circuitos cujos terminais deixaram de estar ligados e bloquear edição quando o modelo persistido está corrompido, preservando as atribuições para recuperação (PR #55; CI Windows x64 run 49038229135).
 - [ ] Tornar o modelo elétrico uma fonte de verdade transacional, ou manter explicitamente o diagrama QET como fonte de verdade com sincronização determinística e sem divergências.
 - [ ] Sincronização segura e sem ciclos entre modelo elétrico e alterações gráficas, incluindo undo/redo externo, movimentos e alterações de terminais.
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
