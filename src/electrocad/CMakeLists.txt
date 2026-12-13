@@ -26,6 +26,8 @@ add_library(electrocad_core OBJECT
     identificationservice.h
     labelcatalog.cpp
     labelcatalog.h
+    labelexport.cpp
+    labelexport.h
     designreport.cpp
     designreport.h
     bom.cpp
@@ -70,6 +72,8 @@ target_sources(qelectrotech_objects PRIVATE
     identificationservice.h
     labelcatalog.cpp
     labelcatalog.h
+    labelexport.cpp
+    labelexport.h
     designreport.cpp
     designreport.h
     bom.cpp
@@ -190,4 +194,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_bom_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_bom_tests COMMAND electrocad_bom_tests)
+
+    add_executable(electrocad_label_export_project_tests
+        tests/label_export_project_tests.cpp
+    )
+    target_link_libraries(electrocad_label_export_project_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_label_export_project_tests COMMAND electrocad_label_export_project_tests)
 endif()
