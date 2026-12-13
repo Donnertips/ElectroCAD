@@ -578,7 +578,7 @@ void CircuitAssignmentDialog::exportLabels()
         QMessageBox::warning(
             this, tr("Etiquetas não exportadas"),
             errors.isEmpty() ? tr("Não existem etiquetas para exportar.")
-                             : errors.join(QLatin1Char('\\n')));
+                             : errors.join(QLatin1Char('\n')));
         return;
     }
 
@@ -600,9 +600,9 @@ void CircuitAssignmentDialog::exportLabels()
     QString message = tr("Foram exportadas %1 etiquetas para %2.")
         .arg(records.size()).arg(path);
     if (!errors.isEmpty()) {
-        message += QStringLiteral("\\n\\n")
+        message += QStringLiteral("\n\n")
             + tr("Foram ignorados circuitos inválidos:")
-            + QStringLiteral("\\n") + errors.join(QLatin1Char('\\n'));
+            + QStringLiteral("\n") + errors.join(QLatin1Char('\n'));
     }
     QMessageBox::information(this, tr("Exportação concluída"), message);
 }
