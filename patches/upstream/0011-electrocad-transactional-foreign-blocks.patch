@@ -90,38 +90,3 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
      void documentSessionOwnsEditorAndDialog();
 +    void foreignBlockPersistenceFailureIsAtomic();
  };
-diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
---- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-+++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -489,1 +489,29 @@
- QTEST_MAIN(TestElectroCadTopologyLifecycle)
-+
-+void TestElectroCadTopologyLifecycle::foreignBlockPersistenceFailureIsAtomic()
-+{
-+    QETProject project;
-+    Diagram *diagram = project.addNewDiagram();
-+    QVERIFY(diagram);
-+    auto *database = project.dataBase();
-+    QVERIFY(database);
-+
-+    const QString owner = diagram->uuid().toString();
-+    const QStringList original{QStringLiteral("<electrocad-original>safe</electrocad-original>")};
-+    QVERIFY(database->storeForeignBlocks(owner, original));
-+    QCOMPARE(database->foreignBlocks(owner), original);
-+
-+    QSqlQuery query(database->database());
-+    QVERIFY2(query.exec(QStringLiteral(
-+        "CREATE TRIGGER electrocad_reject_foreign_block "
-+        "BEFORE INSERT ON foreign_block BEGIN "
-+        "SELECT RAISE(FAIL, 'injected ElectroCAD persistence failure'); END")),
-+        qPrintable(query.lastError().text()));
-+
-+    const QStringList replacement{QStringLiteral("<electrocad-replacement>bad</electrocad-replacement>")};
-+    QVERIFY(!database->storeForeignBlocks(owner, replacement));
-+    QCOMPARE(database->foreignBlocks(owner), original);
-+
-+    const QStringList stored = projectDataBase::foreignBlocksOf(database->database(), owner);
-+    QCOMPARE(stored, original);
-+
-+    QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
-+}
