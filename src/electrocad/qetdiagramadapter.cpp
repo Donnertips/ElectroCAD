@@ -11,6 +11,7 @@
 #include <QDomDocument>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QXmlStreamReader>
 
 #include <algorithm>
 #include <map>
@@ -180,8 +181,21 @@ QetDiagramAdapter::loadPersistedModel(Diagram &diagram, ElectricalModel *model)
         diagram.project()->dataBase()->foreignBlocks(owner);
 
     for (const QString &block : foreignBlocks) {
+        // Inspect the first element before DOM parsing. If a block declares
+        // itself as ElectroCAD data but its XML is malformed, it is corrupt
+        // persisted state, not an absent optional block.
+        QXmlStreamReader reader(block);
+        while (!reader.atEnd() && !reader.isStartElement()) {
+            reader.readNext();
+        }
+        const bool isElectroCadBlock = reader.isStartElement()
+            && reader.name() == QStringLiteral("electrocad-model");
+
         QDomDocument document;
         if (!document.setContent(block)) {
+            if (isElectroCadBlock) {
+                return PersistedModelStatus::Invalid;
+            }
             continue;
         }
 
