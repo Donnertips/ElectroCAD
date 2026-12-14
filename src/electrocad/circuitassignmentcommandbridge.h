@@ -10,6 +10,11 @@ class QUndoStack;
 
 namespace electrocad {
 
+struct CircuitAssignmentPersistenceState {
+    QVector<CircuitAssignment> pendingSnapshot;
+    bool dirty = false;
+};
+
 class CircuitAssignmentCommandBridge final {
 public:
     using PersistenceCallback = std::function<bool(const QVector<CircuitAssignment> &)>;
@@ -21,6 +26,8 @@ public:
     bool add(const CircuitAssignment &assignment, QString *error = nullptr);
     bool update(const CircuitAssignment &assignment, QString *error = nullptr);
     bool remove(const QString &circuitId, QString *error = nullptr);
+    bool hasPendingPersistence() const noexcept;
+    bool retryPendingPersistence(QString *error = nullptr);
 
 private:
     bool isAvailable(QString *error = nullptr) const;
@@ -31,6 +38,7 @@ private:
     std::weak_ptr<int> m_editorLifetime;
     QPointer<QUndoStack> m_undoStack;
     PersistenceCallback m_persist;
+    std::shared_ptr<CircuitAssignmentPersistenceState> m_persistenceState;
 };
 
 } // namespace electrocad

@@ -7,8 +7,10 @@
 #include "diagram.h"
 
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QFrame>
 #include <QComboBox>
+#include <QUndoStack>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -309,6 +311,11 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     root->addWidget(separator);
     root->addWidget(new QLabel(tr("Atribuições de circuitos"), this));
 
+    m_assignment_persistence_status = new QLabel(this);
+    root->addWidget(m_assignment_persistence_status);
+    m_retry_assignment_persistence = new QPushButton(tr("Tentar guardar novamente"), this);
+    root->addWidget(m_retry_assignment_persistence, 0, Qt::AlignLeft);
+
     m_list = new QListWidget(this);
     m_list->setMinimumHeight(120);
     root->addWidget(m_list, 1);
@@ -339,18 +346,33 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
         m_disconnect_button->setEnabled(
             m_connections->currentItem() != nullptr && topologyEditable);
     });
+    connect(m_retry_assignment_persistence, &QPushButton::clicked,
+            this, &CircuitAssignmentDialog::retryAssignmentPersistence);
+    connect(&diagram.undoStack(), &QUndoStack::indexChanged, this, [this] {
+        reloadAssignments();
+        refreshAssignmentPersistenceStatus();
+    });
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
     connect(exportButton, &QPushButton::clicked, this, [this] { exportReport(); });
     connect(exportLabelsButton, &QPushButton::clicked, this, [this] { exportLabels(); });
-    connect(close, &QPushButton::clicked, this, &QDialog::accept);
+    connect(close, &QPushButton::clicked, this, [this] {
+        if (m_session && m_session->commandBridge()
+            && m_session->commandBridge()->hasPendingPersistence()) {
+            QMessageBox::warning(this, tr("Gravação pendente"),
+                tr("Tenta guardar novamente a última alteração antes de fechar esta janela."));
+            return;
+        }
+        accept();
+    });
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
     connect(&m_session->topology(), &QetDiagramTopology::refreshed,
             this, [this] { reloadTopology(); });
     m_session->topology().refreshNow();
     reloadAssignments();
+    refreshAssignmentPersistenceStatus();
 }
 
 void CircuitAssignmentDialog::showForDiagram(Diagram *diagram, QWidget *parent)
@@ -625,6 +647,51 @@ void CircuitAssignmentDialog::reloadAssignments()
     if (m_list->count() > 0) m_list->setCurrentRow(0);
 }
 
+void CircuitAssignmentDialog::reject()
+{
+    if (m_session && m_session->commandBridge()
+        && m_session->commandBridge()->hasPendingPersistence()) {
+        QMessageBox::warning(this, tr("Gravação pendente"),
+            tr("A última alteração ainda não foi guardada. Usa 'Tentar guardar novamente' antes de sair."));
+        return;
+    }
+    QDialog::reject();
+}
+
+void CircuitAssignmentDialog::closeEvent(QCloseEvent *event)
+{
+    if (m_session && m_session->commandBridge()
+        && m_session->commandBridge()->hasPendingPersistence()) {
+        QMessageBox::warning(this, tr("Gravação pendente"),
+            tr("A última alteração ainda não foi guardada. Usa 'Tentar guardar novamente' antes de fechar."));
+        event->ignore();
+        return;
+    }
+    QDialog::closeEvent(event);
+}
+
+void CircuitAssignmentDialog::refreshAssignmentPersistenceStatus()
+{
+    const bool pending = m_session && m_session->commandBridge()
+        && m_session->commandBridge()->hasPendingPersistence();
+    m_assignment_persistence_status->setText(pending
+        ? tr("AVISO: existe uma alteração no histórico ainda não gravada no projeto. Tenta guardar novamente antes de fechar o projeto.")
+        : tr("Atribuições de circuitos guardadas."));
+    m_assignment_persistence_status->setStyleSheet(pending
+        ? QStringLiteral("color: #b45309; font-weight: 600;") : QString());
+    m_retry_assignment_persistence->setVisible(pending);
+}
+
+void CircuitAssignmentDialog::retryAssignmentPersistence()
+{
+    if (!m_session || !m_session->commandBridge()) return;
+    QString error;
+    if (!m_session->commandBridge()->retryPendingPersistence(&error)) {
+        QMessageBox::warning(this, tr("Gravação pendente"), error);
+    }
+    refreshAssignmentPersistenceStatus();
+}
+
 void CircuitAssignmentDialog::addAssignment()
 {
     m_session->topology().refreshNow();
@@ -636,6 +703,7 @@ void CircuitAssignmentDialog::addAssignment()
         return;
     }
     reloadAssignments();
+    refreshAssignmentPersistenceStatus();
 }
 
 void CircuitAssignmentDialog::editAssignment()
@@ -655,6 +723,7 @@ void CircuitAssignmentDialog::editAssignment()
         return;
     }
     reloadAssignments();
+    refreshAssignmentPersistenceStatus();
 }
 
 void CircuitAssignmentDialog::removeAssignment()
@@ -673,6 +742,7 @@ void CircuitAssignmentDialog::removeAssignment()
         return;
     }
     reloadAssignments();
+    refreshAssignmentPersistenceStatus();
 }
 
 } // namespace electrocad
