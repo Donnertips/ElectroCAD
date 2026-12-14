@@ -9,6 +9,7 @@ class QListWidget;
 class QComboBox;
 class QPushButton;
 class QLabel;
+class QCloseEvent;
 
 namespace electrocad {
 
@@ -32,6 +33,7 @@ private:
     void removeAssignment();
     void refreshAssignmentPersistenceStatus();
     void retryAssignmentPersistence();
+    void closeEvent(QCloseEvent *event) override;
 
     Diagram *m_diagram = nullptr;
     CircuitAssignmentDocumentSession *m_session = nullptr;
