@@ -107,7 +107,8 @@ int main()
     survivingDocumentHistory.redo();
     expect(true, "document undo history safely ignores commands after editor destruction");
 
-    // Persistence failures must not mutate the in-memory editor snapshot.
+    // Initial persistence failures reject a new command. Failures during undo/redo
+    // must not desynchronize the native QUndoStack from the in-memory editor.
     ElectricalModel failureModel;
     failureModel.registerTerminal(protection);
     failureModel.registerTerminal(load);
@@ -135,15 +136,27 @@ int main()
            "assignment with persistence callback is added");
     allowPersistence = false;
     failureHistory.undo();
-    expect(failureEditor.assignments().size() == 1,
-           "failed undo persistence leaves editor snapshot unchanged");
+    expect(failureEditor.assignments().isEmpty(),
+           "failed undo persistence still applies the undo snapshot");
+    expect(failureHistory.index() == 0,
+           "failed undo persistence keeps native history index aligned with editor state");
+    expect(failureBridge.hasPendingPersistence(),
+           "failed undo persistence records a recoverable pending snapshot");
     failureHistory.redo();
     expect(failureEditor.assignments().size() == 1,
-           "failed redo persistence leaves editor snapshot unchanged");
+           "failed redo persistence still applies the redo snapshot");
+    expect(failureHistory.index() == 1,
+           "failed redo persistence keeps native history index aligned with editor state");
+    expect(failureBridge.hasPendingPersistence(),
+           "failed redo persistence remains marked as pending");
     allowPersistence = true;
+    expect(failureBridge.retryPendingPersistence(&error),
+           "pending snapshot can be persisted after storage recovers");
+    expect(!failureBridge.hasPendingPersistence(),
+           "successful retry clears pending persistence state");
     failureHistory.undo();
     expect(failureEditor.assignments().isEmpty(),
-           "undo applies after persistence becomes available");
+           "undo remains available after persistence recovery");
 
     if (failures == 0) {
         std::cout << "circuit assignment native undo tests passed\n";
