@@ -39,17 +39,13 @@ public:
 
     void redo() override
     {
-        if (!m_editorLifetime.expired()) {
-            if (m_skipFirstRedoPersistence) {
-                m_skipFirstRedoPersistence = false;
-            } else {
-                m_editor->setAssignments(m_after);
-                persistSnapshot(m_after);
-            }
-            if (m_skipFirstRedoPersistence) {
-                m_editor->setAssignments(m_after);
-            }
+        if (m_editorLifetime.expired()) return;
+        m_editor->setAssignments(m_after);
+        if (m_skipFirstRedoPersistence) {
+            m_skipFirstRedoPersistence = false;
+            return;
         }
+        persistSnapshot(m_after);
     }
 
 private:
@@ -112,6 +108,10 @@ bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
         }
         return false;
     }
+    // A successful write of the new complete snapshot also supersedes any
+    // previously pending undo/redo snapshot.
+    m_persistenceState->pendingSnapshot.clear();
+    m_persistenceState->dirty = false;
 
     m_undoStack->push(new AssignmentSnapshotCommand(
         *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText,
