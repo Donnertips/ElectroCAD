@@ -127,7 +127,7 @@ index 0000000..0000000 100644
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
-@@ -105,3 +105,15 @@
+@@ -109,3 +109,15 @@
  	ui->setupUi(this);
  
 +	// ElectroCAD owns a light-first theme selector. Keep the legacy QET
