@@ -34,6 +34,7 @@ private:
     void refreshAssignmentPersistenceStatus();
     void retryAssignmentPersistence();
     void closeEvent(QCloseEvent *event) override;
+    void reject() override;
 
     Diagram *m_diagram = nullptr;
     CircuitAssignmentDocumentSession *m_session = nullptr;
