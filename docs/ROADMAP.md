@@ -27,6 +27,7 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [x] Expor na interface operações de ligar/desligar terminais reais através da ponte nativa e do QUndoStack, com validação Windows x64.
 - [x] Assinalar atribuições de circuitos cujos terminais deixaram de estar ligados e bloquear edição quando o modelo persistido está corrompido, preservando as atribuições para recuperação (PR #55; CI Windows x64 run 49038229135).
 - [ ] Tornar o modelo elétrico uma fonte de verdade transacional, ou manter explicitamente o diagrama QET como fonte de verdade com sincronização determinística e sem divergências.
+- [x] Serialização canónica do snapshot elétrico: normalizar a orientação e ordenar ligações e membros das redes, com teste de regressão para modelos equivalentes construídos em ordens diferentes (PR #73; CI Windows x64 run 49377456304). Isto estabiliza a representação JSON, mas não conclui a sincronização em todos os ciclos de edição.
 - [ ] Sincronização segura e sem ciclos entre modelo elétrico e alterações gráficas, incluindo undo/redo externo, movimentos e alterações de terminais.
 - [x] Cobertura de integração para alterações diretas na cena (inserção, movimento e remoção sem comando no QUndoStack), validada em CI Windows x64 (PR #57; run 49079984248).
 - [x] Reutilizar a ponte de comandos da sessão do documento em todas as vistas, evitando uma instância redundante por DiagramView (PR #59; run 49080939104).
