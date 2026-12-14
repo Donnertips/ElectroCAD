@@ -189,18 +189,39 @@ QJsonObject ElectricalModel::toJson() const
         t["terminal_id"] = QString::fromStdString(terminal.terminal_id); terminals.append(t);
     }
     root["terminals"] = terminals;
-    QJsonArray connections;
+    // Serialize graph edges in canonical endpoint and edge order. The
+    // diagram scene may enumerate conductors in a different order after
+    // reload or editing; that must not change the persisted model snapshot.
+    using CanonicalConnection = std::pair<TerminalRef, TerminalRef>;
+    std::vector<CanonicalConnection> orderedConnections;
+    orderedConnections.reserve(connections_.size());
     for (const auto &connection : connections_) {
-        QJsonObject c; c["from_component"] = QString::fromStdString(connection.from.component_id);
-        c["from_terminal"] = QString::fromStdString(connection.from.terminal_id);
-        c["to_component"] = QString::fromStdString(connection.to.component_id);
-        c["to_terminal"] = QString::fromStdString(connection.to.terminal_id); connections.append(c);
+        if (connection.to < connection.from) {
+            orderedConnections.emplace_back(connection.to, connection.from);
+        } else {
+            orderedConnections.emplace_back(connection.from, connection.to);
+        }
+    }
+    std::sort(orderedConnections.begin(), orderedConnections.end(),
+              [](const CanonicalConnection &left, const CanonicalConnection &right) {
+                  if (left.first == right.first) return left.second < right.second;
+                  return left.first < right.first;
+              });
+
+    QJsonArray connections;
+    for (const auto &connection : orderedConnections) {
+        QJsonObject c; c["from_component"] = QString::fromStdString(connection.first.component_id);
+        c["from_terminal"] = QString::fromStdString(connection.first.terminal_id);
+        c["to_component"] = QString::fromStdString(connection.second.component_id);
+        c["to_terminal"] = QString::fromStdString(connection.second.terminal_id); connections.append(c);
     }
     root["connections"] = connections;
     QJsonArray nets;
     for (const auto &entry : nets_) {
         QJsonObject n; n["id"] = QString::fromStdString(entry.second.id); QJsonArray members;
-        for (const auto &terminal : entry.second.terminals) {
+        std::vector<TerminalRef> orderedMembers = entry.second.terminals;
+        std::sort(orderedMembers.begin(), orderedMembers.end());
+        for (const auto &terminal : orderedMembers) {
             QJsonObject t; t["component_id"] = QString::fromStdString(terminal.component_id);
             t["terminal_id"] = QString::fromStdString(terminal.terminal_id); members.append(t);
         }
