@@ -7,6 +7,7 @@
 #include "diagram.h"
 
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QFrame>
 #include <QComboBox>
 #include <QUndoStack>
@@ -356,7 +357,15 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(remove, &QPushButton::clicked, this, [this] { removeAssignment(); });
     connect(exportButton, &QPushButton::clicked, this, [this] { exportReport(); });
     connect(exportLabelsButton, &QPushButton::clicked, this, [this] { exportLabels(); });
-    connect(close, &QPushButton::clicked, this, &QDialog::accept);
+    connect(close, &QPushButton::clicked, this, [this] {
+        if (m_session && m_session->commandBridge()
+            && m_session->commandBridge()->hasPendingPersistence()) {
+            QMessageBox::warning(this, tr("Gravação pendente"),
+                tr("Tenta guardar novamente a última alteração antes de fechar esta janela."));
+            return;
+        }
+        accept();
+    });
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] { editAssignment(); });
 
     connect(&m_session->topology(), &QetDiagramTopology::refreshed,
@@ -636,6 +645,18 @@ void CircuitAssignmentDialog::reloadAssignments()
         item->setData(Qt::UserRole, assignment.circuit_id);
     }
     if (m_list->count() > 0) m_list->setCurrentRow(0);
+}
+
+void CircuitAssignmentDialog::closeEvent(QCloseEvent *event)
+{
+    if (m_session && m_session->commandBridge()
+        && m_session->commandBridge()->hasPendingPersistence()) {
+        QMessageBox::warning(this, tr("Gravação pendente"),
+            tr("A última alteração ainda não foi guardada. Usa 'Tentar guardar novamente' antes de fechar."));
+        event->ignore();
+        return;
+    }
+    QDialog::closeEvent(event);
 }
 
 void CircuitAssignmentDialog::refreshAssignmentPersistenceStatus()
