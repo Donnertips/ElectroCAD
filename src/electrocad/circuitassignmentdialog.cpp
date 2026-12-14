@@ -647,6 +647,17 @@ void CircuitAssignmentDialog::reloadAssignments()
     if (m_list->count() > 0) m_list->setCurrentRow(0);
 }
 
+void CircuitAssignmentDialog::reject()
+{
+    if (m_session && m_session->commandBridge()
+        && m_session->commandBridge()->hasPendingPersistence()) {
+        QMessageBox::warning(this, tr("Gravação pendente"),
+            tr("A última alteração ainda não foi guardada. Usa 'Tentar guardar novamente' antes de sair."));
+        return;
+    }
+    QDialog::reject();
+}
+
 void CircuitAssignmentDialog::closeEvent(QCloseEvent *event)
 {
     if (m_session && m_session->commandBridge()
