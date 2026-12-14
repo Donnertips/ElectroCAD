@@ -127,8 +127,7 @@ index 0000000..0000000 100644
  #include <QMessageBox>
  #include <QSettings>
  #include <QTemporaryFile>
-@@ -109,1 +109,14 @@
- 	ui->setupUi(this);
+@@ -109,0 +110,12 @@
 +	// ElectroCAD owns a light-first theme selector. Keep the legacy QET
 +	// color controls hidden so there is only one authoritative preference.
 +	ui->m_use_system_color_cb->hide();
@@ -142,8 +141,6 @@ index 0000000..0000000 100644
 +	theme_row->addWidget(m_electrocad_theme_combo);
 +	if (auto *theme_layout = qobject_cast<QVBoxLayout *>(ui->m_theme_gb->layout()))
 +		theme_layout->insertLayout(0, theme_row);
- 
- 	QSettings settings;
 @@ -185,6 +201,8 @@
  	ui->m_use_system_color_cb->setChecked(settings.value("usesystemcolors", "true").toBool());
 +	const QString theme = settings.value("electrocad/theme", QStringLiteral("light")).toString();
