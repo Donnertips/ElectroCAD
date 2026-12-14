@@ -13,6 +13,7 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 Estado: **a integração nativa, a gestão de atribuições e a edição de ligações entre terminais reais estão integradas e validadas em CI Windows x64. O desenho QET continua a ser a fonte de verdade e o modelo ElectroCAD é uma projeção da topologia. A interface deteta atribuições que perderam continuidade e bloqueia operações quando os dados persistidos estão corrompidos (PR #55; run 49038229135). Permanecem por implementar e validar a sincronização determinística em todos os ciclos de edição, ferramentas de desenho próprias, projetos reais de referência e biblioteca IEC. A base upstream Qt6/KF6 permanece experimental.**
 
+- [x] Preferências de aparência ElectroCAD integradas na aplicação nativa: Claro (predefinido), Escuro e Automático/Windows, com persistência em QSettings; CI Windows x64 constrói, testa e empacota a aplicação (PR #66).
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
 - [x] Testes do modelo próprio e testes upstream executados em CI Windows.
