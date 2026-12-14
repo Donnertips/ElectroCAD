@@ -30,6 +30,8 @@ private:
     void addAssignment();
     void editAssignment();
     void removeAssignment();
+    void refreshAssignmentPersistenceStatus();
+    void retryAssignmentPersistence();
 
     Diagram *m_diagram = nullptr;
     CircuitAssignmentDocumentSession *m_session = nullptr;
@@ -40,6 +42,8 @@ private:
     QPushButton *m_connect_button = nullptr;
     QPushButton *m_disconnect_button = nullptr;
     QLabel *m_topology_status = nullptr;
+    QLabel *m_assignment_persistence_status = nullptr;
+    QPushButton *m_retry_assignment_persistence = nullptr;
 };
 
 } // namespace electrocad
