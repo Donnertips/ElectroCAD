@@ -16,12 +16,14 @@ public:
                               QVector<CircuitAssignment> after,
                               const QString &text,
                               CircuitAssignmentCommandBridge::PersistenceCallback persist,
+                              std::shared_ptr<CircuitAssignmentPersistenceState> persistenceState,
                               bool skipFirstRedoPersistence)
         : m_editor(&editor),
           m_editorLifetime(std::move(editorLifetime)),
           m_before(std::move(before)),
           m_after(std::move(after)),
           m_persist(std::move(persist)),
+          m_persistenceState(std::move(persistenceState)),
           m_skipFirstRedoPersistence(skipFirstRedoPersistence)
     {
         setText(text);
@@ -30,10 +32,8 @@ public:
     void undo() override
     {
         if (!m_editorLifetime.expired()) {
-            if (m_persist && !m_persist(m_before)) {
-                return;
-            }
             m_editor->setAssignments(m_before);
+            persistSnapshot(m_before);
         }
     }
 
@@ -42,19 +42,35 @@ public:
         if (!m_editorLifetime.expired()) {
             if (m_skipFirstRedoPersistence) {
                 m_skipFirstRedoPersistence = false;
-            } else if (m_persist && !m_persist(m_after)) {
-                return;
+            } else {
+                m_editor->setAssignments(m_after);
+                persistSnapshot(m_after);
             }
-            m_editor->setAssignments(m_after);
+            if (m_skipFirstRedoPersistence) {
+                m_editor->setAssignments(m_after);
+            }
         }
     }
 
 private:
+    void persistSnapshot(const QVector<CircuitAssignment> &snapshot)
+    {
+        if (!m_persist) return;
+        if (m_persist(snapshot)) {
+            m_persistenceState->pendingSnapshot.clear();
+            m_persistenceState->dirty = false;
+        } else {
+            m_persistenceState->pendingSnapshot = snapshot;
+            m_persistenceState->dirty = true;
+        }
+    }
+
     CircuitAssignmentEditor *m_editor;
     std::weak_ptr<int> m_editorLifetime;
     QVector<CircuitAssignment> m_before;
     QVector<CircuitAssignment> m_after;
     CircuitAssignmentCommandBridge::PersistenceCallback m_persist;
+    std::shared_ptr<CircuitAssignmentPersistenceState> m_persistenceState;
     bool m_skipFirstRedoPersistence = false;
 };
 
@@ -66,7 +82,8 @@ CircuitAssignmentCommandBridge::CircuitAssignmentCommandBridge(
     : m_editor(&editor),
       m_editorLifetime(editor.lifetimeToken()),
       m_undoStack(&documentUndoStack),
-      m_persist(std::move(persist))
+      m_persist(std::move(persist)),
+      m_persistenceState(std::make_shared<CircuitAssignmentPersistenceState>())
 {
 }
 
@@ -98,7 +115,25 @@ bool CircuitAssignmentCommandBridge::pushValidatedSnapshot(
 
     m_undoStack->push(new AssignmentSnapshotCommand(
         *m_editor, m_editorLifetime, m_editor->assignments(), next, commandText,
-        m_persist, true));
+        m_persist, m_persistenceState, true));
+    return true;
+}
+
+bool CircuitAssignmentCommandBridge::hasPendingPersistence() const noexcept
+{
+    return m_persistenceState && m_persistenceState->dirty;
+}
+
+bool CircuitAssignmentCommandBridge::retryPendingPersistence(QString *error)
+{
+    if (!isAvailable(error)) return false;
+    if (!hasPendingPersistence()) return true;
+    if (!m_persist || !m_persist(m_persistenceState->pendingSnapshot)) {
+        if (error) *error = QStringLiteral("Não foi possível guardar a última alteração. O histórico e o estado em memória foram mantidos; tenta novamente.");
+        return false;
+    }
+    m_persistenceState->pendingSnapshot.clear();
+    m_persistenceState->dirty = false;
     return true;
 }
 
