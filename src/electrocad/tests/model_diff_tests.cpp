@@ -117,6 +117,38 @@ int main()
     require(expanded_net.diff(reverse_membership).empty(),
             "same net members in another order produce an empty diff");
 
+    // Serialization is a persistence contract: equivalent electrical graphs
+    // must produce byte-stable JSON regardless of conductor direction/order or
+    // the order in which terminals were assigned to a net.
+    ElectricalModel serializationA;
+    ElectricalModel serializationB;
+    for (const TerminalRef &terminal : {q1_1, q1_2, x1_1, x2_1}) {
+        require(serializationA.registerTerminal(terminal), "register serialization A terminal");
+    }
+    for (const TerminalRef &terminal : {x2_1, x1_1, q1_2, q1_1}) {
+        require(serializationB.registerTerminal(terminal), "register serialization B terminal");
+    }
+    require(serializationA.connect(q1_1, x1_1) == ConnectionError::None,
+            "connect first serialization edge");
+    require(serializationA.connect(q1_2, x2_1) == ConnectionError::None,
+            "connect second serialization edge");
+    require(serializationB.connect(x2_1, q1_2) == ConnectionError::None,
+            "connect second serialization edge in reverse order");
+    require(serializationB.connect(x1_1, q1_1) == ConnectionError::None,
+            "connect first serialization edge in reverse order");
+    require(serializationA.createNet("N-DET"), "create deterministic net A");
+    require(serializationB.createNet("N-DET"), "create deterministic net B");
+    require(serializationA.assignTerminalToNet(q1_1, "N-DET") == NetError::None,
+            "assign deterministic net A first terminal");
+    require(serializationA.assignTerminalToNet(x2_1, "N-DET") == NetError::None,
+            "assign deterministic net A second terminal");
+    require(serializationB.assignTerminalToNet(x2_1, "N-DET") == NetError::None,
+            "assign deterministic net B second terminal");
+    require(serializationB.assignTerminalToNet(q1_1, "N-DET") == NetError::None,
+            "assign deterministic net B first terminal");
+    require(serializationA.toJson() == serializationB.toJson(),
+            "equivalent models serialize to identical canonical JSON");
+
     const auto net_removed = first.diff(with_net);
     require(net_removed.removed_nets.size() == 1,
             "removed net is reported when comparing against a model without it");
