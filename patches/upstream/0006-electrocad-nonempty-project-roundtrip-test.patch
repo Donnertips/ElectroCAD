@@ -29,11 +29,9 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +            "width=\"20\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
 +            "<names><name lang=\"en\">Round trip test</name></names>"
 +            "<description><line x1=\"0\" y1=\"-10\" x2=\"0\" y2=\"10\"/>"
-+            "<terminal x=\"0\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
-+            "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
-+            "</description></definition>")
-+            .arg(QUuid::createUuid().toString(), QUuid::createUuid().toString(),
-+                 QUuid::createUuid().toString());
++            "<terminal x=\"0\" y=\"-20\" orientation=\"n\"/>"
++            "<terminal x=\"0\" y=\"-20\" orientation=\"n\"/>"
++            "</description></definition>");
 +        if (!definition.setContent(xml)
 +            || !collection->addElementDefinition(QStringLiteral("import"), name,
 +                                                  definition.documentElement())) {
@@ -69,6 +67,12 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +        Element *second = makeRoundTripElement(&project, QStringLiteral("electrocad_roundtrip_b"));
 +        QVERIFY(first);
 +        QVERIFY(second);
++        QVERIFY(!first->terminals().at(0)->stableUuid().isNull());
++        QVERIFY(!first->terminals().at(1)->stableUuid().isNull());
++        QVERIFY(first->terminals().at(0)->stableUuid()
++                != first->terminals().at(1)->stableUuid());
++        QCOMPARE(first->terminals().at(0)->stableUuid(),
++                 second->terminals().at(0)->stableUuid());
 +        diagram->addItem(first);
 +        diagram->addItem(second);
 +        first->setPos(100, 300);
