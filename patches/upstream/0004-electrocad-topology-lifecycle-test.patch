@@ -38,7 +38,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,260 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -285,9 +285,11 @@ new file mode 100644
 +    QTRY_COMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
 +    QVERIFY(refreshed.count() > 0);
 +
++    const auto modelBeforeMove = topology.model();
 +    const int refreshesBeforeMove = refreshed.count();
 +    added->setPos(240, 160);
 +    QTRY_VERIFY(refreshed.count() > refreshesBeforeMove);
++    QCOMPARE(topology.model(), modelBeforeMove);
 +    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
 +
 +    diagram->removeItem(added);
