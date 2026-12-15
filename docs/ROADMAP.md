@@ -37,6 +37,7 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
+- [x] Reconciliação imediata do snapshot persistido com a topologia nativa ao abrir a folha; snapshots divergentes são substituídos pela projeção atual do diagrama, sem bloquear o projeto nem ocultar blocos corrompidos (teste de integração Windows x64).
 - [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
 - [x] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs (PR #29, patch de integração 0006; CI Windows x64 aprovado).
 - [ ] Migração/estabilidade dos IDs ElectroCAD em projetos reais existentes e compatibilidade entre versões.
