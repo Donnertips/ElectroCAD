@@ -41,7 +41,7 @@ new file mode 100644
 +#include <QDomDocument>
 +#include <QUuid>
 +
-++#include "diagram.h"
++#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
 +#include "qetresult.h"
@@ -55,23 +55,23 @@ new file mode 100644
 +#include "../../../src/electrocad/electricalmodel.h"
 +#include "../../../src/electrocad/editorcommandbridge.h"
 +#include "../../../src/electrocad/qetdiagramtopology.h"
-
-class TestElectroCadTopologyLifecycle : public QObject
-{
-    Q_OBJECT
-
-private slots:
-    void refreshNotificationAndCommandSuspension();
-    void undoStackNotificationSchedulesRefresh();
-    void restoresPersistedModelFromForeignFolioBlock();
-    void reconcilesStalePersistedModelAgainstDiagram();
-    void rejectsCorruptPersistedModelWithoutReplacingIt();
-    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
-    void directSceneEditsRefreshTopologyWithoutUndoCommands();
-    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
-    void modelAddressedConnectDisconnectUndoRedo();
-    void refusesEditsWhenPersistedModelIsCorrupt();
-};
++
++class TestElectroCadTopologyLifecycle : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void refreshNotificationAndCommandSuspension();
++    void undoStackNotificationSchedulesRefresh();
++    void restoresPersistedModelFromForeignFolioBlock();
++    void reconcilesStalePersistedModelAgainstDiagram();
++    void rejectsCorruptPersistedModelWithoutReplacingIt();
++    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
++    void directSceneEditsRefreshTopologyWithoutUndoCommands();
++    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
++    void modelAddressedConnectDisconnectUndoRedo();
++    void refusesEditsWhenPersistedModelIsCorrupt();
++};
 +
 +namespace {
 +
@@ -367,3 +367,4 @@ private slots:
 +}
 +
 +QTEST_MAIN(TestElectroCadTopologyLifecycle)
++
