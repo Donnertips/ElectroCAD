@@ -32,7 +32,7 @@ new file mode 100644
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
 +    void directSceneEditsRefreshTopologyWithoutUndoCommands();
-    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
++    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
 +    void modelAddressedConnectDisconnectUndoRedo();
 +    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
