@@ -49,7 +49,13 @@ QetDiagramTopology::QetDiagramTopology(Diagram &diagram, QObject *parent) :
 
 void QetDiagramTopology::refreshNow()
 {
-    if (m_suspended || m_persistence_error) {
+    if (m_persistence_error) {
+        return;
+    }
+    if (m_suspended) {
+        // A caller may request a refresh while a native QET command is still
+        // mutating the scene. Do not lose that request when the command ends.
+        m_refresh_deferred = true;
         return;
     }
 
@@ -80,18 +86,41 @@ void QetDiagramTopology::setChangedCallback(std::function<void()> callback)
 
 void QetDiagramTopology::setSuspended(bool suspended)
 {
+    if (m_suspended == suspended) {
+        return;
+    }
+
     m_suspended = suspended;
+    if (!m_suspended && m_refresh_deferred) {
+        // Scene notifications can arrive during a grouped QUndoStack command.
+        // Schedule one refresh after the complete command has settled.
+        m_refresh_deferred = false;
+        scheduleRefresh();
+    }
 }
 
 void QetDiagramTopology::scheduleRefresh()
 {
-    if (m_refresh_pending || m_suspended || m_persistence_error) {
+    if (m_persistence_error) {
+        return;
+    }
+    if (m_suspended) {
+        // QGraphicsScene::changed is asynchronous. Remember notifications
+        // received inside a command instead of silently dropping them.
+        m_refresh_deferred = true;
+        return;
+    }
+    if (m_refresh_pending) {
         return;
     }
 
     m_refresh_pending = true;
     QTimer::singleShot(0, this, [this]() {
         m_refresh_pending = false;
+        if (m_suspended) {
+            m_refresh_deferred = true;
+            return;
+        }
         refreshNow();
     });
 }
