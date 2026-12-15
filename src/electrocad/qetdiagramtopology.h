@@ -45,6 +45,7 @@ private:
     std::uint64_t m_revision = 0;
     std::function<void()> m_changed_callback;
     bool m_refresh_pending = false;
+    bool m_refresh_deferred = false;
     bool m_suspended = false;
     bool m_restored_from_persistence = false;
     bool m_persisted_model_mismatch = false;
