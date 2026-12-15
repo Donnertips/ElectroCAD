@@ -28,6 +28,7 @@ new file mode 100644
 +    void refreshNotificationAndCommandSuspension();
 +    void undoStackNotificationSchedulesRefresh();
 +    void restoresPersistedModelFromForeignFolioBlock();
++    void reconcilesStalePersistedModelAgainstDiagram();
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
 +    void directSceneEditsRefreshTopologyWithoutUndoCommands();
@@ -38,7 +39,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,307 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -160,12 +161,20 @@ new file mode 100644
 +    Diagram *diagram = project.addNewDiagram();
 +    QVERIFY(diagram);
 +
++    Element *element = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_persisted_model_restore"));
++    QVERIFY(element);
++    diagram->addItem(element);
++
 +    electrocad::ElectricalModel saved;
-+    const electrocad::TerminalRef first{"component-A", "terminal-1"};
-+    const electrocad::TerminalRef second{"component-B", "terminal-2"};
-+    QVERIFY(saved.registerTerminal(first));
-+    QVERIFY(saved.registerTerminal(second));
-+    QVERIFY(saved.connect(first, second) == electrocad::ConnectionError::None);
++    const QString componentId = element->uuid().toString(QUuid::WithoutBraces);
++    for (Terminal *terminal : element->terminals()) {
++        QVERIFY(terminal);
++        QVERIFY(saved.registerTerminal({
++            componentId.toStdString(),
++            terminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()}));
++    }
++    QCOMPARE(saved.terminals().size(), std::size_t(2));
 +
 +    const QString json = QString::fromUtf8(
 +        QJsonDocument(saved.toJson()).toJson(QJsonDocument::Compact));
@@ -178,6 +187,34 @@ new file mode 100644
 +    QVERIFY(topology.restoredFromPersistence());
 +    QVERIFY(!topology.persistenceError());
 +    QCOMPARE(topology.model(), saved);
++    QVERIFY(!topology.persistedModelMismatch());
++}
++
++void TestElectroCadTopologyLifecycle::reconcilesStalePersistedModelAgainstDiagram()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    electrocad::ElectricalModel stale;
++    const electrocad::TerminalRef first{"deleted-component", "terminal-1"};
++    const electrocad::TerminalRef second{"deleted-component", "terminal-2"};
++    QVERIFY(stale.registerTerminal(first));
++    QVERIFY(stale.registerTerminal(second));
++    QVERIFY(stale.connect(first, second) == electrocad::ConnectionError::None);
++
++    const QString json = QString::fromUtf8(
++        QJsonDocument(stale.toJson()).toJson(QJsonDocument::Compact));
++    const QString xml = QStringLiteral("<electrocad-model>")
++        + json + QStringLiteral("</electrocad-model>");
++    project.dataBase()->storeForeignBlocks(
++        diagram->uuid().toString(), QStringList{xml});
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    QVERIFY(topology.restoredFromPersistence());
++    QVERIFY(topology.persistedModelMismatch());
++    QVERIFY(!topology.persistenceError());
++    QCOMPARE(topology.model(), electrocad::ElectricalModel{});
 +}
 +
 +void TestElectroCadTopologyLifecycle::rejectsCorruptPersistedModelWithoutReplacingIt()
