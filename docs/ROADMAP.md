@@ -11,7 +11,7 @@ As fases são sequenciais. Uma fase só fecha depois de implementação, testes 
 
 ## Fase 1 — Integração do motor CAD elétrico
 
-Estado: **a integração nativa, a gestão de atribuições e a edição de ligações entre terminais reais estão integradas e validadas em CI Windows x64. O desenho QET continua a ser a fonte de verdade e o modelo ElectroCAD é uma projeção da topologia. A interface deteta atribuições que perderam continuidade e bloqueia operações quando os dados persistidos estão corrompidos (PR #55; run 49038229135). Permanecem por implementar e validar a sincronização determinística em todos os ciclos de edição, ferramentas de desenho próprias, projetos reais de referência e biblioteca IEC. A base upstream Qt6/KF6 permanece experimental.**
+Estado: **a integração nativa, a gestão de atribuições e a edição de ligações entre terminais reais estão integradas e validadas em CI Windows x64. O desenho QET continua a ser a fonte de verdade e o modelo ElectroCAD é uma projeção da topologia. A interface deteta atribuições que perderam continuidade e bloqueia operações quando os dados persistidos estão corrompidos (PR #55; run 49038229135). A reconciliação do snapshot persistido com a topologia nativa ao abrir a folha está integrada (PR #81; CI da PR run 49611354262, sucesso). O CI de integração da main para o commit 44b4719 terminou com sucesso (run 49631090634). Permanecem por implementar e validar a sincronização determinística em todos os ciclos de edição, migrações em projetos reais, deployment auditado, projetos reais de referência, ferramentas de desenho próprias e biblioteca IEC. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Preferências de aparência ElectroCAD integradas na aplicação nativa: Claro (predefinido), Escuro e Automático/Windows, com persistência em QSettings; CI Windows x64 constrói, testa e empacota a aplicação (PR #66).
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
@@ -37,11 +37,11 @@ Estado: **a integração nativa, a gestão de atribuições e a edição de liga
 - [x] Versionamento inicial do JSON do modelo elétrico (schema v1) e leitura retrocompatível do formato sem versão.
 - [x] Validação estrita da versão do schema e rejeição atómica de JSON malformado (ligações duplicadas, tipos inválidos e redes inválidas), com testes de regressão.
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
-- [x] Reconciliação imediata do snapshot persistido com a topologia nativa ao abrir a folha; snapshots divergentes são substituídos pela projeção atual do diagrama, sem bloquear o projeto nem ocultar blocos corrompidos (teste de integração Windows x64).
+- [x] Reconciliação imediata do snapshot persistido com a topologia nativa ao abrir a folha; snapshots divergentes são substituídos pela projeção atual do diagrama, sem bloquear o projeto nem ocultar blocos corrompidos (PR #81; CI Windows x64 da PR run 49611354262).
 - [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
 - [x] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs (PR #29, patch de integração 0006; CI Windows x64 aprovado).
 - [ ] Migração/estabilidade dos IDs ElectroCAD em projetos reais existentes e compatibilidade entre versões.
-- [ ] Deployment de Qt, recursos, traduções, elementos e modelos.
+- [ ] Deployment de Qt, recursos, traduções, elementos e modelos. O workflow instala o pacote e publica um artefacto de pré-visualização, mas falta auditoria de dependências e validação de arranque numa instalação Windows limpa.
 - [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta. Matriz de cenários e critérios: [PHASE1_REFERENCE_PROJECT_VALIDATION.md](PHASE1_REFERENCE_PROJECT_VALIDATION.md).
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [ ] Potenciais e continuidade elétrica, incluindo modelos funcionais validados de aparelhos.
