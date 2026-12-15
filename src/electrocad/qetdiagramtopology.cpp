@@ -26,8 +26,15 @@ QetDiagramTopology::QetDiagramTopology(Diagram &diagram, QObject *parent) :
         QetDiagramAdapter::loadPersistedModel(diagram, &persistedModel);
 
     if (persistenceStatus == QetDiagramAdapter::PersistedModelStatus::Restored) {
-        m_model = std::move(persistedModel);
         m_restored_from_persistence = true;
+        // The serialized model is a cached projection, not an independent
+        // source of truth. Reconcile it immediately with the native diagram
+        // so stale snapshots cannot survive project open until the next edit.
+        ElectricalModel diagramModel = QetDiagramAdapter::buildModel(diagram);
+        m_persisted_model_mismatch = persistedModel != diagramModel;
+        m_model = m_persisted_model_mismatch
+            ? std::move(diagramModel)
+            : std::move(persistedModel);
         m_revision = 1;
     } else if (persistenceStatus == QetDiagramAdapter::PersistedModelStatus::Invalid) {
         // Do not silently replace a corrupt saved model with a graph snapshot.
