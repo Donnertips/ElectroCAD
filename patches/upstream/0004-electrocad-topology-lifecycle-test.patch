@@ -38,7 +38,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,260 @@
+@@ -0,0 +1,272 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -263,6 +263,20 @@ new file mode 100644
 +    const auto connectionAfterSecondRedo = topology.model().connections().front();
 +    QVERIFY((connectionAfterSecondRedo.from == firstRef && connectionAfterSecondRedo.to == secondRef)
 +            || (connectionAfterSecondRedo.from == secondRef && connectionAfterSecondRedo.to == firstRef));
++
++    // Moving a connected symbol directly in the scene must not sever its
++    // conductor or regenerate either endpoint identity.
++    const auto modelBeforeConnectedMove = topology.model();
++    QSignalSpy refreshed(&topology, &electrocad::QetDiagramTopology::refreshed);
++    QVERIFY(refreshed.isValid());
++    const int refreshesBeforeConnectedMove = refreshed.count();
++    second->setPos(180, 160);
++    QTRY_VERIFY(refreshed.count() > refreshesBeforeConnectedMove);
++    QCOMPARE(topology.model(), modelBeforeConnectedMove);
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    const auto connectionAfterMove = topology.model().connections().front();
++    QVERIFY((connectionAfterMove.from == firstRef && connectionAfterMove.to == secondRef)
++            || (connectionAfterMove.from == secondRef && connectionAfterMove.to == firstRef));
 +}
 +
 +void TestElectroCadTopologyLifecycle::directSceneEditsRefreshTopologyWithoutUndoCommands()
