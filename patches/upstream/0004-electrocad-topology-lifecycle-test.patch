@@ -11,31 +11,6 @@ diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 +target_include_directories(tst_electrocad_topology_lifecycle PRIVATE ${QET_DIR}/sources)
 +target_link_libraries(tst_electrocad_topology_lifecycle PRIVATE qelectrotech_objects Qt::Test)
 +
-diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
-new file mode 100644
---- /dev/null
-+++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -0,0 +1,20 @@
-+#pragma once
-+
-+#include <QObject>
-+
-+class TestElectroCadTopologyLifecycle : public QObject
-+{
-+    Q_OBJECT
-+
-+private slots:
-+    void refreshNotificationAndCommandSuspension();
-+    void undoStackNotificationSchedulesRefresh();
-+    void restoresPersistedModelFromForeignFolioBlock();
-+    void reconcilesStalePersistedModelAgainstDiagram();
-+    void rejectsCorruptPersistedModelWithoutReplacingIt();
-+    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
-+    void directSceneEditsRefreshTopologyWithoutUndoCommands();
-+    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
-+    void modelAddressedConnectDisconnectUndoRedo();
-+    void refusesEditsWhenPersistedModelIsCorrupt();
-+};
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 new file mode 100644
 --- /dev/null
@@ -66,8 +41,7 @@ new file mode 100644
 +#include <QDomDocument>
 +#include <QUuid>
 +
-+#include "tst_electrocad_topology_lifecycle.h"
-+#include "diagram.h"
+++#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
 +#include "qetresult.h"
@@ -81,6 +55,23 @@ new file mode 100644
 +#include "../../../src/electrocad/electricalmodel.h"
 +#include "../../../src/electrocad/editorcommandbridge.h"
 +#include "../../../src/electrocad/qetdiagramtopology.h"
+
+class TestElectroCadTopologyLifecycle : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void refreshNotificationAndCommandSuspension();
+    void undoStackNotificationSchedulesRefresh();
+    void restoresPersistedModelFromForeignFolioBlock();
+    void reconcilesStalePersistedModelAgainstDiagram();
+    void rejectsCorruptPersistedModelWithoutReplacingIt();
+    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
+    void directSceneEditsRefreshTopologyWithoutUndoCommands();
+    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
+    void modelAddressedConnectDisconnectUndoRedo();
+    void refusesEditsWhenPersistedModelIsCorrupt();
+};
 +
 +namespace {
 +
