@@ -139,7 +139,7 @@ new file mode 100644
 +    QCOMPARE(refreshed.count(), 1);
 +
 +    bridge.endTopologyCommand();
-+    QCOMPARE(refreshed.count(), 2);
++    QTRY_COMPARE(refreshed.count(), 2);
 +}
 +
 +void TestElectroCadTopologyLifecycle::undoStackNotificationSchedulesRefresh()
