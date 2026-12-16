@@ -173,8 +173,12 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          set -o pipefail
-          ctest --test-dir "$GITHUB_WORKSPACE/build" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
+          set -euo pipefail
+          test_dir="$GITHUB_WORKSPACE/build/qelectrotech"
+          test -f "$test_dir/CTestTestfile.cmake"
+          ctest --test-dir "$test_dir" --show-only 2>&1 | tee "$GITHUB_WORKSPACE/test-list.log"
+          grep -Eq 'Total Tests: [1-9][0-9]*' "$GITHUB_WORKSPACE/test-list.log"
+          ctest --test-dir "$test_dir" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
 
       - name: Verify executable
         shell: msys2 {0}
@@ -200,6 +204,22 @@ jobs:
           done
           echo "Packaged executable: $exe"
           find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
+
+      - name: Smoke-test packaged app without build toolchain on PATH
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
+          exe_dir="$(dirname "$exe")"
+          log="$GITHUB_WORKSPACE/application-smoke.log"
+          set +e
+          env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          test "$status" -eq 0
+          grep -q 'Display this help' "$log"
 
       - name: Audit packaged executable direct DLL imports
         shell: msys2 {0}
@@ -316,6 +336,7 @@ jobs:
             package/**
             msys2-packages.txt
             runtime-dependencies.txt
+            application-smoke.log
           if-no-files-found: error
           retention-days: 14
 
