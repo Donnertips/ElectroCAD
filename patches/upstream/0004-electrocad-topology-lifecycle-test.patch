@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -135,0 +135,9 @@
+@@ -135,0 +135,8 @@
 +add_executable(tst_electrocad_topology_lifecycle
 +  tst_electrocad_topology_lifecycle.cpp
 +  tst_electrocad_topology_lifecycle.h)
@@ -15,7 +15,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,21 @@
 +#pragma once
 +
 +#include <QObject>
@@ -32,14 +32,16 @@ new file mode 100644
 +    void rejectsCorruptPersistedModelWithoutReplacingIt();
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
 +    void directSceneEditsRefreshTopologyWithoutUndoCommands();
++    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
 +    void modelAddressedConnectDisconnectUndoRedo();
 +    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
++
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,310 @@
+@@ -0,0 +1,351 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -66,6 +68,7 @@ new file mode 100644
 +#include <QUuid>
 +
 +#include "tst_electrocad_topology_lifecycle.h"
++
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
@@ -348,5 +351,30 @@ new file mode 100644
 +    QTRY_VERIFY(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.empty());
 +}
 +
++
++void TestElectroCadTopologyLifecycle::sceneChangesDuringSuspendedCommandRefreshAfterResume()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    electrocad::EditorCommandBridge bridge(*diagram, topology);
++    Element *added = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_deferred_scene_refresh"));
++    QVERIFY(added);
++
++    bridge.beginTopologyCommand();
++    diagram->addItem(added);
++    QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
++
++    // The projection must not observe a half-finished native command.
++    QVERIFY(topology.model().terminals().empty());
++    bridge.endTopologyCommand();
++
++    // QGraphicsScene::changed may have fired while refresh was suspended.
++    // That notification must be replayed after the command completes.
++    QTRY_COMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++}
 +
 +QTEST_MAIN(TestElectroCadTopologyLifecycle)
