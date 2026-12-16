@@ -173,8 +173,12 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          set -o pipefail
-          ctest --test-dir "$GITHUB_WORKSPACE/build" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
+          set -euo pipefail
+          test_dir="$GITHUB_WORKSPACE/build/qelectrotech"
+          test -f "$test_dir/CTestTestfile.cmake"
+          ctest --test-dir "$test_dir" --show-only 2>&1 | tee "$GITHUB_WORKSPACE/test-list.log"
+          grep -Eq 'Total Tests: [1-9][0-9]*' "$GITHUB_WORKSPACE/test-list.log"
+          ctest --test-dir "$test_dir" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
 
       - name: Verify executable
         shell: msys2 {0}
