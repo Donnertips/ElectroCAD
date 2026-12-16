@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_electrocad_model_roundtrip.cpp
 --- a/tests/qttest/tst_electrocad_model_roundtrip.cpp
 +++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
-@@ -25,0 +26,7 @@
+@@ -25,0 +26,8 @@
 +#include "ElementsCollection/elementslocation.h"
 +#include "ElementsCollection/xmlelementcollection.h"
 +#include "factory/elementfactory.h"
@@ -9,6 +9,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +#include "qetgraphicsitem/element.h"
 +#include "qetgraphicsitem/terminal.h"
 +#include "undocommand/addgraphicsobjectcommand.h"
++#include <QUuid>
 @@ -30,7 +37,8 @@ class TestElectroCadModelRoundTrip : public QObject
  {
      Q_OBJECT
@@ -31,7 +32,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +            "<description><line x1=\"0\" y1=\"-10\" x2=\"0\" y2=\"10\"/>"
 +            "<terminal x=\"0\" y=\"-20\" orientation=\"n\"/>"
 +            "<terminal x=\"0\" y=\"-20\" orientation=\"n\"/>"
-+            "</description></definition>");
++            "</description></definition>").arg(QUuid::createUuid().toString());
 +        if (!definition.setContent(xml)
 +            || !collection->addElementDefinition(QStringLiteral("import"), name,
 +                                                  definition.documentElement())) {
