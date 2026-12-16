@@ -1,0 +1,6 @@
+diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
+--- a/tests/qttest/CMakeLists.txt
++++ b/tests/qttest/CMakeLists.txt
+@@ -536,1 +536,1 @@
+-  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")
++  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")
