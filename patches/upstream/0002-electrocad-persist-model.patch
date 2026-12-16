@@ -9,7 +9,7 @@ diff --git a/sources/diagram.cpp b/sources/diagram.cpp
  #include "itemgroups.h"
  #include "textgrid.h"
  #include "container/qetcontainer.h"
-@@ -??,6 +??,22 @@
+@@ -1611,7 +1611,26 @@
  	document.appendChild(dom_root);
  
 +	// Keep database-owned extensions even when the folio has no graphics.
@@ -32,12 +32,12 @@ diff --git a/sources/diagram.cpp b/sources/diagram.cpp
 +		dom_root.appendChild(dom_model);
 +	}
 +
-+	const bool write_kept = whole_content && !is_copy_command
-+		&& (!m_kept_symbols.isEmpty() || !m_kept_wires.isEmpty());
-+	if (items().isEmpty() && !write_kept)
-+		return(document);
-+
-+@@ -??,8 +??,6 @@
+ 		//What the folio could not load is written back with a whole folio
+ 	const bool write_kept = whole_content && !is_copy_command
+ 			&& (!m_kept_symbols.isEmpty() || !m_kept_wires.isEmpty());
+ 	if (items().isEmpty() && !write_kept)
+ 		return(document);
+@@ -1796,8 +1815,6 @@
  	if (!strip_vector.isEmpty()) {
  		dom_root.appendChild(TerminalStripItemXml::toXml(strip_vector, document));
  	}
