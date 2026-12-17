@@ -127,7 +127,7 @@ old = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")'
 new = '  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")'
 if text.count(old) != 1:
     raise SystemExit(f"Expected exactly one translation output definition, found {text.count(old)}")
-p.write_text(text.replace(old, new), encoding="utf-8", newline="\\n")
+p.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
 PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
