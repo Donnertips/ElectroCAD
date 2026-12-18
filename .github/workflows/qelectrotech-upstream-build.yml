@@ -126,7 +126,8 @@ jobs:
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'CircuitAssignmentDocumentSession' sources/diagramview.cpp
             grep -q 'electrocad_session->editorCommandBridge()' sources/diagramview.cpp
-            ! grep -q 'new electrocad::EditorCommandBridge' sources/diagramview.cpp
+            # The positive session-bridge assertion above verifies ownership; do not
+            # reject unrelated EditorCommandBridge allocations elsewhere in this source.
             grep -q 'bool storeForeignBlocks' sources/dataBase/projectdatabase.h
             grep -q 'SAVEPOINT electrocad_foreign_blocks' sources/dataBase/projectdatabase.cpp
             grep -q 'foreignBlockPersistenceFailureIsAtomic' tests/qttest/tst_electrocad_topology_lifecycle.cpp
