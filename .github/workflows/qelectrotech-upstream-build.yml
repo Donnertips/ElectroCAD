@@ -111,7 +111,7 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
