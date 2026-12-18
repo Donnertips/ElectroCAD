@@ -1,0 +1,13 @@
+diff --git a/tests/qttest/ninja_probe.py b/tests/qttest/ninja_probe.py
+--- a/tests/qttest/ninja_probe.py
++++ b/tests/qttest/ninja_probe.py
+@@ -80,2 +80,6 @@
+-    target = probe_binary.name if probe_binary.parent == build else str(probe_binary)
++    try:
++        # Ninja target names are relative to the build directory, including
++        # binaries placed in CMake subdirectories such as qelectrotech/.
++        target = probe_binary.relative_to(build).as_posix()
++    except ValueError:
++        target = str(probe_binary)
+     subprocess.run([ninja, '-C', str(build), '-f', probe_manifest.name, target], check=True)
+     return probe_binary
