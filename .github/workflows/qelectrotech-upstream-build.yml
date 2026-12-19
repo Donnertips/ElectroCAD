@@ -261,7 +261,7 @@ jobs:
             echo '## Build log tail'
             tail -n 300 build.log 2>/dev/null || true
             echo '## Test log tail'
-            tail -n 200 test.log 2>/dev/null || true
+            echo '## Test failure summary (all matching lines)'\n            grep -nE 'Test #[0-9]+:.*Failed|FAIL!|QFATAL|Totals:|The following tests FAILED|Errors while running CTest' test.log 2>/dev/null || true\n            echo '## Test log tail'\n            tail -n 200 test.log 2>/dev/null || true
           } > "$GITHUB_WORKSPACE/failure-diagnostics.txt"
 
       - name: Upload failure diagnostics
@@ -269,7 +269,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: electrocad-integration-failure-diagnostics
-          path: failure-diagnostics.txt
+          path: |\n            failure-diagnostics.txt\n            test.log\n            test-list.log
           if-no-files-found: warn
 
       - name: Publish failure diagnostics
