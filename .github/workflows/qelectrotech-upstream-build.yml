@@ -1,35 +1,17 @@
 name: QElectroTech integration build
 
-concurrency:
-  group: electrocad-windows-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
+# Keep validation triggers deliberately simple. The previous path-filtered,
+# concurrency-cancelled runs were being recorded without creating a job.
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, feature/native-electrical-connection-tools, feature/circuit-report-export-ui]
-    paths:
-      - "CMakeLists.txt"
-      - "src/electrocad/**"
-      - "patches/upstream/**"
-      - ".github/workflows/qelectrotech-upstream-build.yml"
-      - "docs/INTEGRATION_STRATEGY.md"
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - main
-      - feature/qelectrotech-integration
-      - feature/editor-topology-integration
-      - feature/topology-editor-sync
-      - feature/topology-change-notifications
-      - feature/phase1-editor-model-commands
-      - test/direct-diagram-scene-sync
       - fix/persist-model-before-empty-folio-return
-    paths:
-      - "CMakeLists.txt"
-      - "src/electrocad/**"
-      - "patches/upstream/**"
-      - ".github/workflows/qelectrotech-upstream-build.yml"
-      - "docs/INTEGRATION_STRATEGY.md"
+      - ci/run-registered-windows-tests
 
 permissions:
   contents: read
