@@ -15,6 +15,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
  #include <QTemporaryDir>
  #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
++#include "diagramview.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
 @@ -339,1 +339,128 @@
@@ -50,6 +51,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QETProject project;
 +        Diagram *diagram = project.addNewDiagram();
 +        QVERIFY(diagram);
++        DiagramView diagramView(diagram);
 +        const QString unrelatedBlock =
 +            QStringLiteral("<future-electrocad-data><value>preserve</value></future-electrocad-data>");
 +        project.dataBase()->storeForeignBlocks(
