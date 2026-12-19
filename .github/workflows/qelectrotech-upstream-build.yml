@@ -269,7 +269,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: electrocad-integration-failure-diagnostics
-          path: |\n            failure-diagnostics.txt\n            test.log\n            test-list.log
+          path: |\n            failure-diagnostics.txt\n            test.log\n            test-list.log\n            build/lazy-folios/results.txt\n            build/lazy-folios/edited-lazy.xml\n            build/lazy-folios/edited-usual.xml
           if-no-files-found: warn
 
       - name: Publish failure diagnostics
