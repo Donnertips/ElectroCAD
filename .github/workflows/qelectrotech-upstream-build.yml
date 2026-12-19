@@ -134,7 +134,7 @@ if old_count + new_count != 1:
     )
 if old_count == 1:
     text = text.replace(old, new)
-p.write_text(text, encoding="utf-8", newline="\\n")
+p.write_text(text, encoding="utf-8", newline="\n")
 if p.read_text(encoding="utf-8").count(new) != 1:
     raise SystemExit("Translation output definition verification failed")
 PY
@@ -291,7 +291,13 @@ PY
         uses: actions/upload-artifact@v4
         with:
           name: electrocad-integration-failure-diagnostics
-          path: |\n            failure-diagnostics.txt\n            test.log\n            test-list.log\n            build/lazy-folios/results.txt\n            build/lazy-folios/edited-lazy.xml\n            build/lazy-folios/edited-usual.xml
+          path: |
+            failure-diagnostics.txt
+            test.log
+            test-list.log
+            build/lazy-folios/results.txt
+            build/lazy-folios/edited-lazy.xml
+            build/lazy-folios/edited-usual.xml
           if-no-files-found: warn
 
       - name: Publish failure diagnostics
