@@ -23,6 +23,7 @@ on:
       - feature/topology-change-notifications
       - feature/phase1-editor-model-commands
       - test/direct-diagram-scene-sync
+      - fix/persist-model-before-empty-folio-return
     paths:
       - "CMakeLists.txt"
       - "src/electrocad/**"
@@ -77,6 +78,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-svg
             mingw-w64-ucrt-x86_64-qt6-tools
