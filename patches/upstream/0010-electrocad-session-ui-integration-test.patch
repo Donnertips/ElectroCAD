@@ -9,10 +9,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -35,6 +35,9 @@
- #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
- #include "../../../src/electrocad/circuitassignmentdocumentstore.h"
- #include "diagramview.h"
+@@ -18,1 +18,8 @@
+ #include "tst_electrocad_topology_lifecycle.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
 +#include "../../../src/electrocad/circuitassignmentdialog.h"
 +#include <QComboBox>
@@ -20,8 +18,6 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include <QListWidget>
 +#include <QSqlQuery>
 +#include <QSqlError>
- #include "../../../src/electrocad/editorcommandbridge.h"
- #include "../../../src/electrocad/qetdiagramtopology.h"
 @@ -465,1 +468,24 @@
 +void TestElectroCadTopologyLifecycle::documentSessionOwnsEditorAndDialog()
 +{
