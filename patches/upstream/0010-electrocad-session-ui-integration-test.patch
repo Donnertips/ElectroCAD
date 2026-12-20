@@ -9,8 +9,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -40,1 +40,3 @@
- #include "diagramview.h"
+@@ -37,1 +37,3 @@
+ #include "../../../src/electrocad/circuitassignmentdocumentstore.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
 +#include "../../../src/electrocad/circuitassignmentdialog.h"
 @@ -465,1 +468,24 @@
