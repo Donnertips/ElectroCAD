@@ -52,6 +52,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        Diagram *diagram = project.addNewDiagram();
 +        QVERIFY(diagram);
 +        DiagramView diagramView(diagram);
+        // Establish a clean native undo baseline after view initialization.
+        diagram->undoStack().setClean();
 +        const QString unrelatedBlock =
 +            QStringLiteral("<future-electrocad-data><value>preserve</value></future-electrocad-data>");
 +        project.dataBase()->storeForeignBlocks(
