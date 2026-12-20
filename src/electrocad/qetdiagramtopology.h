@@ -43,6 +43,7 @@ private:
     ElectricalModel m_model;
     ModelChange m_last_change;
     std::uint64_t m_revision = 0;
+    std::uint64_t m_refresh_generation = 0;
     std::function<void()> m_changed_callback;
     bool m_refresh_pending = false;
     bool m_refresh_deferred = false;
