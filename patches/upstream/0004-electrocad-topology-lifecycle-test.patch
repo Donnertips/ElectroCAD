@@ -65,6 +65,7 @@ new file mode 100644
 +#include <QSignalSpy>
 +#include <QJsonDocument>
 +#include <QDomDocument>
++#include <QSqlError>
 +#include <QUuid>
 +
 +#include "tst_electrocad_topology_lifecycle.h"
