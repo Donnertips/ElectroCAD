@@ -9,15 +9,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -18,1 +18,8 @@
- #include "tst_electrocad_topology_lifecycle.h"
+@@ -38,4 +38,6 @@
+ #include "../../../src/electrocad/electricalmodel.h"
+ #include <QTemporaryDir>
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
 +#include "../../../src/electrocad/circuitassignmentdialog.h"
-+#include <QComboBox>
-+#include <QPushButton>
-+#include <QListWidget>
-+#include <QSqlQuery>
-+#include <QSqlError>
+ #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
 @@ -465,1 +468,24 @@
 +void TestElectroCadTopologyLifecycle::documentSessionOwnsEditorAndDialog()
 +{
