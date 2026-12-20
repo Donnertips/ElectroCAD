@@ -121,7 +121,7 @@ jobs:
           p.write_text(text, encoding="utf-8", newline="\n")
           if p.read_text(encoding="utf-8").count(new) != 1:
               raise SystemExit("Translation output definition verification failed")
-PY
+          PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
