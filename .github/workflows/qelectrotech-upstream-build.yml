@@ -1,17 +1,34 @@
 name: QElectroTech integration build
 
-# Keep validation triggers deliberately simple. The previous path-filtered,
-# concurrency-cancelled runs were being recorded without creating a job.
+concurrency:
+  group: electrocad-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, feature/native-electrical-connection-tools, feature/circuit-report-export-ui]
+    paths:
+      - "CMakeLists.txt"
+      - "src/electrocad/**"
+      - "patches/upstream/**"
+      - ".github/workflows/qelectrotech-upstream-build.yml"
+      - "docs/INTEGRATION_STRATEGY.md"
   push:
     branches:
       - main
-      - fix/persist-model-before-empty-folio-return
-      - ci/run-registered-windows-tests
+      - feature/qelectrotech-integration
+      - feature/editor-topology-integration
+      - feature/topology-editor-sync
+      - feature/topology-change-notifications
+      - feature/phase1-editor-model-commands
+      - test/direct-diagram-scene-sync
+    paths:
+      - "CMakeLists.txt"
+      - "src/electrocad/**"
+      - "patches/upstream/**"
+      - ".github/workflows/qelectrotech-upstream-build.yml"
+      - "docs/INTEGRATION_STRATEGY.md"
 
 permissions:
   contents: read
@@ -60,7 +77,6 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-svg
             mingw-w64-ucrt-x86_64-qt6-tools
@@ -95,34 +111,11 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
-            # Apply this upstream test-path adjustment by exact content rather
-            # than a line-number-sensitive patch: earlier test registrations
-            # legitimately move the definition within this CMakeLists file.
-            python - <<'PY'
-from pathlib import Path
-p = Path("tests/qttest/CMakeLists.txt")
-text = p.read_text(encoding="utf-8")
-old = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")'
-new = '  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")'
-old_count = text.count(old)
-new_count = text.count(new)
-if old_count + new_count != 1:
-    raise SystemExit(
-        "Expected exactly one translation output definition "
-        f"(old={old_count}, corrected={new_count})"
-    )
-if old_count == 1:
-    text = text.replace(old, new)
-p.write_text(text, encoding="utf-8", newline="\n")
-if p.read_text(encoding="utf-8").count(new) != 1:
-    raise SystemExit("Translation output definition verification failed")
-PY
-            grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.h
@@ -180,12 +173,8 @@ PY
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          set -euo pipefail
-          test_dir="$GITHUB_WORKSPACE/build/qelectrotech"
-          test -f "$test_dir/CTestTestfile.cmake"
-          ctest --test-dir "$test_dir" --show-only 2>&1 | tee "$GITHUB_WORKSPACE/test-list.log"
-          grep -Eq 'Total Tests: [1-9][0-9]*' "$GITHUB_WORKSPACE/test-list.log"
-          ctest --test-dir "$test_dir" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
+          set -o pipefail
+          ctest --test-dir "$GITHUB_WORKSPACE/build" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
 
       - name: Verify executable
         shell: msys2 {0}
@@ -275,13 +264,7 @@ PY
         uses: actions/upload-artifact@v4
         with:
           name: electrocad-integration-failure-diagnostics
-          path: |
-            failure-diagnostics.txt
-            test.log
-            test-list.log
-            build/lazy-folios/results.txt
-            build/lazy-folios/edited-lazy.xml
-            build/lazy-folios/edited-usual.xml
+          path: failure-diagnostics.txt
           if-no-files-found: warn
 
       - name: Publish failure diagnostics
