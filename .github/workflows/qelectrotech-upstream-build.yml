@@ -104,23 +104,23 @@ jobs:
             # than a line-number-sensitive patch: earlier test registrations
             # legitimately move the definition within this CMakeLists file.
             python - <<'PY'
-from pathlib import Path
-p = Path("tests/qttest/CMakeLists.txt")
-text = p.read_text(encoding="utf-8")
-old = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")'
-new = '  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")'
-old_count = text.count(old)
-new_count = text.count(new)
-if old_count + new_count != 1:
-    raise SystemExit(
-        "Expected exactly one translation output definition "
-        f"(old={old_count}, corrected={new_count})"
-    )
-if old_count == 1:
-    text = text.replace(old, new)
-p.write_text(text, encoding="utf-8", newline="\n")
-if p.read_text(encoding="utf-8").count(new) != 1:
-    raise SystemExit("Translation output definition verification failed")
+          from pathlib import Path
+          p = Path("tests/qttest/CMakeLists.txt")
+          text = p.read_text(encoding="utf-8")
+          old = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")'
+          new = '  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")'
+          old_count = text.count(old)
+          new_count = text.count(new)
+          if old_count + new_count != 1:
+              raise SystemExit(
+                  "Expected exactly one translation output definition "
+                  f"(old={old_count}, corrected={new_count})"
+              )
+          if old_count == 1:
+              text = text.replace(old, new)
+          p.write_text(text, encoding="utf-8", newline="\n")
+          if p.read_text(encoding="utf-8").count(new) != 1:
+              raise SystemExit("Translation output definition verification failed")
 PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
