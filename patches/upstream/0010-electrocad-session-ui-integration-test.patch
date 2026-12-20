@@ -9,12 +9,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -38,4 +38,6 @@
- #include "../../../src/electrocad/electricalmodel.h"
- #include <QTemporaryDir>
+@@ -40,1 +40,3 @@
+ #include "diagramview.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
 +#include "../../../src/electrocad/circuitassignmentdialog.h"
- #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
 @@ -465,1 +468,24 @@
 +void TestElectroCadTopologyLifecycle::documentSessionOwnsEditorAndDialog()
 +{
@@ -65,4 +63,4 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
 +}
 +
- QTEST_MAIN(TestElectroCadTopologyLifecycle)
++QTEST_MAIN(TestElectroCadTopologyLifecycle)
