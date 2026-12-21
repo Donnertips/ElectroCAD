@@ -131,6 +131,9 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QCOMPARE(reopened.state(), QETProject::Ok);
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
++        // Force the lazy folio to import its XML before inspecting its
++        // database-owned foreign blocks and session-backed assignments.
++        DiagramView reopenedView(diagrams.first());
 +        const QStringList reopenedBlocks =
 +            reopened.dataBase()->foreignBlocks(diagrams.first()->uuid().toString());
 +        QVERIFY(reopenedBlocks.contains(QStringLiteral(
