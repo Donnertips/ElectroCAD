@@ -76,7 +76,8 @@ new file mode 100644
 +
 +    Diagram *restored = project.addNewDiagram();
 +    QVERIFY(restored);
-+    QVERIFY(restored->initFromXml(saved.documentElement(), QPointF(), true));
++    QDomElement savedRoot = saved.documentElement();
+    QVERIFY(restored->initFromXml(savedRoot, QPointF(), true));
 +    QCOMPARE(restored->uuid(), originalUuid);
 +
 +    const QDomDocument resaved = restored->toXml();
