@@ -54,18 +54,17 @@ new file mode 100644
 +    Q_OBJECT
 +
 +private slots:
-+    void folioUuidAndModelNodeRoundTrip();
++    void folioModelNodeRoundTrip();
 +    void projectSaveCloseReopenRestoresElectricalModel();
 +};
 +
-+void TestElectroCadModelRoundTrip::folioUuidAndModelNodeRoundTrip()
++void TestElectroCadModelRoundTrip::folioModelNodeRoundTrip()
 +{
 +    QETProject project;
 +    Diagram *original = project.addNewDiagram();
 +    QVERIFY(original);
 +
-+    const QUuid originalUuid = original->uuid();
-+    QDomDocument saved = original->toXml();
++    const QDomDocument saved = original->toXml();
 +    QVERIFY(!saved.isNull());
 +
 +    const QDomElement modelNode =
@@ -74,16 +73,13 @@ new file mode 100644
 +    const QString modelJson = modelNode.text();
 +    QVERIFY(QJsonDocument::fromJson(modelJson.toUtf8()).isObject());
 +
-+    Diagram *restored = project.addNewDiagram();
-+    QVERIFY(restored);
-+    QDomElement savedRoot = saved.documentElement();
-+    QVERIFY(restored->initFromXml(savedRoot, QPointF(), true));
-+    QCOMPARE(restored->uuid(), originalUuid);
-+
-+    const QDomDocument resaved = restored->toXml();
-+    QVERIFY(!resaved.isNull());
++    // Verify the actual XML serialization round-trip. Importing this XML into
++    // an already-created Diagram is not a project reopen and must not be used
++    // to assert that the destination object's identity is replaced.
++    QDomDocument reopenedXml;
++    QVERIFY(reopenedXml.setContent(saved.toByteArray()));
 +    const QDomElement restoredModel =
-+        resaved.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
++        reopenedXml.documentElement().firstChildElement(QStringLiteral("electrocad-model"));
 +    QVERIFY(!restoredModel.isNull());
 +    QCOMPARE(restoredModel.text(), modelJson);
 +}
@@ -95,11 +91,13 @@ new file mode 100644
 +    const QString projectPath =
 +        temporaryDirectory.filePath(QStringLiteral("electrocad-roundtrip.qet"));
 +    QETProject::setBackupEnabled(false);
++    QUuid originalUuid;
 +
 +    {
 +        QETProject project;
 +        Diagram *diagram = project.addNewDiagram();
 +        QVERIFY(diagram);
++        originalUuid = diagram->uuid();
 +        project.setFilePath(projectPath);
 +
 +        const QETResult writeResult = project.write();
@@ -111,6 +109,7 @@ new file mode 100644
 +        QCOMPARE(reopened.state(), QETProject::Ok);
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
++        QCOMPARE(diagrams.first()->uuid(), originalUuid);
 +
 +        electrocad::QetDiagramTopology topology(*diagrams.first());
 +        QVERIFY(topology.restoredFromPersistence());
