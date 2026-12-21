@@ -42,6 +42,7 @@ new file mode 100644
 +#include <QtTest>
 +#include <QJsonDocument>
 +#include <QTemporaryDir>
++#include <QUuid>
 +
 +#include "diagram.h"
 +#include "qetproject.h"
