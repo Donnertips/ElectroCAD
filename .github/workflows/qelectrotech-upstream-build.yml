@@ -123,8 +123,6 @@ jobs:
               raise SystemExit("Translation output definition verification failed")
           PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang"' tests/qttest/CMakeLists.txt
-            test -f "$GITHUB_WORKSPACE/build/qelectrotech/lang/qet_en.qm"
-            test -f "$GITHUB_WORKSPACE/build/qelectrotech/lang/qet_es.qm"
             git add --intent-to-add tests/qttest/lazy_folios_probe.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
@@ -177,6 +175,20 @@ jobs:
         run: |
           set -o pipefail
           cmake --build "$GITHUB_WORKSPACE/build" --parallel "$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Verify generated test translations
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          for translation in qet_en.qm qet_es.qm; do
+            path="$GITHUB_WORKSPACE/build/qelectrotech/lang/$translation"
+            test -s "$path" || {
+              echo "Missing generated test translation: $path"
+              find "$GITHUB_WORKSPACE/build" -type f -name "$translation" -print
+              exit 1
+            }
+            echo "Verified generated translation: $path"
+          done
 
       - name: Run unit tests
         shell: msys2 {0}
