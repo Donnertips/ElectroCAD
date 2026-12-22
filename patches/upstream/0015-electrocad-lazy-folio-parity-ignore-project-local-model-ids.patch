@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe.cpp
 --- a/tests/qttest/lazy_folios_probe.cpp
 +++ b/tests/qttest/lazy_folios_probe.cpp
-@@ -257,3 +257,8 @@
+@@ -257,4 +257,9 @@
  static QStringList sortedLines(QString xml, const QString &path)
  {
  	QFile file(path); file.open(QIODevice::ReadOnly);
@@ -11,6 +11,7 @@ diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe
 +			QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
 +			QRegularExpression::DotMatchesEverythingOption);
 +	xml.remove(model_re);
+ 	const QString before = QString::fromUtf8(file.readAll());
 @@ -558,2 +563,9 @@
  			auto known = [&before](QString xml) {
 +				// Independently opened projects regenerate their local model IDs.
