@@ -11,3 +11,15 @@ diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe
 +					QRegularExpression::DotMatchesEverythingOption);
 +			xml.remove(model_re);
  			QString out;
+diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe.cpp
+--- a/tests/qttest/lazy_folios_probe.cpp
++++ b/tests/qttest/lazy_folios_probe.cpp
+@@ -619,6 +619,10 @@
+ 		auto lines = [&before](QString text) {
++			// The second lazy/eager comparison also serializes independent
++			// projects. Their ElectroCAD model IDs are intentionally local.
++			static const QRegularExpression model_re(
++					QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
++					QRegularExpression::DotMatchesEverythingOption);
++			text.remove(model_re);
+ 			for (auto it = uuid_re.globalMatch(QString(text)) ; it.hasNext() ; ) {
