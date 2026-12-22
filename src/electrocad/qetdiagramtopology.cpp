@@ -92,10 +92,14 @@ void QetDiagramTopology::setSuspended(bool suspended)
 
     m_suspended = suspended;
     if (!m_suspended && m_refresh_deferred) {
-        // Scene notifications can arrive during a grouped QUndoStack command.
-        // Schedule one refresh after the complete command has settled.
+        // The native QUndoStack command has now completed. Reconcile
+        // synchronously so the model cannot remain stale between the end of
+        // the command and the next event-loop turn. Invalidate an older
+        // queued scene refresh to avoid a duplicate notification.
         m_refresh_deferred = false;
-        scheduleRefresh();
+        ++m_refresh_generation;
+        m_refresh_pending = false;
+        refreshNow();
     }
 }
 
@@ -115,7 +119,11 @@ void QetDiagramTopology::scheduleRefresh()
     }
 
     m_refresh_pending = true;
-    QTimer::singleShot(0, this, [this]() {
+    const std::uint64_t generation = ++m_refresh_generation;
+    QTimer::singleShot(0, this, [this, generation]() {
+        if (generation != m_refresh_generation) {
+            return;
+        }
         m_refresh_pending = false;
         if (m_suspended) {
             m_refresh_deferred = true;
