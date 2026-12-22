@@ -1,17 +1,13 @@
 diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe.cpp
 --- a/tests/qttest/lazy_folios_probe.cpp
 +++ b/tests/qttest/lazy_folios_probe.cpp
-@@ -24882,6 +24882,12 @@
- 			const QString before = QString::fromUtf8(saved.readAll());
- 			static const QRegularExpression uuid_re(QStringLiteral("uuid=\\\"(\\\\{[0-9a-f-]{36}\\\\})\\\""));
+@@ -24884,2 +24884,8 @@
  			auto known = [&before](QString xml) {
-+				// The two projects are opened independently, so ElectroCAD's
-+				// persisted model contains different project-local UUIDs even
-+				// when the native QET folio content is equivalent. Model
-+				// round-trip and topology are covered by dedicated ElectroCAD
-+				// tests; this probe compares QET's lazy/eager XML serialization.
-+				static const QRegularExpression model_re(QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
-+																 QRegularExpression::DotMatchesEverythingOption);
++				// Independently opened projects have different ElectroCAD model IDs.
++				// This upstream probe compares QET lazy/eager serialization; model
++				// persistence and topology are covered by dedicated ElectroCAD tests.
++				static const QRegularExpression model_re(
++						QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
++						QRegularExpression::DotMatchesEverythingOption);
 +				xml.remove(model_re);
  				QString out;
- 				qsizetype at = 0;
