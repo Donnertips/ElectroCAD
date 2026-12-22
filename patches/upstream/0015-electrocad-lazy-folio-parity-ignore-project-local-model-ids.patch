@@ -1,13 +1,30 @@
 diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe.cpp
 --- a/tests/qttest/lazy_folios_probe.cpp
 +++ b/tests/qttest/lazy_folios_probe.cpp
-@@ -558,6 +558,11 @@
- 		auto known = [&before](QString xml) {
-+			// Independently opened projects regenerate their local model IDs.
-+			// Ignore that project-local block in the lazy/eager parity check;
-+			// dedicated ElectroCAD round-trip tests cover its persistence.
-+			static const QRegularExpression model_re(
-+					QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
-+					QRegularExpression::DotMatchesEverythingOption);
-+			xml.remove(model_re);
- 			QString out;
+@@ -257,3 +257,8 @@
+ static QStringList sortedLines(QString xml, const QString &path)
+ {
+ 	QFile file(path); file.open(QIODevice::ReadOnly);
++	// Independently opened projects regenerate their project-local model ids.
++	// The ElectroCAD model block is covered by dedicated round-trip tests.
++	static const QRegularExpression model_re(
++			QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
++			QRegularExpression::DotMatchesEverythingOption);
++	xml.remove(model_re);
+@@ -558,2 +563,9 @@
+ 			auto known = [&before](QString xml) {
++				// Independently opened projects regenerate their local model IDs.
++				// Ignore that project-local block in the lazy/eager parity check;
++				// dedicated ElectroCAD round-trip tests cover its persistence.
++				static const QRegularExpression model_re(
++						QStringLiteral("<electrocad-model>.*?</electrocad-model>"),
++						QRegularExpression::DotMatchesEverythingOption);
++				xml.remove(model_re);
+ 				QString out;
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -578,2 +578,3 @@
+         // database-owned foreign blocks and session-backed assignments.
++        reopened.buildFolioToShow(diagrams.first());
+         DiagramView reopenedView(diagrams.first());
