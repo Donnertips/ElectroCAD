@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe.cpp
 --- a/tests/qttest/lazy_folios_probe.cpp
 +++ b/tests/qttest/lazy_folios_probe.cpp
-@@ -24884,2 +24884,8 @@
+@@ -558,2 +558,8 @@
  			auto known = [&before](QString xml) {
 +				// Independently opened projects have different ElectroCAD model IDs.
 +				// This upstream probe compares QET lazy/eager serialization; model
