@@ -108,7 +108,7 @@ jobs:
           p = Path("tests/qttest/CMakeLists.txt")
           text = p.read_text(encoding="utf-8")
           old = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/lang")'
-          new = '  QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang")'
+          new = '  QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang")'
           old_count = text.count(old)
           new_count = text.count(new)
           if old_count + new_count != 1:
@@ -122,7 +122,9 @@ jobs:
           if p.read_text(encoding="utf-8").count(new) != 1:
               raise SystemExit("Translation output definition verification failed")
           PY
-            grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${PROJECT_BINARY_DIR}/lang"' tests/qttest/CMakeLists.txt
+            grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang"' tests/qttest/CMakeLists.txt
+            test -f "$GITHUB_WORKSPACE/build/qelectrotech/lang/qet_en.qm"
+            test -f "$GITHUB_WORKSPACE/build/qelectrotech/lang/qet_es.qm"
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.h
