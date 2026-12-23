@@ -22,6 +22,24 @@ diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe
 +						QRegularExpression::DotMatchesEverythingOption);
 +				xml.remove(model_re);
  				QString out;
+@@ -655,4 +668,16 @@
+ 				return list;
+ 			};
+-			const QStringList la = lines(saved(edited)), lb = lines(saved(usual_edited));
++			// The project-local ElectroCAD model block is regenerated on every
++			// independent open; dedicated round-trip tests cover its persistence.
++			auto without_model = [](QString text) {
++				static const QString open = QStringLiteral("<electrocad-model>");
++				static const QString close = QStringLiteral("</electrocad-model>");
++				for (qsizetype from = text.indexOf(open); from >= 0; from = text.indexOf(open, from)) {
++					const qsizetype to = text.indexOf(close, from);
++					if (to < 0) break;
++					text.remove(from, to + close.size() - from);
++				}
++				return text;
++			};
++			const QStringList la = lines(without_model(saved(edited))), lb = lines(without_model(saved(usual_edited)));
+ 			if (la != lb) {
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
