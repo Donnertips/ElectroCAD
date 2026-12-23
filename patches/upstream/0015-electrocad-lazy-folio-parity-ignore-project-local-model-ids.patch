@@ -43,25 +43,23 @@ diff --git a/tests/qttest/lazy_folios_probe.cpp b/tests/qttest/lazy_folios_probe
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -571,4 +571,13 @@
-         project.setFilePath(projectPath);
-+        qWarning() << "DIAG before write:" << project.dataBase()->foreignBlocks(diagram->uuid().toString());
-         const QETResult writeResult = project.write();
-         QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
-+        {
-+            QFile diagFile(projectPath);
-+            const bool diagOpened = diagFile.open(QIODevice::ReadOnly);
-+            const QByteArray diagBytes = diagFile.readAll();
-+            qWarning() << "DIAG file opened" << diagOpened << "size" << diagBytes.size()
-+                       << "has future block" << diagBytes.contains("future-electrocad-data")
-+                       << "has assignments" << diagBytes.contains("electrocad-circuit-assignments");
-+        }
-     }
-@@ -578,6 +587,7 @@
+@@ -578,6 +578,14 @@
          // database-owned foreign blocks and session-backed assignments.
 +        reopened.buildFolioToShow(diagrams.first());
          DiagramView reopenedView(diagrams.first());
          const QStringList reopenedBlocks =
              reopened.dataBase()->foreignBlocks(diagrams.first()->uuid().toString());
-+        qWarning() << "DIAG reopened blocks:" << reopenedBlocks << "uuid" << diagrams.first()->uuid() << "loaded" << diagrams.first()->isLoaded();
-         QVERIFY(reopenedBlocks.contains(QStringLiteral(
+-        QVERIFY(reopenedBlocks.contains(QStringLiteral(
+-            "<future-electrocad-data><value>preserve</value></future-electrocad-data>")));
++        // The block is re-read with the file's indentation between its tags:
++        // compare its content, not its whitespace.
++        bool futureBlockPreserved = false;
++        for (QString block : reopenedBlocks) {
++            block.remove(QLatin1Char('\n')).remove(QLatin1Char('\r'))
++                .remove(QLatin1Char('\t')).remove(QLatin1Char(' '));
++            if (block == QStringLiteral(
++                    "<future-electrocad-data><value>preserve</value></future-electrocad-data>"))
++                futureBlockPreserved = true;
++        }
++        QVERIFY2(futureBlockPreserved,
++                 qPrintable(reopenedBlocks.join(QStringLiteral(" | "))));
