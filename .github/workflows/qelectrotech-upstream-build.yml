@@ -227,6 +227,24 @@ jobs:
           echo "Packaged executable: $exe"
           find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
 
+          # Qt's deployment step copies optional database drivers even though
+          # this application package does not provide the external client
+          # runtimes for Firebird, MariaDB/MySQL, or PostgreSQL. Do not ship
+          # unusable drivers: keep the SQLite driver and remove only these
+          # optional backends. The recursive audit below verifies the result.
+          sql_driver_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins/sqldrivers"
+          if [ -d "$sql_driver_dir" ]; then
+            for optional_driver in qsqlibase.dll qsqlmysql.dll qsqlpsql.dll; do
+              if [ -f "$sql_driver_dir/$optional_driver" ]; then
+                rm "$sql_driver_dir/$optional_driver"
+                echo "Excluded optional SQL driver without packaged client runtime: $optional_driver"
+              fi
+            done
+          fi
+          if [ -f "$sql_driver_dir/qsqlite.dll" ]; then
+            echo "Retained Qt SQLite driver"
+          fi
+
       - name: Audit packaged executable recursive DLL imports
         shell: msys2 {0}
         run: |
