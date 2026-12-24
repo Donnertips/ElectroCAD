@@ -20,15 +20,16 @@ Base da auditoria: `main` em `95b5d8f4b4491e5ee81e279def7711a620506124`.
 
 Os valores ahead/behind foram obtidos por comparação direta de cada HEAD com a main, não por estimativa. Uma branch muito atrás pode conter alterações úteis, mas não constitui trabalho atual pronto para merge.
 
-## PRs abertas a reavaliar
+## PRs antigas de CI reavaliadas
 
-- #85 — testes Windows registados: a descrição e os comentários contêm resultados de dezembro anteriores à PR #94. Não assumir que os testes/patches continuam necessários.
-- #86 — smoke test do pacote fora do PATH MSYS2: a evidência histórica não chegou ao passo de smoke test porque CTest falhou antes. Reavaliar e atualizar para executar sobre a main atual.
+- #85 — fechada sem merge em 2026-12-24. A proteção de descoberta CTest já está presente no workflow da main e foi validada com 332/332 testes no run `51542636857`. A branch antiga estava 77 commits atrás.
+- #86 — fechada sem merge em 2026-12-24. O smoke test não chegou a executar na branch antiga porque CTest falhou antes. A lógica de smoke test foi portada para a PR #99, sobre a linha atual, e será validada no mesmo run que a auditoria recursiva.
+- #99 — aberta; adiciona auditoria recursiva PE e teste de arranque da aplicação instalada sem PATH MSYS2. O run `51567955518` está em execução e o run `51568704121` está na fila; ainda não declarar validado.
 - #89 — documentação antiga: o comentário mais recente indica que o conteúdo ficou obsoleto após a PR #94; não usar como fonte do estado atual.
 
 ## Próximas tarefas independentes recomendadas
 
-1. Revalidar o pacote em instalação Windows limpa, com auditoria recursiva de DLLs e execução real do binário fora do PATH MSYS2.
+1. Concluir a validação do pacote Windows com auditoria recursiva de DLLs e execução real do binário fora do PATH MSYS2 (PR #99).
 2. Criar/validar fixtures de projetos QET de referência com proveniência/licença e testes de abrir, guardar, reabrir e exportar.
 3. Fechar os casos de sincronização ainda não cobertos: movimentos/alterações de terminais, Undo/Redo externo, operações concorrentes de cena e estabilidade de identidade em projetos legados.
 4. Só depois avançar com editor unifilar/multifilar, numeração, potenciais e biblioteca IEC.
