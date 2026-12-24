@@ -52,9 +52,9 @@ A integração do round-trip não vazio está agora validada pela suite de integ
 - [x] Recuperação do modelo serializado a partir dos blocos estrangeiros da folha na base de dados do QElectroTech, com rejeição explícita de dados corrompidos e teste de integração.
 - [x] Reconciliação imediata do snapshot persistido com a topologia nativa ao abrir a folha; snapshots divergentes são substituídos pela projeção atual do diagrama, sem bloquear o projeto nem ocultar blocos corrompidos (PR #81; CI Windows x64 da PR run 49611354262).
 - [x] Teste real de guardar, fechar e reabrir em disco um projeto vazio, com recuperação do modelo serializado (PR #23).
-- [ ] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs; a cobertura adicional está na PR #94 (patches 0003/0006) e aguarda conclusão dos testes Windows x64. Não declarar validado com base no run anterior, que falhou antes de executar CTest.
+- [x] Teste de round-trip em disco de projeto não vazio com símbolos, terminais e condutor reais, confirmando a recuperação da topologia e dos UUIDs (PR #94; Windows x64 run 51520451394, 332/332 testes aprovados).
 - [ ] Migração/estabilidade dos IDs ElectroCAD em projetos reais existentes e compatibilidade entre versões.
-- [ ] Deployment de Qt, recursos, traduções, elementos e modelos. O workflow instala o pacote e publica um artefacto de pré-visualização; a auditoria dos imports DLL diretos do executável está integrada (PR #84; run 49661798179), mas falta validação recursiva de dependências e arranque numa instalação Windows limpa.
+- [ ] Deployment de Qt, recursos, traduções, elementos e modelos. A auditoria recursiva passou no run Windows x64 51567955518 (60 PE, 59 DLLs, zero dependências em falta/duplicadas/erros); falta concluir no mesmo run a validação do arranque do executável instalado fora do PATH MSYS2 (PR #99, run 51568704121 em execução).
 - [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta. Matriz de cenários e critérios: [PHASE1_REFERENCE_PROJECT_VALIDATION.md](PHASE1_REFERENCE_PROJECT_VALIDATION.md).
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [ ] Potenciais e continuidade elétrica, incluindo modelos funcionais validados de aparelhos.
