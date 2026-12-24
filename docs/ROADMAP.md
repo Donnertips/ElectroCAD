@@ -17,8 +17,10 @@ Estado: **a integração nativa, gestão de atribuições, edição de ligaçõe
 - PR #94 integrada. Run `51520451394`, commit `65ac77cee08f246d0c6fc12e9bfd922f28e01469`: aplicação dos patches, configuração, build, traduções, CTest (332/332), verificação do executável, instalação, auditoria dos imports DLL diretos e publicação do artefacto concluídos com sucesso.
 - PR #96 fechada sem merge: a normalização lazy/eager foi incorporada na PR #94; a branch antiga não deve ser integrada, para evitar duplicação.
 - PR #97 integrada; a documentação que antecedia a integração da PR #94 ficou desatualizada e é substituída por este estado.
-- Runs da main `51542121628` e `51542636857` estavam ainda em execução no momento desta atualização; não são evidência adicional concluída.
-- PRs #85 e #86 continuam abertas e antigas; os respetivos runs documentados anteriormente não validaram o pacote sem toolchain. Reavaliar os seus diffs face à main antes de qualquer integração.
+- Runs da main `51542121628` e `51542636857` concluíram com sucesso; a execução `51542636857` confirmou a suite Windows atual.
+- PR #85 foi fechada sem merge: a proteção de descoberta CTest que propunha já está no workflow da main (diretório `build/qelectrotech`, ficheiro `CTestTestfile.cmake`, descoberta não vazia e execução com timeout).
+- PR #86 foi fechada sem merge porque a sua branch estava desatualizada; o smoke test do executável instalado foi portado para a PR #99.
+- PR #99 acrescenta auditoria recursiva de imports PE, exclusão dos drivers SQL opcionais sem runtimes cliente e smoke test do executável sem PATH MSYS2. O run `51567955518` ainda está a compilar e o run `51568704121` está na fila; nenhum valida ainda a nova combinação.
 - As branches antigas de sincronização/commands/Windows foram comparadas com a main e estão significativamente divergentes (125–130 commits atrás). Não fazer merge direto nem cherry-pick sem rebase, revisão e CI Windows.
 
 A integração do round-trip não vazio está agora validada pela suite de integração da PR #94; a validação de projetos de referência completos (fixtures com proveniência/licença, exportações e cenários multifilar) continua pendente. A auditoria recursiva de DLLs e o arranque em Windows limpo continuam pendentes. A base upstream Qt6/KF6 permanece experimental.**
