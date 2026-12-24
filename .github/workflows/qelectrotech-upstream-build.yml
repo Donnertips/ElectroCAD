@@ -227,34 +227,13 @@ jobs:
           echo "Packaged executable: $exe"
           find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
 
-      - name: Audit packaged executable direct DLL imports
+      - name: Audit packaged executable recursive DLL imports
         shell: msys2 {0}
         run: |
           set -euo pipefail
-          exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
-          exe_dir="$(dirname "$exe")"
-          report="$GITHUB_WORKSPACE/runtime-dependencies.txt"
-          : > "$report"
-          objdump -p "$exe" | awk '/DLL Name:/ {print $3}' | sort -fu | while IFS= read -r dll; do
-            lower="$(printf '%s' "$dll" | tr '[:upper:]' '[:lower:]')"
-            if [[ "$lower" == api-ms-win-* || "$lower" == ext-ms-win-* ]]; then
-              printf 'OS API contract: %s\n' "$dll" >> "$report"
-            elif [[ -f "$exe_dir/$dll" ]]; then
-              printf 'Packaged: %s\n' "$dll" >> "$report"
-            elif [[ -f "/ucrt64/bin/$dll" ]]; then
-              printf 'MSYS2 runtime: %s\n' "$dll" >> "$report"
-            elif [[ -f "/c/Windows/System32/$dll" ]]; then
-              printf 'Windows system: %s\n' "$dll" >> "$report"
-            else
-              printf 'MISSING: %s\n' "$dll" >> "$report"
-            fi
-          done
-          cat "$report"
-          if grep -q '^MISSING:' "$report"; then
-            echo 'The packaged executable has unresolved direct DLL imports.'
-            exit 1
-          fi
-          test -s "$report"
+          python "$GITHUB_WORKSPACE/ci/audit_windows_runtime.py" \
+            --package-dir "$GITHUB_WORKSPACE/package" \
+            --report "$GITHUB_WORKSPACE/runtime-dependencies.txt"
 
       - name: Collect failure diagnostics
         if: failure()
