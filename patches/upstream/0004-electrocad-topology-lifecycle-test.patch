@@ -41,7 +41,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,352 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -65,6 +65,7 @@ new file mode 100644
 +#include <QSignalSpy>
 +#include <QJsonDocument>
 +#include <QDomDocument>
++#include <QSqlError>
 +#include <QUuid>
 +
 +#include "tst_electrocad_topology_lifecycle.h"
@@ -139,7 +140,7 @@ new file mode 100644
 +    QCOMPARE(refreshed.count(), 1);
 +
 +    bridge.endTopologyCommand();
-+    QCOMPARE(refreshed.count(), 2);
++    QTRY_COMPARE(refreshed.count(), 2);
 +}
 +
 +void TestElectroCadTopologyLifecycle::undoStackNotificationSchedulesRefresh()

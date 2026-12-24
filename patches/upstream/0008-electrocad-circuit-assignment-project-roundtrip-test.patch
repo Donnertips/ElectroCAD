@@ -10,14 +10,17 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -35,5 +35,6 @@
+@@ -35,5 +35,9 @@
  #include "../../../src/electrocad/electricalmodel.h"
  #include <QTemporaryDir>
  #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentstore.h"
++#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
++#include "../../../src/electrocad/circuitassignmentdialog.h"
++#include "diagramview.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -339,1 +339,128 @@
+@@ -339,1 +339,135 @@
  }
 +void TestElectroCadTopologyLifecycle::circuitAssignmentsSurviveProjectSaveCloseReopen()
 +{
@@ -50,6 +53,10 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QETProject project;
 +        Diagram *diagram = project.addNewDiagram();
 +        QVERIFY(diagram);
++        DiagramView diagramView(diagram);
++        // Establish a clean native undo baseline after view initialization.
++        diagram->undoStack().setClean();
++
 +        const QString unrelatedBlock =
 +            QStringLiteral("<future-electrocad-data><value>preserve</value></future-electrocad-data>");
 +        project.dataBase()->storeForeignBlocks(
@@ -124,6 +131,9 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QCOMPARE(reopened.state(), QETProject::Ok);
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
++        // Force the lazy folio to import its XML before inspecting its
++        // database-owned foreign blocks and session-backed assignments.
++        DiagramView reopenedView(diagrams.first());
 +        const QStringList reopenedBlocks =
 +            reopened.dataBase()->foreignBlocks(diagrams.first()->uuid().toString());
 +        QVERIFY(reopenedBlocks.contains(QStringLiteral(
