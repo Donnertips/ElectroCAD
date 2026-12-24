@@ -24,7 +24,7 @@ Os valores ahead/behind foram obtidos por comparação direta de cada HEAD com a
 
 - #85 — fechada sem merge em 2026-12-24. A proteção de descoberta CTest já está presente no workflow da main e foi validada com 332/332 testes no run `51542636857`. A branch antiga estava 77 commits atrás.
 - #86 — fechada sem merge em 2026-12-24. O smoke test não chegou a executar na branch antiga porque CTest falhou antes. A lógica de smoke test foi portada para a PR #99, sobre a linha atual, e será validada no mesmo run que a auditoria recursiva.
-- #99 — aberta; adiciona auditoria recursiva PE e teste de arranque da aplicação instalada sem PATH MSYS2. O run `51567955518` está em execução e o run `51568704121` está na fila; ainda não declarar validado.
+- #99 — aberta; o run `51567955518` passou build, 332/332 testes, instalação e auditoria recursiva (60 PE, 59 DLLs, zero missing/duplicates/scan errors), mas antecede o smoke test. O run `51568704121` passou build, testes e instalação, mas foi cancelado no passo de smoke test; o job foi reexecutado. O arranque isolado ainda não está validado.
 - #89 — documentação antiga: o comentário mais recente indica que o conteúdo ficou obsoleto após a PR #94; não usar como fonte do estado atual.
 
 ## Próximas tarefas independentes recomendadas
