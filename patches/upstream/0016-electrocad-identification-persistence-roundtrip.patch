@@ -71,7 +71,7 @@ new file mode 100644
 +
 +        const QString owner = diagram->uuid().toString();
 +        const QString unrelatedBlock = QStringLiteral("<third-party-extension><value>keep</value></third-party-extension>");
-+        QVERIFY(project.dataBase()->storeForeignBlocks(owner, {unrelatedBlock}));
++        QVERIFY(diagram->project()->dataBase()->storeForeignBlocks(owner, {unrelatedBlock}));
 +
 +        electrocad::IdentificationService identifiers;
 +        identifiers.setPrefix(QStringLiteral("breaker"), QStringLiteral("Q"));
@@ -81,7 +81,7 @@ new file mode 100644
 +        QCOMPARE(identifiers.next(QStringLiteral("cable")), QStringLiteral("C-001"));
 +
 +        QVERIFY(electrocad::IdentificationPersistence::store(*diagram, identifiers));
-+        const QStringList blocks = project.dataBase()->foreignBlocks(owner);
++        const QStringList blocks = diagram->project()->dataBase()->foreignBlocks(owner);
 +        QVERIFY(blocks.contains(unrelatedBlock));
 +        QCOMPARE(blocks.size(), 2);
 +
