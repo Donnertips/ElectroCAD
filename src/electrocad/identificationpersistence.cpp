@@ -148,8 +148,7 @@ bool IdentificationPersistence::store(
     }
 
     preserved.append(makeIdentifiersBlock(service));
-    database->storeForeignBlocks(owner, preserved);
-    return true;
+    return database->storeForeignBlocks(owner, preserved);
 }
 
 IdentificationService *IdentificationPersistence::serviceForProject(
