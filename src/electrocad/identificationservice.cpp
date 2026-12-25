@@ -21,7 +21,13 @@ QString IdentificationService::prefix(const QString &kind) const
     if (kind.isEmpty()) {
         return {};
     }
-    return prefixes_.value(kind, kind.toUpper());
+    if (prefixes_.contains(kind)) {
+        return prefixes_.value(kind);
+    }
+    if (kind == QStringLiteral("circuit")) return QStringLiteral("C");
+    if (kind == QStringLiteral("protection")) return QStringLiteral("Q");
+    if (kind == QStringLiteral("load")) return QStringLiteral("M");
+    return kind.toUpper();
 }
 
 QString IdentificationService::next(const QString &kind)
