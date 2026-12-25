@@ -1,0 +1,138 @@
+diff --git a/sources/qetproject.cpp b/sources/qetproject.cpp
+--- a/sources/qetproject.cpp
++++ b/sources/qetproject.cpp
+@@ -19,6 +19,7 @@
+ 
+ #include "qetproject.h"
++#include "identificationpersistence.h"
+ #include "ElementsCollection/terminaluuids.h"
+ #include "TerminalStrip/terminalstriplabels.h"
+ #include "container/qetcontainer.h"
+@@ -147052,6 +147053,14 @@
+ 	m_data_base.storeForeignBlocks(QString::fromLatin1(projectDataBase::project_owner),
+ 								   projectDataBase::foreignChildren(xml_project.documentElement(), false));
+ 
++		// Restore the project-wide ElectroCAD numbering state only after the
++		// project's foreign blocks have been loaded into the database.
++	QString identification_error;
++	if (!electrocad::IdentificationPersistence::serviceForProject(*this, &identification_error)) {
++		qWarning().noquote() << identification_error;
++		m_state = ProjectParsingFailed;
++		return;
++	}
++
+ 		//Load the default properties for the new diagrams
+ 	readDefaultPropertiesXml(xml_project);
+ 	storeSettings();
+@@ -119076,6 +119085,12 @@
+ 		return(QETResult(tr("Cannot save %1: %2").arg(m_file_path, error)));
+ 	};
+ 
++	QString identification_error;
++	if (!electrocad::IdentificationPersistence::storeForProject(*this, &identification_error)) {
++		return failed(identification_error);
++	}
++
+ 		// If the project was opened read-only, only refuse when the target
+ 		// really can't be written: an existing file that is not writable, or a
+ 		// new file (e.g. "Save As" to another location) whose directory is not
+diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
+--- a/tests/qttest/CMakeLists.txt
++++ b/tests/qttest/CMakeLists.txt
+@@ -303,6 +303,13 @@
+ add_executable(tst_electrocad_identification_roundtrip tst_electrocad_identification_roundtrip.cpp)
+ add_test(NAME tst_electrocad_identification_roundtrip COMMAND tst_electrocad_identification_roundtrip)
+ set_tests_properties(tst_electrocad_identification_roundtrip PROPERTIES
+   ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+ target_include_directories(tst_electrocad_identification_roundtrip PRIVATE ${QET_DIR}/sources)
+ target_link_libraries(tst_electrocad_identification_roundtrip PRIVATE qelectrotech_objects Qt::Test)
+ 
++add_executable(tst_electrocad_identification_project_lifecycle tst_electrocad_identification_project_lifecycle.cpp)
++add_test(NAME tst_electrocad_identification_project_lifecycle COMMAND tst_electrocad_identification_project_lifecycle)
++set_tests_properties(tst_electrocad_identification_project_lifecycle PROPERTIES
++  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
++target_include_directories(tst_electrocad_identification_project_lifecycle PRIVATE ${QET_DIR}/sources)
++target_link_libraries(tst_electrocad_identification_project_lifecycle PRIVATE qelectrotech_objects Qt::Test)
++
+ add_executable(tst_dimensionitem tst_dimensionitem.cpp)
+ add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
+diff --git a/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp b/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
+@@ -0,0 +1,66 @@
++/*
++    Copyright 2006-2026 The QElectroTech Team
++    This file is part of QElectroTech.
++
++    QElectroTech is free software: you can redistribute it and/or modify
++    it under the terms of the GNU General Public License as published by
++    the Free Software Foundation, either version 2 of the License, or
++    (at your option) any later version.
++
++    QElectroTech is distributed in the hope that it will be useful,
++    but WITHOUT ANY WARRANTY; without even the implied warranty of
++    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++    GNU General Public License for more details.
++
++    You should have received a copy of the GNU General Public License
++    along with QElectroTech.  If not, see
++    <http://www.gnu.org/licenses/>.
++*/
++#include <QtTest>
++#include <QTemporaryDir>
++
++#include "diagram.h"
++#include "qetproject.h"
++#include "qetresult.h"
++#include "../../src/electrocad/identificationpersistence.h"
++
++class TestElectroCadIdentificationProjectLifecycle : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void identifierCountersRestoreAutomaticallyWhenProjectReopens();
++};
++
++void TestElectroCadIdentificationProjectLifecycle::
++identifierCountersRestoreAutomaticallyWhenProjectReopens()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-identification-lifecycle.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        QVERIFY(project.addNewDiagram());
++        project.setFilePath(projectPath);
++
++        QString error;
++        electrocad::IdentificationService *identifiers =
++            electrocad::IdentificationPersistence::serviceForProject(project, &error);
++        QVERIFY2(identifiers, qPrintable(error));
++        identifiers->setPrefix(QStringLiteral("breaker"), QStringLiteral("Q"));
++        QCOMPARE(identifiers->next(QStringLiteral("breaker")), QStringLiteral("Q-001"));
++        QCOMPARE(identifiers->next(QStringLiteral("breaker")), QStringLiteral("Q-002"));
++
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++
++        QString error;
++        electrocad::IdentificationService *identifiers =
++            electrocad::IdentificationPersistence::serviceForProject(reopened, &error);
++        QVERIFY2(identifiers, qPrintable(error));
++        QCOMPARE(identifiers->count(QStringLiteral("breaker")), 2);
++        QCOMPARE(identifiers->next(QStringLiteral("breaker")), QStringLiteral("Q-003"));
++    }
++}
++
++QTEST_MAIN(TestElectroCadIdentificationProjectLifecycle)
++#include "tst_electrocad_identification_project_lifecycle.moc"
