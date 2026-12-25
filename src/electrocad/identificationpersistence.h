@@ -3,13 +3,25 @@
 
 #include "identificationservice.h"
 
-class Diagram;
+class QETProject;
 
 namespace electrocad {
+
 class IdentificationPersistence final {
 public:
-    enum class Status { NotFound, Restored, Invalid };
-    static Status load(Diagram &diagram, IdentificationService *service);
-    static bool store(Diagram &diagram, const IdentificationService &service);
+    enum class Status {
+        NotFound,
+        Restored,
+        Invalid
+    };
+
+    // Reads the project-wide identifier state. Invalid or duplicate blocks
+    // are reported without changing the destination service.
+    static Status load(QETProject &project, IdentificationService *service);
+
+    // Replaces only ElectroCAD's project-owned identifier block and preserves
+    // all other project-level foreign blocks.
+    static bool store(QETProject &project, const IdentificationService &service);
 };
-}
+
+} // namespace electrocad
