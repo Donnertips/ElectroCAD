@@ -27,6 +27,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <QStringList>
 #include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -857,8 +858,7 @@ void CircuitAssignmentDialog::addAssignment()
     }
 
     const auto allocateUnique = [this, identifiers](
-        const QString &kind, const QString &prefix, auto valueForAssignment) {
-        identifiers->setPrefix(kind, prefix);
+        const QString &kind, auto valueForAssignment) {
         const auto &assignments = m_session->editor().assignments();
         for (int attempt = 0; attempt < 10000; ++attempt) {
             const QString candidate = identifiers->next(kind);
@@ -874,13 +874,13 @@ void CircuitAssignmentDialog::addAssignment()
     };
 
     const QString circuitId = allocateUnique(
-        QStringLiteral("circuit"), QStringLiteral("C"),
+        QStringLiteral("circuit"),
         [](const CircuitAssignment &assignment) { return assignment.circuit_id; });
     const QString protectionId = allocateUnique(
-        QStringLiteral("protection"), QStringLiteral("Q"),
+        QStringLiteral("protection"),
         [](const CircuitAssignment &assignment) { return assignment.protection_id; });
     const QString loadId = allocateUnique(
-        QStringLiteral("load"), QStringLiteral("M"),
+        QStringLiteral("load"),
         [](const CircuitAssignment &assignment) { return assignment.load_id; });
 
     if (circuitId.isEmpty() || protectionId.isEmpty() || loadId.isEmpty()) {
