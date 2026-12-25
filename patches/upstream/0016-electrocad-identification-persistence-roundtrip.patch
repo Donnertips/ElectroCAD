@@ -1,11 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -121,7 +121,14 @@ add_executable(tst_devicenavigator tst_devicenavigator.cpp)
- add_test(NAME tst_devicenavigator COMMAND tst_devicenavigator)
- target_include_directories(tst_devicenavigator PRIVATE ${QET_DIR}/sources ${QET_DIR}/sources/ui)
- target_link_libraries(tst_devicenavigator PRIVATE qelectrotech_objects Qt::Test)
- 
+@@ -1,1 +1,8 @@
 +add_executable(tst_electrocad_identification_roundtrip tst_electrocad_identification_roundtrip.cpp)
 +add_test(NAME tst_electrocad_identification_roundtrip COMMAND tst_electrocad_identification_roundtrip)
 +set_tests_properties(tst_electrocad_identification_roundtrip PROPERTIES
@@ -107,7 +103,7 @@ new file mode 100644
 +
 +        const QStringList blocks =
 +            reopened.dataBase()->foreignBlocks(QString::fromLatin1(projectDataBase::project_owner));
-++        bool foundUnrelatedBlock = false;
++        bool foundUnrelatedBlock = false;
 +        for (const QString &block : blocks) {
 +            foundUnrelatedBlock = foundUnrelatedBlock
 +                || block.contains(QStringLiteral("third-party-extension"));
