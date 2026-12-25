@@ -4,6 +4,7 @@
 #include <QJsonValue>
 
 #include <limits>
+#include <utility>
 
 namespace electrocad {
 
