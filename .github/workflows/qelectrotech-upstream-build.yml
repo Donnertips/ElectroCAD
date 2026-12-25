@@ -95,7 +95,7 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
@@ -124,13 +124,14 @@ jobs:
           PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/lazy_folios_probe.cpp
+            git add --intent-to-add tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_model_roundtrip.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_topology_lifecycle.h
             git diff --ignore-space-at-eol --stat
             changed="$(git diff --ignore-space-at-eol --numstat | awk '($1+$2)>0 {print $3}' | sort | tr '\n' ' ')"
             echo "Changed files: [$changed]"
-            test "$changed" = "sources/dataBase/projectdatabase.cpp sources/dataBase/projectdatabase.h sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h sources/qetapp.cpp sources/qetapp.h sources/qetdiagrameditor.cpp sources/ui/configpage/generalconfigurationpage.cpp sources/ui/configpage/generalconfigurationpage.h tests/qttest/CMakeLists.txt tests/qttest/lazy_folios_probe.cpp tests/qttest/ninja_probe.py tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp tests/qttest/tst_electrocad_topology_lifecycle.h "
+            test "$changed" = "sources/dataBase/projectdatabase.cpp sources/dataBase/projectdatabase.h sources/diagram.cpp sources/diagramview.cpp sources/diagramview.h sources/qetapp.cpp sources/qetapp.h sources/qetdiagrameditor.cpp sources/qetproject.cpp sources/ui/configpage/generalconfigurationpage.cpp sources/ui/configpage/generalconfigurationpage.h tests/qttest/CMakeLists.txt tests/qttest/lazy_folios_probe.cpp tests/qttest/ninja_probe.py tests/qttest/tst_electrocad_identification_project_lifecycle.cpp tests/qttest/tst_electrocad_model_roundtrip.cpp tests/qttest/tst_electrocad_topology_lifecycle.cpp tests/qttest/tst_electrocad_topology_lifecycle.h "
             grep -q 'QetDiagramTopology' sources/diagramview.h
             grep -q 'CircuitAssignmentDocumentSession' sources/diagramview.cpp
             grep -q 'electrocad_session->editorCommandBridge()' sources/diagramview.cpp
@@ -147,6 +148,9 @@ jobs:
             grep -q 'documentSessionOwnsEditorAndDialog' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
+            grep -q 'serviceForProject' "$GITHUB_WORKSPACE/src/electrocad/identificationpersistence.cpp"
+            grep -q 'storeForProject' sources/qetproject.cpp
+            grep -q 'tst_electrocad_identification_project_lifecycle' tests/qttest/CMakeLists.txt
             grep -q 'tst_electrocad_model_roundtrip' tests/qttest/CMakeLists.txt
             grep -q 'tst_electrocad_topology_lifecycle' tests/qttest/CMakeLists.txt
             grep -q 'modelAddressedConnectDisconnectUndoRedo' tests/qttest/tst_electrocad_topology_lifecycle.cpp

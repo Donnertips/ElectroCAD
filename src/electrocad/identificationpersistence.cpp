@@ -7,6 +7,8 @@
 #include <QDomDocument>
 #include <QJsonDocument>
 #include <QXmlStreamReader>
+#include <QObject>
+#include <QVariant>
 
 #include <utility>
 
@@ -14,6 +16,38 @@ namespace electrocad {
 namespace {
 
 const QString kIdentifiersTag = QStringLiteral("electrocad-identifiers");
+const char kProjectSessionProperty[] = "_electrocad_identification_project_session";
+
+class ProjectIdentificationSession final : public QObject {
+public:
+    explicit ProjectIdentificationSession(QObject *parent) : QObject(parent) {}
+
+    IdentificationService service;
+    bool valid = true;
+    QString error;
+};
+
+ProjectIdentificationSession *projectSession(QETProject &project, bool create)
+{
+    QObject *existing = project.property(kProjectSessionProperty).value<QObject *>();
+    if (existing) {
+        return static_cast<ProjectIdentificationSession *>(existing);
+    }
+    if (!create) {
+        return nullptr;
+    }
+
+    auto *session = new ProjectIdentificationSession(&project);
+    const auto status = IdentificationPersistence::load(project, &session->service);
+    if (status == IdentificationPersistence::Status::Invalid) {
+        session->valid = false;
+        session->error = QStringLiteral(
+            "Os identificadores ElectroCAD guardados no projeto estão corrompidos ou duplicados.");
+    }
+    project.setProperty(kProjectSessionProperty,
+                        QVariant::fromValue(static_cast<QObject *>(session)));
+    return session;
+}
 
 QString projectOwner()
 {
@@ -60,6 +94,20 @@ QString makeIdentifiersBlock(const IdentificationService &service)
 }
 
 } // namespace
+
+bool IdentificationPersistence::validateProject(QETProject &project, QString *error)
+{
+    IdentificationService validation;
+    const Status status = load(project, &validation);
+    if (status == Status::Invalid) {
+        if (error) {
+            *error = QStringLiteral(
+                "Os identificadores ElectroCAD guardados no projeto estão corrompidos ou duplicados.");
+        }
+        return false;
+    }
+    return true;
+}
 
 IdentificationPersistence::Status IdentificationPersistence::load(
     QETProject &project, IdentificationService *service)
@@ -114,7 +162,41 @@ bool IdentificationPersistence::store(
     }
 
     preserved.append(makeIdentifiersBlock(service));
-    database->storeForeignBlocks(owner, preserved);
+    return database->storeForeignBlocks(owner, preserved);
+}
+
+IdentificationService *IdentificationPersistence::serviceForProject(
+    QETProject &project, QString *error)
+{
+    ProjectIdentificationSession *session = projectSession(project, true);
+    if (!session->valid) {
+        if (error) {
+            *error = session->error;
+        }
+        return nullptr;
+    }
+    return &session->service;
+}
+
+bool IdentificationPersistence::storeForProject(QETProject &project, QString *error)
+{
+    ProjectIdentificationSession *session = projectSession(project, false);
+    if (!session) {
+        return true;
+    }
+    if (!session->valid) {
+        if (error) {
+            *error = session->error;
+        }
+        return false;
+    }
+    if (!store(project, session->service)) {
+        if (error) {
+            *error = QStringLiteral(
+                "Não foi possível atualizar o bloco de identificadores ElectroCAD do projeto.");
+        }
+        return false;
+    }
     return true;
 }
 
