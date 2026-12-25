@@ -36,7 +36,7 @@ QString IdentificationService::next(const QString &kind)
         return {};
     }
     if (!prefixes_.contains(kind)) {
-        prefixes_.insert(kind, kind.toUpper());
+        prefixes_.insert(kind, prefix(kind));
     }
 
     const int current = counters_.value(kind, 0);
