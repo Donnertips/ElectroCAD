@@ -61,7 +61,7 @@ diff --git a/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp b/
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,111 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
