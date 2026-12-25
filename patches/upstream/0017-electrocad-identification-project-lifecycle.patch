@@ -61,7 +61,7 @@ diff --git a/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp b/
 new file mode 100644
 --- /dev/null
 +++ b/tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,97 @@
 +/*
 +    Copyright 2006-2026 The QElectroTech Team
 +    This file is part of QElectroTech.
@@ -94,6 +94,7 @@ new file mode 100644
 +
 +private slots:
 +    void identifierCountersRestoreAutomaticallyWhenProjectReopens();
++    void untouchedProjectDoesNotGainIdentifierBlock();
 +};
 +
 +void TestElectroCadIdentificationProjectLifecycle::
@@ -132,6 +133,41 @@ new file mode 100644
 +        QVERIFY2(identifiers, qPrintable(error));
 +        QCOMPARE(identifiers->count(QStringLiteral("breaker")), 2);
 +        QCOMPARE(identifiers->next(QStringLiteral("breaker")), QStringLiteral("Q-003"));
++    }
++}
++
++void TestElectroCadIdentificationProjectLifecycle::untouchedProjectDoesNotGainIdentifierBlock()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("legacy-project.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        QVERIFY(project.addNewDiagram());
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        QString error;
++        QVERIFY2(electrocad::IdentificationPersistence::validateProject(reopened, &error),
++                 qPrintable(error));
++        const QETResult writeResult = reopened.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopenedAgain(projectPath);
++        QCOMPARE(reopenedAgain.state(), QETProject::Ok);
++        electrocad::IdentificationService identifiers;
++        QCOMPARE(electrocad::IdentificationPersistence::load(reopenedAgain, &identifiers),
++                 electrocad::IdentificationPersistence::Status::NotFound);
 +    }
 +}
 +
