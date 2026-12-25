@@ -227,34 +227,75 @@ jobs:
           echo "Packaged executable: $exe"
           find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
 
-      - name: Audit packaged executable direct DLL imports
+          # Qt's deployment step copies optional database drivers even though
+          # this application package does not provide the external client
+          # runtimes for Firebird, MariaDB/MySQL, or PostgreSQL. Do not ship
+          # unusable drivers: keep the SQLite driver and remove only these
+          # optional backends. The recursive audit below verifies the result.
+          sql_driver_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins/sqldrivers"
+          if [ -d "$sql_driver_dir" ]; then
+            for optional_driver in qsqlibase.dll qsqlmysql.dll qsqlpsql.dll; do
+              if [ -f "$sql_driver_dir/$optional_driver" ]; then
+                rm "$sql_driver_dir/$optional_driver"
+                echo "Excluded optional SQL driver without packaged client runtime: $optional_driver"
+              fi
+            done
+          fi
+          if [ -f "$sql_driver_dir/qsqlite.dll" ]; then
+            echo "Retained Qt SQLite driver"
+          fi
+
+          # The offscreen QPA plugin is optional and may not be selected by
+          # Qt's deploy scanner for a GUI application. Ship it explicitly so
+          # the isolated smoke test does not depend on the MSYS2 toolchain.
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          mkdir -p "$platform_plugin_dir"
+          test -f /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll
+          cp /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll "$platform_plugin_dir/"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
+          echo "Packaged Qt offscreen platform plugin: $platform_plugin_dir/qoffscreen.dll"
+
+      - name: Smoke-test packaged app without build toolchain on PATH
         shell: msys2 {0}
         run: |
           set -euo pipefail
           exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
           exe_dir="$(dirname "$exe")"
-          report="$GITHUB_WORKSPACE/runtime-dependencies.txt"
-          : > "$report"
-          objdump -p "$exe" | awk '/DLL Name:/ {print $3}' | sort -fu | while IFS= read -r dll; do
-            lower="$(printf '%s' "$dll" | tr '[:upper:]' '[:lower:]')"
-            if [[ "$lower" == api-ms-win-* || "$lower" == ext-ms-win-* ]]; then
-              printf 'OS API contract: %s\n' "$dll" >> "$report"
-            elif [[ -f "$exe_dir/$dll" ]]; then
-              printf 'Packaged: %s\n' "$dll" >> "$report"
-            elif [[ -f "/ucrt64/bin/$dll" ]]; then
-              printf 'MSYS2 runtime: %s\n' "$dll" >> "$report"
-            elif [[ -f "/c/Windows/System32/$dll" ]]; then
-              printf 'Windows system: %s\n' "$dll" >> "$report"
-            else
-              printf 'MISSING: %s\n' "$dll" >> "$report"
-            fi
-          done
-          cat "$report"
-          if grep -q '^MISSING:' "$report"; then
-            echo 'The packaged executable has unresolved direct DLL imports.'
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
+          log="$GITHUB_WORKSPACE/application-smoke.log"
+          # A GUI application must never be allowed to hold the Windows runner
+          # indefinitely. GNU timeout also terminates the child if it ignores TERM.
+          command -v timeout >/dev/null
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s \
+            env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" \
+            QT_PLUGIN_PATH="$qt_plugin_dir" \
+            QT_QPA_PLATFORM_PLUGIN_PATH="$platform_plugin_dir" \
+            QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+            echo "Packaged application smoke test exceeded 45 seconds and was terminated."
             exit 1
           fi
-          test -s "$report"
+          if [ "$status" -ne 0 ]; then
+            echo "Packaged application exited with status $status."
+            exit "$status"
+          fi
+          grep -q 'Display this help' "$log"
+
+      - name: Audit packaged executable recursive DLL imports
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          python "$GITHUB_WORKSPACE/ci/audit_windows_runtime.py" \
+            --package-dir "$GITHUB_WORKSPACE/package" \
+            --report "$GITHUB_WORKSPACE/runtime-dependencies.txt"
 
       - name: Collect failure diagnostics
         if: failure()
@@ -348,6 +389,7 @@ jobs:
             package/**
             msys2-packages.txt
             runtime-dependencies.txt
+            application-smoke.log
           if-no-files-found: error
           retention-days: 14
 
