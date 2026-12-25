@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonObject>
 #include <QString>
 
 namespace electrocad {
@@ -12,6 +13,13 @@ public:
     QString next(const QString &kind);
     int count(const QString &kind) const;
     void reset();
+
+    // Persist the configured prefixes and allocated counters as project data.
+    QJsonObject toJson() const;
+
+    // Restore atomically. Invalid or unsupported state leaves this instance
+    // unchanged so a damaged project block cannot partially reset numbering.
+    bool restore(const QJsonObject &state);
 
 private:
     QHash<QString, QString> prefixes_;
