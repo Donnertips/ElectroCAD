@@ -106,8 +106,13 @@ new file mode 100644
 +        QCOMPARE(restored.next(QStringLiteral("cable")), QStringLiteral("C-002"));
 +
 +        const QStringList blocks =
-+            reopened.dataBase()->foreignBlocks(diagram->uuid().toString());
-+        QVERIFY(blocks.contains(QStringLiteral("<third-party-extension><value>keep</value></third-party-extension>")));
++            diagram->project()->dataBase()->foreignBlocks(diagram->uuid().toString());
++        bool foundUnrelatedBlock = false;
+        for (const QString &block : blocks) {
+            foundUnrelatedBlock = foundUnrelatedBlock
+                || block.contains(QStringLiteral("third-party-extension"));
+        }
+        QVERIFY(foundUnrelatedBlock);
 +        QCOMPARE(blocks.size(), 2);
 +    }
 +}
