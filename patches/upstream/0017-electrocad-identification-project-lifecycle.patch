@@ -28,7 +28,7 @@ diff --git a/sources/qetproject.cpp b/sources/qetproject.cpp
 +		// Restore the project-wide ElectroCAD numbering state only after the
 +		// project's foreign blocks have been loaded into the database.
 +	QString identification_error;
-+	if (!electrocad::IdentificationPersistence::serviceForProject(*this, &identification_error)) {
++	if (!electrocad::IdentificationPersistence::validateProject(*this, &identification_error)) {
 +		qWarning().noquote() << identification_error;
 +		m_state = ProjectParsingFailed;
 +		return;
