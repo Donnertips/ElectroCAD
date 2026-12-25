@@ -253,12 +253,24 @@ jobs:
           test -n "$exe"
           exe_dir="$(dirname "$exe")"
           log="$GITHUB_WORKSPACE/application-smoke.log"
+          # A GUI application must never be allowed to hold the Windows runner
+          # indefinitely. GNU timeout also terminates the child if it ignores TERM.
+          command -v timeout >/dev/null
           set +e
-          env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
+          timeout --signal=TERM --kill-after=5s 45s \
+            env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" \
+            QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
           status=$?
           set -e
           cat "$log"
-          test "$status" -eq 0
+          if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+            echo "Packaged application smoke test exceeded 45 seconds and was terminated."
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "Packaged application exited with status $status."
+            exit "$status"
+          fi
           grep -q 'Display this help' "$log"
 
       - name: Audit packaged executable recursive DLL imports
