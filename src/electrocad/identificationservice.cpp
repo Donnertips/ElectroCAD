@@ -10,11 +10,17 @@ namespace electrocad {
 
 void IdentificationService::setPrefix(const QString &kind, const QString &prefix)
 {
+    if (kind.isEmpty()) {
+        return;
+    }
     prefixes_.insert(kind, prefix);
 }
 
 QString IdentificationService::next(const QString &kind)
 {
+    if (kind.isEmpty()) {
+        return {};
+    }
     if (!prefixes_.contains(kind)) {
         prefixes_.insert(kind, kind.toUpper());
     }
@@ -34,7 +40,7 @@ QString IdentificationService::next(const QString &kind)
 
 int IdentificationService::count(const QString &kind) const
 {
-    return counters_.value(kind, 0);
+    return kind.isEmpty() ? 0 : counters_.value(kind, 0);
 }
 
 void IdentificationService::reset()
