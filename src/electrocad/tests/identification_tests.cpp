@@ -27,6 +27,9 @@ int main()
     expect(ids.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-001"), "default prefix");
     expect(ids.count(QStringLiteral("breaker")) == 2, "counter value");
 
+    expect(ids.next(QString()).isEmpty(), "reject empty identifier kind");
+    expect(ids.count(QString()) == 0, "empty kind has no counter");
+
     const QJsonObject savedState = ids.toJson();
     IdentificationService reopened;
     expect(reopened.restore(savedState), "restore valid persisted state");
