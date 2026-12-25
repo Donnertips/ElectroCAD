@@ -16,6 +16,14 @@ void IdentificationService::setPrefix(const QString &kind, const QString &prefix
     prefixes_.insert(kind, prefix);
 }
 
+QString IdentificationService::prefix(const QString &kind) const
+{
+    if (kind.isEmpty()) {
+        return {};
+    }
+    return prefixes_.value(kind, kind.toUpper());
+}
+
 QString IdentificationService::next(const QString &kind)
 {
     if (kind.isEmpty()) {
