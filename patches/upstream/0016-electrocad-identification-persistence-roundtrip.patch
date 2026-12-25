@@ -69,9 +69,9 @@ new file mode 100644
 +        QVERIFY(diagram);
 +        project.setFilePath(projectPath);
 +
-+        const QString owner = diagram->uuid().toString();
++        const QString owner = QString::fromLatin1(projectDataBase::project_owner);
 +        const QString unrelatedBlock = QStringLiteral("<third-party-extension><value>keep</value></third-party-extension>");
-+        QVERIFY(diagram->project()->dataBase()->storeForeignBlocks(owner, {unrelatedBlock}));
++        project.dataBase()->storeForeignBlocks(owner, {unrelatedBlock});
 +
 +        electrocad::IdentificationService identifiers;
 +        identifiers.setPrefix(QStringLiteral("breaker"), QStringLiteral("Q"));
@@ -80,8 +80,8 @@ new file mode 100644
 +        QCOMPARE(identifiers.next(QStringLiteral("breaker")), QStringLiteral("Q-002"));
 +        QCOMPARE(identifiers.next(QStringLiteral("cable")), QStringLiteral("C-001"));
 +
-+        QVERIFY(electrocad::IdentificationPersistence::store(*diagram, identifiers));
-+        const QStringList blocks = diagram->project()->dataBase()->foreignBlocks(owner);
++        QVERIFY(electrocad::IdentificationPersistence::store(project, identifiers));
++        const QStringList blocks = project.dataBase()->foreignBlocks(owner);
 +        QVERIFY(blocks.contains(unrelatedBlock));
 +        QCOMPARE(blocks.size(), 2);
 +
@@ -98,7 +98,7 @@ new file mode 100644
 +        QVERIFY(diagram);
 +
 +        electrocad::IdentificationService restored;
-+        QCOMPARE(electrocad::IdentificationPersistence::load(*diagram, &restored),
++        QCOMPARE(electrocad::IdentificationPersistence::load(reopened, &restored),
 +                 electrocad::IdentificationPersistence::Status::Restored);
 +        QCOMPARE(restored.count(QStringLiteral("breaker")), 2);
 +        QCOMPARE(restored.count(QStringLiteral("cable")), 1);
@@ -106,7 +106,7 @@ new file mode 100644
 +        QCOMPARE(restored.next(QStringLiteral("cable")), QStringLiteral("C-002"));
 +
 +        const QStringList blocks =
-+            diagram->project()->dataBase()->foreignBlocks(diagram->uuid().toString());
++            reopened.dataBase()->foreignBlocks(QString::fromLatin1(projectDataBase::project_owner));
 ++        bool foundUnrelatedBlock = false;
 +        for (const QString &block : blocks) {
 +            foundUnrelatedBlock = foundUnrelatedBlock
