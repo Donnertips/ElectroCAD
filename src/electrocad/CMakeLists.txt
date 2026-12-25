@@ -70,6 +70,8 @@ target_sources(qelectrotech_objects PRIVATE
     circuitassignmentdialog.h
     identificationservice.cpp
     identificationservice.h
+    identificationpersistence.cpp
+    identificationpersistence.h
     labelcatalog.cpp
     labelcatalog.h
     labelexport.cpp
