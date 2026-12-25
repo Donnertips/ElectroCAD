@@ -19,6 +19,10 @@ public:
     // are reported without changing the destination service.
     static Status load(QETProject &project, IdentificationService *service);
 
+    // Validates persisted state without creating a project session or changing
+    // an otherwise untouched legacy project's serialized XML.
+    static bool validateProject(QETProject &project, QString *error = nullptr);
+
     // Replaces only ElectroCAD's project-owned identifier block and preserves
     // all other project-level foreign blocks.
     static bool store(QETProject &project, const IdentificationService &service);
