@@ -107,12 +107,12 @@ new file mode 100644
 +
 +        const QStringList blocks =
 +            diagram->project()->dataBase()->foreignBlocks(diagram->uuid().toString());
-+        bool foundUnrelatedBlock = false;
-        for (const QString &block : blocks) {
-            foundUnrelatedBlock = foundUnrelatedBlock
-                || block.contains(QStringLiteral("third-party-extension"));
-        }
-        QVERIFY(foundUnrelatedBlock);
+++        bool foundUnrelatedBlock = false;
++        for (const QString &block : blocks) {
++            foundUnrelatedBlock = foundUnrelatedBlock
++                || block.contains(QStringLiteral("third-party-extension"));
++        }
++        QVERIFY(foundUnrelatedBlock);
 +        QCOMPARE(blocks.size(), 2);
 +    }
 +}
