@@ -5,6 +5,8 @@
 #include "designreport.h"
 #include "labelexport.h"
 #include "diagram.h"
+#include "identificationpersistence.h"
+#include "qetproject.h"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -28,6 +30,7 @@
 #include <QVBoxLayout>
 #include <QVariantMap>
 
+#include <algorithm>
 #include <string>
 
 namespace electrocad {
@@ -86,7 +89,10 @@ class CircuitAssignmentForm final : public QDialog
 public:
     CircuitAssignmentForm(const ElectricalModel &model,
                           const CircuitAssignment *existing,
-                          QWidget *parent)
+                          QWidget *parent,
+                          const QString &suggestedCircuitId = {},
+                          const QString &suggestedProtectionId = {},
+                          const QString &suggestedLoadId = {})
         : QDialog(parent)
     {
         setWindowTitle(existing ? tr("Editar circuito") : tr("Adicionar circuito"));
@@ -112,6 +118,9 @@ public:
         form->addRow(tr("Terminal da proteção"), m_protectionTerminal);
         form->addRow(tr("Identificação da carga"), m_loadId);
         form->addRow(tr("Descrição da carga"), m_description);
+        m_circuitId->setText(suggestedCircuitId);
+        m_protectionId->setText(suggestedProtectionId);
+        m_loadId->setText(suggestedLoadId);
         form->addRow(tr("Terminal da carga"), m_loadTerminal);
 
         m_power = makeDouble(1.0, 100000000.0, 1000.0, 1);
@@ -695,7 +704,61 @@ void CircuitAssignmentDialog::retryAssignmentPersistence()
 void CircuitAssignmentDialog::addAssignment()
 {
     m_session->topology().refreshNow();
-    CircuitAssignmentForm form(m_session->topology().model(), nullptr, this);
+
+    QETProject *project = m_diagram ? m_diagram->project() : nullptr;
+    if (!project) {
+        QMessageBox::warning(this, tr("Identificação indisponível"),
+                             tr("Não foi possível aceder ao projeto para gerar identificadores."));
+        return;
+    }
+
+    QString identifierError;
+    IdentificationService *identifiers =
+        IdentificationPersistence::serviceForProject(*project, &identifierError);
+    if (!identifiers) {
+        QMessageBox::warning(this, tr("Identificação indisponível"),
+                             identifierError.isEmpty()
+                                 ? tr("Não foi possível recuperar a numeração do projeto.")
+                                 : identifierError);
+        return;
+    }
+
+    const auto allocateUnique = [this, identifiers](
+        const QString &kind, const QString &prefix, auto valueForAssignment) {
+        identifiers->setPrefix(kind, prefix);
+        const auto &assignments = m_session->editor().assignments();
+        for (int attempt = 0; attempt < 10000; ++attempt) {
+            const QString candidate = identifiers->next(kind);
+            if (candidate.isEmpty()) return QString{};
+            const bool alreadyUsed = std::any_of(
+                assignments.cbegin(), assignments.cend(),
+                [&candidate, valueForAssignment](const CircuitAssignment &assignment) {
+                    return valueForAssignment(assignment) == candidate;
+                });
+            if (!alreadyUsed) return candidate;
+        }
+        return QString{};
+    };
+
+    const QString circuitId = allocateUnique(
+        QStringLiteral("circuit"), QStringLiteral("C"),
+        [](const CircuitAssignment &assignment) { return assignment.circuit_id; });
+    const QString protectionId = allocateUnique(
+        QStringLiteral("protection"), QStringLiteral("Q"),
+        [](const CircuitAssignment &assignment) { return assignment.protection_id; });
+    const QString loadId = allocateUnique(
+        QStringLiteral("load"), QStringLiteral("M"),
+        [](const CircuitAssignment &assignment) { return assignment.load_id; });
+
+    if (circuitId.isEmpty() || protectionId.isEmpty() || loadId.isEmpty()) {
+        QMessageBox::warning(this, tr("Numeração esgotada"),
+                             tr("Não foi possível gerar identificadores únicos para o novo circuito."));
+        return;
+    }
+
+    CircuitAssignmentForm form(
+        m_session->topology().model(), nullptr, this,
+        circuitId, protectionId, loadId);
     if (form.exec() != QDialog::Accepted) return;
     QString error;
     if (!m_session->commandBridge()->add(form.assignment(), &error)) {
