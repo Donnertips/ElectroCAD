@@ -14,7 +14,7 @@ public:
     int count(const QString &kind) const;
     void reset();
 
-    // Persist the configured prefixes and allocated counters as project data.
+    // Serialize configured prefixes and allocated counters to versioned JSON.
     QJsonObject toJson() const;
 
     // Restore atomically. Invalid or unsupported state leaves this instance
