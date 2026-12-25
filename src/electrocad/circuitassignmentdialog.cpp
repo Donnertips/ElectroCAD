@@ -25,6 +25,8 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
 #include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -83,6 +85,104 @@ void populateTerminals(QComboBox *combo, const ElectricalModel &model,
         combo->setCurrentIndex(selectedIndex);
     }
 }
+
+class IdentifierConfigurationDialog final : public QDialog
+{
+public:
+    IdentifierConfigurationDialog(const IdentificationService &service, QWidget *parent)
+        : QDialog(parent)
+    {
+        setWindowTitle(tr("Configuração dos identificadores"));
+        setMinimumWidth(420);
+        auto *layout = new QVBoxLayout(this);
+        auto *form = new QFormLayout;
+        layout->addWidget(new QLabel(
+            tr("Escolha a numeração predefinida ou personalize os prefixos. "
+               "A alteração só afeta os novos identificadores."), this));
+        m_mode = new QComboBox(this);
+        m_mode->addItem(tr("Predefinido"), QStringLiteral("default"));
+        m_mode->addItem(tr("Personalizado"), QStringLiteral("custom"));
+        form->addRow(tr("Modo"), m_mode);
+        const QString circuit = service.prefix(QStringLiteral("circuit"));
+        const QString protection = service.prefix(QStringLiteral("protection"));
+        const QString load = service.prefix(QStringLiteral("load"));
+        m_circuit = makePrefixEdit(circuit);
+        m_protection = makePrefixEdit(protection);
+        m_load = makePrefixEdit(load);
+        form->addRow(tr("Circuitos"), m_circuit);
+        form->addRow(tr("Proteções"), m_protection);
+        form->addRow(tr("Motores / cargas"), m_load);
+        layout->addLayout(form);
+        const bool isDefault = circuit == QStringLiteral("C")
+            && protection == QStringLiteral("Q") && load == QStringLiteral("M");
+        m_mode->setCurrentIndex(isDefault ? 0 : 1);
+        updateCustomFields();
+        connect(m_mode, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, [this] { updateCustomFields(); });
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel,
+                                             this);
+        layout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::accepted, this, [this] {
+            if (m_mode->currentData().toString() == QStringLiteral("default")) {
+                accept();
+                return;
+            }
+            const QStringList values{m_circuit->text().trimmed(),
+                                     m_protection->text().trimmed(),
+                                     m_load->text().trimmed()};
+            const QRegularExpression valid(QStringLiteral("^[A-Za-z][A-Za-z0-9_-]{0,11}$"));
+            for (const QString &value : values) {
+                if (!valid.match(value).hasMatch()) {
+                    QMessageBox::warning(this, tr("Prefixo inválido"),
+                        tr("Cada prefixo deve começar por uma letra e conter até 12 "
+                           "letras, números, hífenes ou underscores."));
+                    return;
+                }
+            }
+            if (values[0].compare(values[1], Qt::CaseInsensitive) == 0
+                || values[0].compare(values[2], Qt::CaseInsensitive) == 0
+                || values[1].compare(values[2], Qt::CaseInsensitive) == 0) {
+                QMessageBox::warning(this, tr("Prefixos repetidos"),
+                    tr("Os três prefixos têm de ser diferentes."));
+                return;
+            }
+            accept();
+        });
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    }
+
+    bool isDefault() const
+    {
+        return m_mode->currentData().toString() == QStringLiteral("default");
+    }
+
+    QString circuitPrefix() const { return isDefault() ? QStringLiteral("C") : m_circuit->text().trimmed(); }
+    QString protectionPrefix() const { return isDefault() ? QStringLiteral("Q") : m_protection->text().trimmed(); }
+    QString loadPrefix() const { return isDefault() ? QStringLiteral("M") : m_load->text().trimmed(); }
+
+private:
+    static QLineEdit *makePrefixEdit(const QString &value)
+    {
+        auto *edit = new QLineEdit(value);
+        edit->setMaxLength(12);
+        edit->setValidator(new QRegularExpressionValidator(
+            QRegularExpression(QStringLiteral("^[A-Za-z][A-Za-z0-9_-]{0,11}$")), edit));
+        return edit;
+    }
+
+    void updateCustomFields()
+    {
+        const bool enabled = !isDefault();
+        m_circuit->setEnabled(enabled);
+        m_protection->setEnabled(enabled);
+        m_load->setEnabled(enabled);
+    }
+
+    QComboBox *m_mode = nullptr;
+    QLineEdit *m_circuit = nullptr;
+    QLineEdit *m_protection = nullptr;
+    QLineEdit *m_load = nullptr;
+};
 
 class CircuitAssignmentForm final : public QDialog
 {
@@ -331,12 +431,14 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
 
     auto *buttons = new QHBoxLayout;
     auto *add = new QPushButton(tr("Adicionar circuito"), this);
+    auto *configureIdentifiers = new QPushButton(tr("Configurar identificadores"), this);
     auto *edit = new QPushButton(tr("Editar"), this);
     auto *remove = new QPushButton(tr("Remover"), this);
     auto *exportButton = new QPushButton(tr("Exportar relatório"), this);
     auto *exportLabelsButton = new QPushButton(tr("Exportar etiquetas CSV"), this);
     auto *close = new QPushButton(tr("Fechar"), this);
     buttons->addWidget(add);
+    buttons->addWidget(configureIdentifiers);
     buttons->addWidget(edit);
     buttons->addWidget(remove);
     buttons->addWidget(exportButton);
@@ -360,6 +462,37 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
     connect(&diagram.undoStack(), &QUndoStack::indexChanged, this, [this] {
         reloadAssignments();
         refreshAssignmentPersistenceStatus();
+    });
+    connect(configureIdentifiers, &QPushButton::clicked, this, [this] {
+        QETProject *project = m_diagram ? m_diagram->project() : nullptr;
+        if (!project) {
+            QMessageBox::warning(this, tr("Identificação indisponível"),
+                                 tr("Não foi possível aceder ao projeto."));
+            return;
+        }
+        QString error;
+        IdentificationService *service =
+            IdentificationPersistence::serviceForProject(*project, &error);
+        if (!service) {
+            QMessageBox::warning(this, tr("Identificação indisponível"), error);
+            return;
+        }
+        IdentifierConfigurationDialog dialog(*service, this);
+        if (dialog.exec() != QDialog::Accepted) return;
+        IdentificationService updated = *service;
+        updated.setPrefix(QStringLiteral("circuit"), dialog.circuitPrefix());
+        updated.setPrefix(QStringLiteral("protection"), dialog.protectionPrefix());
+        updated.setPrefix(QStringLiteral("load"), dialog.loadPrefix());
+        if (!IdentificationPersistence::store(*project, updated)) {
+            QMessageBox::warning(this, tr("Erro ao guardar"),
+                tr("Não foi possível guardar a configuração no projeto. "
+                   "A configuração anterior foi mantida."));
+            return;
+        }
+        *service = updated;
+        QMessageBox::information(this, tr("Identificadores"),
+            tr("Configuração guardada. Os próximos circuitos usarão os novos prefixos; "
+               "os identificadores existentes não serão alterados."));
     });
     connect(add, &QPushButton::clicked, this, [this] { addAssignment(); });
     connect(edit, &QPushButton::clicked, this, [this] { editAssignment(); });
