@@ -245,6 +245,17 @@ jobs:
             echo "Retained Qt SQLite driver"
           fi
 
+          # The offscreen QPA plugin is optional and may not be selected by
+          # Qt's deploy scanner for a GUI application. Ship it explicitly so
+          # the isolated smoke test does not depend on the MSYS2 toolchain.
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          mkdir -p "$platform_plugin_dir"
+          test -f /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll
+          cp /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll "$platform_plugin_dir/"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
+          echo "Packaged Qt offscreen platform plugin: $platform_plugin_dir/qoffscreen.dll"
+
       - name: Smoke-test packaged app without build toolchain on PATH
         shell: msys2 {0}
         run: |
@@ -252,6 +263,9 @@ jobs:
           exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
           test -n "$exe"
           exe_dir="$(dirname "$exe")"
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
           log="$GITHUB_WORKSPACE/application-smoke.log"
           # A GUI application must never be allowed to hold the Windows runner
           # indefinitely. GNU timeout also terminates the child if it ignores TERM.
@@ -259,6 +273,8 @@ jobs:
           set +e
           timeout --signal=TERM --kill-after=5s 45s \
             env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" \
+            QT_PLUGIN_PATH="$qt_plugin_dir" \
+            QT_QPA_PLATFORM_PLUGIN_PATH="$platform_plugin_dir" \
             QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
           status=$?
           set -e
