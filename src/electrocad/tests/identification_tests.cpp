@@ -28,6 +28,12 @@ int main()
     expect(ids.prefix(QStringLiteral("circuit")) == QStringLiteral("C"), "default circuit prefix");
     expect(ids.prefix(QStringLiteral("protection")) == QStringLiteral("Q"), "default protection prefix");
     expect(ids.prefix(QStringLiteral("load")) == QStringLiteral("M"), "default load prefix");
+    expect(ids.next(QStringLiteral("circuit")) == QStringLiteral("C-001"),
+           "first circuit uses the standard prefix");
+    expect(ids.next(QStringLiteral("protection")) == QStringLiteral("Q-001"),
+           "first protection uses the standard prefix");
+    expect(ids.next(QStringLiteral("load")) == QStringLiteral("M-001"),
+           "first load uses the standard prefix");
     expect(ids.count(QStringLiteral("breaker")) == 2, "counter value");
 
     expect(ids.next(QString()).isEmpty(), "reject empty identifier kind");
