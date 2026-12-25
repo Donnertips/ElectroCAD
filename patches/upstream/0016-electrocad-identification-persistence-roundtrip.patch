@@ -1,0 +1,117 @@
+diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
+--- a/tests/qttest/CMakeLists.txt
++++ b/tests/qttest/CMakeLists.txt
+@@ -303,1 +303,8 @@
++add_executable(tst_electrocad_identification_roundtrip tst_electrocad_identification_roundtrip.cpp)
++add_test(NAME tst_electrocad_identification_roundtrip COMMAND tst_electrocad_identification_roundtrip)
++set_tests_properties(tst_electrocad_identification_roundtrip PROPERTIES
++  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
++target_include_directories(tst_electrocad_identification_roundtrip PRIVATE ${QET_DIR}/sources)
++target_link_libraries(tst_electrocad_identification_roundtrip PRIVATE qelectrotech_objects Qt::Test)
++
+ add_executable(tst_dimensionitem tst_dimensionitem.cpp)
+ add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
+diff --git a/tests/qttest/tst_electrocad_identification_roundtrip.cpp b/tests/qttest/tst_electrocad_identification_roundtrip.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/qttest/tst_electrocad_identification_roundtrip.cpp
+@@ -0,0 +1,94 @@
++/*
++    Copyright 2006-2026 The QElectroTech Team
++    This file is part of QElectroTech.
++
++    QElectroTech is free software: you can redistribute it and/or modify
++    it under the terms of the GNU General Public License as published by
++    the Free Software Foundation, either version 2 of the License, or
++    (at your option) any later version.
++
++    QElectroTech is distributed in the hope that it will be useful,
++    but WITHOUT ANY WARRANTY; without even the implied warranty of
++    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++    GNU General Public License for more details.
++
++    You should have received a copy of the GNU General Public License
++    along with QElectroTech.  If not, see
++    <http://www.gnu.org/licenses/>.
++*/
++#include <QtTest>
++#include <QTemporaryDir>
++
++#include "diagram.h"
++#include "qetproject.h"
++#include "qetresult.h"
++#include "dataBase/projectdatabase.h"
++#include "../../src/electrocad/identificationpersistence.h"
++
++class TestElectroCadIdentificationRoundTrip : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void projectSaveCloseReopenRestoresIdentifierCounters();
++};
++
++void TestElectroCadIdentificationRoundTrip::projectSaveCloseReopenRestoresIdentifierCounters()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-identifiers-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        project.setFilePath(projectPath);
++
++        const QString owner = QString::fromLatin1(projectDataBase::project_owner);
++        const QString unrelatedBlock = QStringLiteral("<third-party-extension><value>keep</value></third-party-extension>");
++        project.dataBase()->storeForeignBlocks(owner, {unrelatedBlock});
++
++        electrocad::IdentificationService identifiers;
++        identifiers.setPrefix(QStringLiteral("breaker"), QStringLiteral("Q"));
++        identifiers.setPrefix(QStringLiteral("cable"), QStringLiteral("C"));
++        QCOMPARE(identifiers.next(QStringLiteral("breaker")), QStringLiteral("Q-001"));
++        QCOMPARE(identifiers.next(QStringLiteral("breaker")), QStringLiteral("Q-002"));
++        QCOMPARE(identifiers.next(QStringLiteral("cable")), QStringLiteral("C-001"));
++
++        QVERIFY(electrocad::IdentificationPersistence::store(project, identifiers));
++        const QStringList blocks = project.dataBase()->foreignBlocks(owner);
++        QVERIFY(blocks.contains(unrelatedBlock));
++        QCOMPARE(blocks.size(), 2);
++
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        Diagram *diagram = diagrams.first();
++        QVERIFY(diagram);
++
++        electrocad::IdentificationService restored;
++        QCOMPARE(electrocad::IdentificationPersistence::load(reopened, &restored),
++                 electrocad::IdentificationPersistence::Status::Restored);
++        QCOMPARE(restored.count(QStringLiteral("breaker")), 2);
++        QCOMPARE(restored.count(QStringLiteral("cable")), 1);
++        QCOMPARE(restored.next(QStringLiteral("breaker")), QStringLiteral("Q-003"));
++        QCOMPARE(restored.next(QStringLiteral("cable")), QStringLiteral("C-002"));
++
++        const QStringList blocks =
++            reopened.dataBase()->foreignBlocks(QString::fromLatin1(projectDataBase::project_owner));
++        bool foundUnrelatedBlock = false;
++        for (const QString &block : blocks) {
++            foundUnrelatedBlock = foundUnrelatedBlock
++                || block.contains(QStringLiteral("third-party-extension"));
++        }
++        QVERIFY(foundUnrelatedBlock);
++        QCOMPARE(blocks.size(), 2);
++    }
++}
++
++QTEST_MAIN(TestElectroCadIdentificationRoundTrip)
++#include "tst_electrocad_identification_roundtrip.moc"
