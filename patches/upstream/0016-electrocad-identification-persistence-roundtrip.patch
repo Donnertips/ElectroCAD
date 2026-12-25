@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -1,1 +1,8 @@
+@@ -303,1 +303,8 @@
 +add_executable(tst_electrocad_identification_roundtrip tst_electrocad_identification_roundtrip.cpp)
 +add_test(NAME tst_electrocad_identification_roundtrip COMMAND tst_electrocad_identification_roundtrip)
 +set_tests_properties(tst_electrocad_identification_roundtrip PROPERTIES
