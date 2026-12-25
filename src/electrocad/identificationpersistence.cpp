@@ -2,7 +2,6 @@
 #include "identificationpersistence.h"
 
 #include "dataBase/projectdatabase.h"
-#include "diagram.h"
 #include "qetproject.h"
 
 #include <QDomDocument>
@@ -15,6 +14,11 @@ namespace electrocad {
 namespace {
 
 const QString kIdentifiersTag = QStringLiteral("electrocad-identifiers");
+
+QString projectOwner()
+{
+    return QString::fromLatin1(projectDataBase::project_owner);
+}
 
 bool isIdentifiersBlock(const QString &xml)
 {
@@ -55,27 +59,17 @@ QString makeIdentifiersBlock(const IdentificationService &service)
     return document.toString(-1);
 }
 
-bool hasDatabase(Diagram &diagram)
-{
-    return diagram.project() && diagram.project()->dataBase();
-}
-
-QString ownerFor(Diagram &diagram)
-{
-    return diagram.uuid().toString();
-}
-
 } // namespace
 
 IdentificationPersistence::Status IdentificationPersistence::load(
-    Diagram &diagram, IdentificationService *service)
+    QETProject &project, IdentificationService *service)
 {
-    if (!service || !hasDatabase(diagram)) {
+    if (!service || !project.dataBase()) {
         return Status::NotFound;
     }
 
     const QStringList blocks =
-        diagram.project()->dataBase()->foreignBlocks(ownerFor(diagram));
+        project.dataBase()->foreignBlocks(projectOwner());
     bool found = false;
     IdentificationService restored;
     for (const QString &block : blocks) {
@@ -96,14 +90,14 @@ IdentificationPersistence::Status IdentificationPersistence::load(
 }
 
 bool IdentificationPersistence::store(
-    Diagram &diagram, const IdentificationService &service)
+    QETProject &project, const IdentificationService &service)
 {
-    if (!hasDatabase(diagram)) {
+    if (!project.dataBase()) {
         return false;
     }
 
-    projectDataBase *database = diagram.project()->dataBase();
-    const QString owner = ownerFor(diagram);
+    projectDataBase *database = project.dataBase();
+    const QString owner = projectOwner();
     const QStringList existing = database->foreignBlocks(owner);
     QStringList preserved;
     bool found = false;
@@ -120,7 +114,8 @@ bool IdentificationPersistence::store(
     }
 
     preserved.append(makeIdentifiersBlock(service));
-    return database->storeForeignBlocks(owner, preserved);
+    database->storeForeignBlocks(owner, preserved);
+    return true;
 }
 
 } // namespace electrocad
