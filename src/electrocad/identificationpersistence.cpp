@@ -95,6 +95,20 @@ QString makeIdentifiersBlock(const IdentificationService &service)
 
 } // namespace
 
+bool IdentificationPersistence::validateProject(QETProject &project, QString *error)
+{
+    IdentificationService validation;
+    const Status status = load(project, &validation);
+    if (status == Status::Invalid) {
+        if (error) {
+            *error = QStringLiteral(
+                "Os identificadores ElectroCAD guardados no projeto estão corrompidos ou duplicados.");
+        }
+        return false;
+    }
+    return true;
+}
+
 IdentificationPersistence::Status IdentificationPersistence::load(
     QETProject &project, IdentificationService *service)
 {
