@@ -27,8 +27,39 @@ int main()
     expect(ids.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-001"), "default prefix");
     expect(ids.count(QStringLiteral("breaker")) == 2, "counter value");
 
+    expect(ids.next(QString()).isEmpty(), "reject empty identifier kind");
+    expect(ids.count(QString()) == 0, "empty kind has no counter");
+
+    const QJsonObject savedState = ids.toJson();
+    IdentificationService reopened;
+    expect(reopened.restore(savedState), "restore valid persisted state");
+    expect(reopened.count(QStringLiteral("breaker")) == 2, "restored breaker counter");
+    expect(reopened.count(QStringLiteral("cable")) == 1, "restored cable counter");
+    expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("Q-003"),
+           "continue numbering after restore");
+    expect(reopened.next(QStringLiteral("cable")) == QStringLiteral("C-002"),
+           "restore independent counter and prefix");
+    expect(reopened.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-002"),
+           "restore generated default prefix");
+
+    const QJsonObject beforeInvalidRestore = reopened.toJson();
+    QJsonObject invalid = savedState;
+    invalid.insert(QStringLiteral("schema_version"), 2);
+    expect(!reopened.restore(invalid), "reject unsupported schema version");
+    expect(reopened.toJson() == beforeInvalidRestore,
+           "unsupported version leaves current state unchanged");
+
+    invalid = savedState;
+    QJsonObject invalidCounters = invalid.value(QStringLiteral("counters")).toObject();
+    invalidCounters.insert(QStringLiteral("breaker"), -1);
+    invalid.insert(QStringLiteral("counters"), invalidCounters);
+    expect(!reopened.restore(invalid), "reject negative counter");
+    expect(reopened.toJson() == beforeInvalidRestore,
+           "invalid counter restore is atomic");
+
     ids.reset();
-    expect(ids.next(QStringLiteral("breaker")) == QStringLiteral("Q-001"), "reset restarts counters");
+    expect(ids.next(QStringLiteral("breaker")) == QStringLiteral("Q-001"),
+           "reset restarts counters and preserves prefixes");
 
     if (failures == 0) {
         std::cout << "identification tests passed\n";
