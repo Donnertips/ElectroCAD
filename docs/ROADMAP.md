@@ -72,6 +72,15 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 
 ## Fase 2 — Documentação e manuais
 
+- [ ] Criar um sistema documental central reutilizável por todos os módulos, com identidade ElectroCAD consistente e modelos específicos por finalidade.
+- [ ] Separar claramente os modelos de orçamento (comercial), esquema elétrico (técnico), capa de projeto, lista de materiais, relatório técnico e layout do quadro; cada tipo mantém hierarquia, tabelas, campos e paginação próprios.
+- [ ] Criar perfis de identidade documental por organização/empresa, isolados entre empresas e projetos: logótipo, razão social, nome comercial, NIF/identificação fiscal, morada, contactos, website, assinatura, dados comerciais e cores secundárias.
+- [ ] Disponibilizar editor de modelos dentro do ElectroCAD: selecionar modelo, carregar logótipo, editar dados, configurar cabeçalho/rodapé e campos opcionais, pré-visualizar e guardar modelos reutilizáveis por empresa.
+- [ ] Manter a estrutura técnica e a identidade-base ElectroCAD protegidas; permitir personalização de marca sem permitir que alterações visuais ocultem informação técnica, avisos ou campos obrigatórios.
+- [ ] Guardar modelos numa representação editável e versionada, separada do PDF emitido; suportar duplicação, restauração do modelo-base e migração de versões.
+- [ ] Gerar PDF final com texto pesquisável, fontes incorporadas e desenhos/esquemas vetoriais sempre que possível; suportar paginação, índice, revisões, numeração e metadados.
+- [ ] Preservar cópia imutável do documento emitido e a referência à versão do modelo/dados que o gerou; alterações posteriores devem criar nova revisão, não alterar silenciosamente o documento enviado.
+- [ ] Prever exportação adicional para formatos editáveis externos (por exemplo DOCX para relatórios/orçamentos), sem substituir o modelo nativo ElectroCAD.
 - [ ] Dossier técnico multipágina, capa, índice, legenda, revisões e templates.
 - [ ] PDF exportado e validado.
 - [ ] Relatórios ligados aos dados do projeto.
@@ -111,6 +120,14 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [ ] Deployment, instalador e atualização.
 - [ ] Inventário de licenças, avisos e SBOM do pacote.
 - [ ] Assinatura e verificação do artefacto, quando disponível.
+
+## Base transversal — Identidade da empresa e documentos
+
+- [ ] Tratar a organização/empresa como proprietária do perfil de marca, dos modelos documentais, dos utilizadores e dos projetos; não guardar branding global partilhado entre clientes/licenças.
+- [ ] Definir um tema documental-base ElectroCAD (tipografia, grelha, hierarquia, margens, cores institucionais e regras de legibilidade) e permitir apenas personalizações controladas por empresa.
+- [ ] Distinguir modelo-base do produto, cópia personalizada da empresa e snapshot do modelo usado em cada emissão.
+- [ ] Garantir que documentos comerciais e técnicos têm linguagens de página distintas, mantendo logótipo, identificação, tipografia e rodapé coerentes.
+- [ ] Aplicar controlo de permissões à edição de dados da empresa e modelos; registar alterações relevantes e evitar fuga de dados entre organizações.
 
 ## Fase 8 — Orçamentação e operação comercial
 
