@@ -23,7 +23,7 @@ index 930ba17..0000000 100644
  
  /**
  	Constructor
-@@ -95,4 +95,11 @@ void QETMainWindow::initCommonActions()
+@@ -95,5 +95,12 @@ void QETMainWindow::initCommonActions()
  		}
  	});
  
