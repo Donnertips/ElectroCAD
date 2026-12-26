@@ -25,6 +25,7 @@ private:
     bool saveProfile();
 
     CompanyDocumentProfile m_profile;
+    QVector<DocumentTemplateProfile> m_originalTemplates;
     int m_selectedTemplate = -1;
     QLineEdit *m_displayName = nullptr;
     QLineEdit *m_legalName = nullptr;
