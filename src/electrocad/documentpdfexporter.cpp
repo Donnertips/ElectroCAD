@@ -71,6 +71,7 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             ? QPageLayout::Landscape : QPageLayout::Portrait;
 
     QPdfWriter writer(filePath);
+    writer.setResolution(96);
     writer.setCreator(QStringLiteral("ElectroCAD"));
     writer.setTitle(documentTitle(snapshot.documentType) + QStringLiteral(" — ")
                     + snapshot.documentId);
