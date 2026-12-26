@@ -63,6 +63,7 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
     } else if (m_profile.templates.isEmpty()) {
         addTemplateDefaults(m_profile);
     }
+    m_originalTemplates = m_profile.templates;
 
     setWindowTitle(tr("Identidade e modelos documentais — ElectroCAD"));
     setMinimumSize(760, 620);
@@ -226,7 +227,13 @@ bool DocumentProfileDialog::saveProfile()
         item.accentColor = m_templateAccent->text().trimmed();
         item.headerText = m_header->text();
         item.footerText = m_footer->text();
-        ++item.revision;
+    }
+    for (int index = 0; index < m_profile.templates.size(); ++index) {
+        if (index >= m_originalTemplates.size()) {
+            m_profile.templates[index].revision = 1;
+        } else if (m_profile.templates[index].toJson() != m_originalTemplates[index].toJson()) {
+            m_profile.templates[index].revision = m_originalTemplates[index].revision + 1;
+        }
     }
     m_profile.displayName = m_displayName->text().trimmed();
     m_profile.legalName = m_legalName->text().trimmed();
