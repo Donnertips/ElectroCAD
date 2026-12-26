@@ -155,9 +155,15 @@ public:
         m_circuit = makePrefixEdit(circuit);
         m_protection = makePrefixEdit(protection);
         m_load = makePrefixEdit(load);
+        m_initialNumber = new QSpinBox(this);
+        m_initialNumber->setRange(1, 999999999);
+        const int highestCounter = qMax(service.count(QStringLiteral("circuit")),
+            qMax(service.count(QStringLiteral("protection")), service.count(QStringLiteral("load"))));
+        m_initialNumber->setValue(highestCounter >= 999999999 ? 999999999 : highestCounter + 1);
         form->addRow(tr("Circuitos"), m_circuit);
         form->addRow(tr("Proteções"), m_protection);
         form->addRow(tr("Motores / cargas"), m_load);
+        form->addRow(tr("Número inicial"), m_initialNumber);
         layout->addLayout(form);
         const bool isDefault = circuit == QStringLiteral("C")
             && protection == QStringLiteral("Q") && load == QStringLiteral("M");
@@ -205,6 +211,7 @@ public:
     QString circuitPrefix() const { return isDefault() ? QStringLiteral("C") : m_circuit->text().trimmed(); }
     QString protectionPrefix() const { return isDefault() ? QStringLiteral("Q") : m_protection->text().trimmed(); }
     QString loadPrefix() const { return isDefault() ? QStringLiteral("M") : m_load->text().trimmed(); }
+    int initialNumber() const { return m_initialNumber->value(); }
 
 private:
     static QLineEdit *makePrefixEdit(const QString &value)
@@ -222,12 +229,14 @@ private:
         m_circuit->setEnabled(enabled);
         m_protection->setEnabled(enabled);
         m_load->setEnabled(enabled);
+        m_initialNumber->setEnabled(enabled);
     }
 
     QComboBox *m_mode = nullptr;
     QLineEdit *m_circuit = nullptr;
     QLineEdit *m_protection = nullptr;
     QLineEdit *m_load = nullptr;
+    QSpinBox *m_initialNumber = nullptr;
 };
 
 class CircuitAssignmentForm final : public QDialog
@@ -562,6 +571,11 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
         updated.setPrefix(QStringLiteral("circuit"), dialog.circuitPrefix());
         updated.setPrefix(QStringLiteral("protection"), dialog.protectionPrefix());
         updated.setPrefix(QStringLiteral("load"), dialog.loadPrefix());
+        if (!dialog.isDefault()) {
+            updated.setMinimumNextNumber(QStringLiteral("circuit"), dialog.initialNumber());
+            updated.setMinimumNextNumber(QStringLiteral("protection"), dialog.initialNumber());
+            updated.setMinimumNextNumber(QStringLiteral("load"), dialog.initialNumber());
+        }
         if (!IdentificationPersistence::store(*project, updated)) {
             QMessageBox::warning(this, tr("Erro ao guardar"),
                 tr("Não foi possível guardar a configuração no projeto. "
