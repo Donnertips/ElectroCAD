@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QLockFile>
 #include <QJsonParseError>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -71,11 +72,18 @@ bool DocumentSnapshotStore::saveNew(const DocumentSnapshot &snapshot, QString *e
     if (path.isEmpty()) {
         return fail(error, QStringLiteral("Document and organization identifiers are required."));
     }
-    if (QFile::exists(path)) {
-        return fail(error, QStringLiteral("An issued document snapshot with this ID already exists."));
-    }
     if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
         return fail(error, QStringLiteral("Could not create issued-document storage directory."));
+    }
+
+    // Serialize competing writers for the same document ID before checking
+    // existence, so two application instances cannot replace each other's file.
+    QLockFile lock(path + QStringLiteral(".lock"));
+    if (!lock.tryLock(5000)) {
+        return fail(error, QStringLiteral("Could not acquire the issued-document snapshot lock."));
+    }
+    if (QFile::exists(path)) {
+        return fail(error, QStringLiteral("An issued document snapshot with this ID already exists."));
     }
 
     const QJsonObject payload = snapshot.toJson();
