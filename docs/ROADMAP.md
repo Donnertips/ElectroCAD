@@ -26,6 +26,8 @@ Estado: **a integração nativa, gestão de atribuições, edição de ligaçõe
 A integração do round-trip não vazio está validada pela suite da PR #94. O pacote Windows x64, o arranque isolado e a auditoria recursiva de DLLs estão agora validados pela PR #99. A validação de projetos de referência completos (fixtures com proveniência/licença, exportações e cenários multifilar) continua pendente. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Preferências de aparência ElectroCAD integradas na aplicação nativa: Claro (predefinido), Escuro e Automático/Windows, com persistência em QSettings; CI Windows x64 constrói, testa e empacota a aplicação (PR #66).
+- [ ] Consolidar a identidade visual aprovada: interface clara profissional em azul-marinho/branco/amarelo, barra superior, navegação lateral consistente e painéis de trabalho coerentes em todos os módulos.
+- [ ] Navegação lateral recolhível (expandida, apenas ícones e ocultação no editor), com tooltips, atalho de teclado e preferência guardada por utilizador; maximizar área útil do desenho.
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
 - [x] Testes do modelo próprio e testes upstream executados em CI Windows.
@@ -70,6 +72,15 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 
 ## Fase 2 — Documentação e manuais
 
+- [ ] Criar um sistema documental central reutilizável por todos os módulos, com identidade ElectroCAD consistente e modelos específicos por finalidade.
+- [ ] Separar claramente os modelos de orçamento (comercial), esquema elétrico (técnico), capa de projeto, lista de materiais, relatório técnico e layout do quadro; cada tipo mantém hierarquia, tabelas, campos e paginação próprios.
+- [ ] Criar perfis de identidade documental por organização/empresa, isolados entre empresas e projetos: logótipo, razão social, nome comercial, NIF/identificação fiscal, morada, contactos, website, assinatura, dados comerciais e cores secundárias.
+- [ ] Disponibilizar editor de modelos dentro do ElectroCAD: selecionar modelo, carregar logótipo, editar dados, configurar cabeçalho/rodapé e campos opcionais, pré-visualizar e guardar modelos reutilizáveis por empresa.
+- [ ] Manter a estrutura técnica e a identidade-base ElectroCAD protegidas; permitir personalização de marca sem permitir que alterações visuais ocultem informação técnica, avisos ou campos obrigatórios.
+- [ ] Guardar modelos numa representação editável e versionada, separada do PDF emitido; suportar duplicação, restauração do modelo-base e migração de versões.
+- [ ] Gerar PDF final com texto pesquisável, fontes incorporadas e desenhos/esquemas vetoriais sempre que possível; suportar paginação, índice, revisões, numeração e metadados.
+- [ ] Preservar cópia imutável do documento emitido e a referência à versão do modelo/dados que o gerou; alterações posteriores devem criar nova revisão, não alterar silenciosamente o documento enviado.
+- [ ] Prever exportação adicional para formatos editáveis externos (por exemplo DOCX para relatórios/orçamentos), sem substituir o modelo nativo ElectroCAD.
 - [ ] Dossier técnico multipágina, capa, índice, legenda, revisões e templates.
 - [ ] PDF exportado e validado.
 - [ ] Relatórios ligados aos dados do projeto.
@@ -97,6 +108,10 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 ## Fase 6 — Plataforma central
 
 - [ ] API, base de dados, autenticação, permissões e auditoria.
+- [ ] Contas individuais por utilizador, associadas a uma organização/empresa, com perfis e permissões configuráveis (administrador, projetista, técnico/leitura, etc.).
+- [ ] Arquitetura de licenciamento preparada para uso interno e eventual comercialização: licença atribuída à organização, lugares/utilizadores ou dispositivos autorizados, gestão de ativações e desativações, validade/renovação e painel administrativo.
+- [ ] Chaves de licença únicas e verificáveis; credenciais de utilizador separadas da chave da licença. Prever ativação online e licença offline assinada, com período de tolerância e política de revogação segura.
+- [ ] Separação entre dados/identidade da organização, utilizadores, licença e projetos; não bloquear o trabalho local por indisponibilidade temporária do serviço de licenças.
 - [ ] Sincronização, conflitos e cópias de segurança.
 
 ## Fase 7 — Qualidade e distribuição
@@ -105,6 +120,25 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [ ] Deployment, instalador e atualização.
 - [ ] Inventário de licenças, avisos e SBOM do pacote.
 - [ ] Assinatura e verificação do artefacto, quando disponível.
+
+## Base transversal — Identidade da empresa e documentos
+
+- [ ] Tratar a organização/empresa como proprietária do perfil de marca, dos modelos documentais, dos utilizadores e dos projetos; não guardar branding global partilhado entre clientes/licenças.
+- [ ] Definir um tema documental-base ElectroCAD (tipografia, grelha, hierarquia, margens, cores institucionais e regras de legibilidade) e permitir apenas personalizações controladas por empresa.
+- [ ] Distinguir modelo-base do produto, cópia personalizada da empresa e snapshot do modelo usado em cada emissão.
+- [ ] Garantir que documentos comerciais e técnicos têm linguagens de página distintas, mantendo logótipo, identificação, tipografia e rodapé coerentes.
+- [ ] Aplicar controlo de permissões à edição de dados da empresa e modelos; registar alterações relevantes e evitar fuga de dados entre organizações.
+
+## Fase 8 — Orçamentação e operação comercial
+
+- [ ] Criar módulo de orçamentação ligado ao projeto e à BOM, permitindo também orçamentos independentes.
+- [ ] Importar materiais da BOM com referência, descrição, fabricante, quantidade e preço; manter origem e data dos preços para rastreabilidade.
+- [ ] Distinguir custo de aquisição e preço de venda; configurar margens, descontos e arredondamentos sem alterar os dados técnicos do projeto.
+- [ ] Adicionar mão de obra por função/tarefa ou horas, deslocações, serviços externos e outros custos.
+- [ ] Configurar IVA e regras fiscais por orçamento, com totais líquidos, imposto e total final claramente discriminados.
+- [ ] Guardar versões/revisões e estados (rascunho, enviado, aprovado, recusado); preservar o histórico do que foi enviado ao cliente.
+- [ ] Gerar proposta PDF com identidade visual, dados da empresa/cliente, validade, condições de pagamento, exclusões e observações.
+- [ ] Converter orçamento aprovado numa lista de trabalho e comparar valores previstos com custos reais, sem substituir a validação humana.
 
 ## Critério de fecho
 
