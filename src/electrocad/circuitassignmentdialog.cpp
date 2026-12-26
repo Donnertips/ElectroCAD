@@ -493,9 +493,11 @@ CircuitAssignmentDialog::CircuitAssignmentDialog(Diagram &diagram, QWidget *pare
         updated.setPrefix(QStringLiteral("circuit"), dialog.circuitPrefix());
         updated.setPrefix(QStringLiteral("protection"), dialog.protectionPrefix());
         updated.setPrefix(QStringLiteral("load"), dialog.loadPrefix());
-        updated.setMinimumNextNumber(QStringLiteral("circuit"), dialog.initialNumber());
-        updated.setMinimumNextNumber(QStringLiteral("protection"), dialog.initialNumber());
-        updated.setMinimumNextNumber(QStringLiteral("load"), dialog.initialNumber());
+        if (!dialog.isDefault()) {
+            updated.setMinimumNextNumber(QStringLiteral("circuit"), dialog.initialNumber());
+            updated.setMinimumNextNumber(QStringLiteral("protection"), dialog.initialNumber());
+            updated.setMinimumNextNumber(QStringLiteral("load"), dialog.initialNumber());
+        }
         if (!IdentificationPersistence::store(*project, updated)) {
             QMessageBox::warning(this, tr("Erro ao guardar"),
                 tr("Não foi possível guardar a configuração no projeto. "
