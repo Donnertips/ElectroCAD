@@ -26,6 +26,8 @@ Estado: **a integração nativa, gestão de atribuições, edição de ligaçõe
 A integração do round-trip não vazio está validada pela suite da PR #94. O pacote Windows x64, o arranque isolado e a auditoria recursiva de DLLs estão agora validados pela PR #99. A validação de projetos de referência completos (fixtures com proveniência/licença, exportações e cenários multifilar) continua pendente. A base upstream Qt6/KF6 permanece experimental.**
 
 - [x] Preferências de aparência ElectroCAD integradas na aplicação nativa: Claro (predefinido), Escuro e Automático/Windows, com persistência em QSettings; CI Windows x64 constrói, testa e empacota a aplicação (PR #66).
+- [ ] Consolidar a identidade visual aprovada: interface clara profissional em azul-marinho/branco/amarelo, barra superior, navegação lateral consistente e painéis de trabalho coerentes em todos os módulos.
+- [ ] Navegação lateral recolhível (expandida, apenas ícones e ocultação no editor), com tooltips, atalho de teclado e preferência guardada por utilizador; maximizar área útil do desenho.
 - [x] Integração CMake hierárquica e alvo único QElectroTech validados.
 - [x] Núcleo de terminais, ligações, redes e derivações.
 - [x] Testes do modelo próprio e testes upstream executados em CI Windows.
@@ -97,6 +99,10 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 ## Fase 6 — Plataforma central
 
 - [ ] API, base de dados, autenticação, permissões e auditoria.
+- [ ] Contas individuais por utilizador, associadas a uma organização/empresa, com perfis e permissões configuráveis (administrador, projetista, técnico/leitura, etc.).
+- [ ] Arquitetura de licenciamento preparada para uso interno e eventual comercialização: licença atribuída à organização, lugares/utilizadores ou dispositivos autorizados, gestão de ativações e desativações, validade/renovação e painel administrativo.
+- [ ] Chaves de licença únicas e verificáveis; credenciais de utilizador separadas da chave da licença. Prever ativação online e licença offline assinada, com período de tolerância e política de revogação segura.
+- [ ] Separação entre dados/identidade da organização, utilizadores, licença e projetos; não bloquear o trabalho local por indisponibilidade temporária do serviço de licenças.
 - [ ] Sincronização, conflitos e cópias de segurança.
 
 ## Fase 7 — Qualidade e distribuição
@@ -105,6 +111,17 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [ ] Deployment, instalador e atualização.
 - [ ] Inventário de licenças, avisos e SBOM do pacote.
 - [ ] Assinatura e verificação do artefacto, quando disponível.
+
+## Fase 8 — Orçamentação e operação comercial
+
+- [ ] Criar módulo de orçamentação ligado ao projeto e à BOM, permitindo também orçamentos independentes.
+- [ ] Importar materiais da BOM com referência, descrição, fabricante, quantidade e preço; manter origem e data dos preços para rastreabilidade.
+- [ ] Distinguir custo de aquisição e preço de venda; configurar margens, descontos e arredondamentos sem alterar os dados técnicos do projeto.
+- [ ] Adicionar mão de obra por função/tarefa ou horas, deslocações, serviços externos e outros custos.
+- [ ] Configurar IVA e regras fiscais por orçamento, com totais líquidos, imposto e total final claramente discriminados.
+- [ ] Guardar versões/revisões e estados (rascunho, enviado, aprovado, recusado); preservar o histórico do que foi enviado ao cliente.
+- [ ] Gerar proposta PDF com identidade visual, dados da empresa/cliente, validade, condições de pagamento, exclusões e observações.
+- [ ] Converter orçamento aprovado numa lista de trabalho e comparar valores previstos com custos reais, sem substituir a validação humana.
 
 ## Critério de fecho
 
