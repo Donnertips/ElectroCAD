@@ -40,13 +40,13 @@ int main()
     require(model.assignTerminalToNet(c, "N-001") == NetError::None, "assign branch terminal to net");
     require(model.assignTerminalToNet(a, "N-001") == NetError::TerminalAlreadyAssigned, "reject duplicate assignment");
     require(model.assignTerminalToNet(a, "N-002") == NetError::TerminalAlreadyAssigned, "terminal cannot belong to two networks");
+    require(model.netForTerminal(d) == nullptr, "unassigned terminal has no net");
     require(model.assignTerminalToNet(d, "N-002") == NetError::None, "assign terminal to independent network");
     require(model.netForTerminal(d) == model.net("N-002"), "independent network membership is preserved");
     const auto *net = model.net("N-001");
     require(net && net->terminals.size() == 3, "net contains three branch terminals");
     require(model.netForTerminal(b) == net, "resolve net from terminal");
     require(model.net("N-404") == nullptr, "unknown net returns null");
-    require(model.netForTerminal(d) == nullptr, "unassigned terminal has no net");
     require(model.removeTerminalFromNet(b) == NetError::None, "remove terminal from net");
     require(model.removeTerminalFromNet(b) == NetError::TerminalNotAssigned, "reject repeated removal");
     require(model.netForTerminal(b) == nullptr, "removed terminal has no net");

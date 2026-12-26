@@ -112,6 +112,7 @@ int main()
     ElectricalModel failureModel;
     failureModel.registerTerminal(protection);
     failureModel.registerTerminal(load);
+    failureModel.connect(protection, load);
     CircuitAssignmentEditor failureEditor(&failureModel);
     QUndoStack failureHistory;
     bool allowPersistence = true;

@@ -107,7 +107,7 @@ void buildsLabelsWithoutDuplicates()
     }
     const LabelRecord *pe = findRecord(records, QStringLiteral("CABO-C1.3"));
     CHECK(pe != nullptr);
-    if (pe) CHECK(pe->function == QLatin1String("Proteção PE"));
+    if (pe) CHECK(pe->function == QStringLiteral("Proteção PE"));
 }
 
 void exportsCorrectPhaseNeutralAndPeSets()
@@ -120,7 +120,7 @@ void exportsCorrectPhaseNeutralAndPeSets()
     if (singleConductors.size() == 3) {
         CHECK(singleConductors.at(0).function == QLatin1String("Fase L"));
         CHECK(singleConductors.at(1).function == QLatin1String("Neutro N"));
-        CHECK(singleConductors.at(2).function == QLatin1String("Proteção PE"));
+        CHECK(singleConductors.at(2).function == QStringLiteral("Proteção PE"));
     }
 
     CircuitAssignment three = makeAssignment(
@@ -134,7 +134,7 @@ void exportsCorrectPhaseNeutralAndPeSets()
         CHECK(threeConductors.at(0).function == QLatin1String("Fase L1"));
         CHECK(threeConductors.at(1).function == QLatin1String("Fase L2"));
         CHECK(threeConductors.at(2).function == QLatin1String("Fase L3"));
-        CHECK(threeConductors.at(3).function == QLatin1String("Proteção PE"));
+        CHECK(threeConductors.at(3).function == QStringLiteral("Proteção PE"));
     }
 
     three.circuit_id = QStringLiteral("T2");
@@ -145,7 +145,7 @@ void exportsCorrectPhaseNeutralAndPeSets()
     CHECK(threeWithNeutral.size() == 5);
     if (threeWithNeutral.size() == 5) {
         CHECK(threeWithNeutral.at(3).function == QLatin1String("Neutro N"));
-        CHECK(threeWithNeutral.at(4).function == QLatin1String("Proteção PE"));
+        CHECK(threeWithNeutral.at(4).function == QStringLiteral("Proteção PE"));
     }
 }
 
