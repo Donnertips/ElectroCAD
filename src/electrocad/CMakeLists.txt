@@ -40,10 +40,6 @@ add_library(electrocad_core OBJECT
     documentsnapshot.h
     documentsnapshotstore.cpp
     documentsnapshotstore.h
-    documentsnapshot.cpp
-    documentsnapshot.h
-    documentsnapshotstore.cpp
-    documentsnapshotstore.h
 )
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
