@@ -16,13 +16,27 @@ void IdentificationService::setPrefix(const QString &kind, const QString &prefix
     prefixes_.insert(kind, prefix);
 }
 
+QString IdentificationService::prefix(const QString &kind) const
+{
+    if (kind.isEmpty()) {
+        return {};
+    }
+    if (prefixes_.contains(kind)) {
+        return prefixes_.value(kind);
+    }
+    if (kind == QStringLiteral("circuit")) return QStringLiteral("C");
+    if (kind == QStringLiteral("protection")) return QStringLiteral("Q");
+    if (kind == QStringLiteral("load")) return QStringLiteral("M");
+    return kind.toUpper();
+}
+
 QString IdentificationService::next(const QString &kind)
 {
     if (kind.isEmpty()) {
         return {};
     }
     if (!prefixes_.contains(kind)) {
-        prefixes_.insert(kind, kind.toUpper());
+        prefixes_.insert(kind, prefix(kind));
     }
 
     const int current = counters_.value(kind, 0);

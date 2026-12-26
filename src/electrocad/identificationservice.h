@@ -10,6 +10,7 @@ namespace electrocad {
 class IdentificationService final {
 public:
     void setPrefix(const QString &kind, const QString &prefix);
+    QString prefix(const QString &kind) const;
     QString next(const QString &kind);
     int count(const QString &kind) const;
     void reset();

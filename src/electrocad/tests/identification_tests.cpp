@@ -25,6 +25,15 @@ int main()
     expect(ids.next(QStringLiteral("breaker")) == QStringLiteral("Q-002"), "second breaker");
     expect(ids.next(QStringLiteral("cable")) == QStringLiteral("C-001"), "independent counters");
     expect(ids.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-001"), "default prefix");
+    expect(ids.prefix(QStringLiteral("circuit")) == QStringLiteral("C"), "default circuit prefix");
+    expect(ids.prefix(QStringLiteral("protection")) == QStringLiteral("Q"), "default protection prefix");
+    expect(ids.prefix(QStringLiteral("load")) == QStringLiteral("M"), "default load prefix");
+    expect(ids.next(QStringLiteral("circuit")) == QStringLiteral("C-001"),
+           "first circuit uses the standard prefix");
+    expect(ids.next(QStringLiteral("protection")) == QStringLiteral("Q-001"),
+           "first protection uses the standard prefix");
+    expect(ids.next(QStringLiteral("load")) == QStringLiteral("M-001"),
+           "first load uses the standard prefix");
     expect(ids.count(QStringLiteral("breaker")) == 2, "counter value");
 
     expect(ids.next(QString()).isEmpty(), "reject empty identifier kind");
@@ -37,6 +46,9 @@ int main()
     expect(reopened.count(QStringLiteral("cable")) == 1, "restored cable counter");
     expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("Q-003"),
            "continue numbering after restore");
+    reopened.setPrefix(QStringLiteral("breaker"), QStringLiteral("DJ"));
+    expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("DJ-004"),
+           "custom prefix preserves the existing counter");
     expect(reopened.next(QStringLiteral("cable")) == QStringLiteral("C-002"),
            "restore independent counter and prefix");
     expect(reopened.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-002"),
