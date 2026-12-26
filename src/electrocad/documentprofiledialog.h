@@ -25,7 +25,7 @@ private:
     bool saveProfile();
 
     CompanyDocumentProfile m_profile;
-    int m_selectedTemplate = 0;
+    int m_selectedTemplate = -1;
     QLineEdit *m_displayName = nullptr;
     QLineEdit *m_legalName = nullptr;
     QLineEdit *m_taxId = nullptr;
