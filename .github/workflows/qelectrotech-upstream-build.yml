@@ -206,6 +206,18 @@ jobs:
           grep -Eq 'Total Tests: [1-9][0-9]*' "$GITHUB_WORKSPACE/test-list.log"
           ctest --test-dir "$test_dir" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
 
+      - name: Run ElectroCAD identifier unit tests
+        shell: msys2 {0}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          test_dir="$GITHUB_WORKSPACE/build/src/electrocad"
+          test -f "$test_dir/CTestTestfile.cmake"
+          ctest --test-dir "$test_dir" --show-only 2>&1 | tee "$GITHUB_WORKSPACE/electrocad-test-list.log"
+          grep -Fq 'electrocad_identification_tests' "$GITHUB_WORKSPACE/electrocad-test-list.log"
+          ctest --test-dir "$test_dir" -R '^electrocad_identification_tests$' --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/electrocad-identification-test.log"
+
       - name: Verify executable
         shell: msys2 {0}
         run: |

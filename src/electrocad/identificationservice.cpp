@@ -52,6 +52,17 @@ QString IdentificationService::next(const QString &kind)
         .arg(value, 3, 10, QLatin1Char('0'));
 }
 
+void IdentificationService::setMinimumNextNumber(const QString &kind, int nextNumber)
+{
+    if (kind.isEmpty() || nextNumber < 1) {
+        return;
+    }
+    const int minimumCounter = nextNumber - 1;
+    if (counters_.value(kind, 0) < minimumCounter) {
+        counters_.insert(kind, minimumCounter);
+    }
+}
+
 int IdentificationService::count(const QString &kind) const
 {
     return kind.isEmpty() ? 0 : counters_.value(kind, 0);
