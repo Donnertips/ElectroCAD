@@ -49,6 +49,12 @@ int main()
     reopened.setPrefix(QStringLiteral("breaker"), QStringLiteral("DJ"));
     expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("DJ-004"),
            "custom prefix preserves the existing counter");
+    reopened.setMinimumNextNumber(QStringLiteral("breaker"), 20);
+    expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("DJ-020"),
+           "custom starting number advances the counter");
+    reopened.setMinimumNextNumber(QStringLiteral("breaker"), 5);
+    expect(reopened.next(QStringLiteral("breaker")) == QStringLiteral("DJ-021"),
+           "custom starting number never rewinds an allocated counter");
     expect(reopened.next(QStringLiteral("cable")) == QStringLiteral("C-002"),
            "restore independent counter and prefix");
     expect(reopened.next(QStringLiteral("motor")) == QStringLiteral("MOTOR-002"),
