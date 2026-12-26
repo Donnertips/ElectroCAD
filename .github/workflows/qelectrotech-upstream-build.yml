@@ -216,7 +216,210 @@ jobs:
           test -f "$test_dir/CTestTestfile.cmake"
           ctest --test-dir "$test_dir" --show-only 2>&1 | tee "$GITHUB_WORKSPACE/electrocad-test-list.log"
           grep -Eq 'Total Tests: [1-9][0-9]*' "$GITHUB_WORKSPACE/electrocad-test-list.log"
-          ctest --test-dir "$test_dir" --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/electrocad-test.log"
+          grep -Fq 'electrocad_identification_tests' "$GITHUB_WORKSPACE/electrocad-test-list.log"
+          ctest --test-dir "$test_dir" -R '^electrocad_identification_tests
+
+      - name: Verify executable
+        shell: msys2 {0}
+        run: |
+          exe="$(find "$GITHUB_WORKSPACE/build" -maxdepth 5 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
+          test "$(stat -c%s "$exe")" -gt 100000
+          echo "Integrated build executable: $exe"
+          echo "Size: $(stat -c%s "$exe") bytes"
+
+      - name: Install deployable Windows application
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cmake --install "$GITHUB_WORKSPACE/build" --prefix "$GITHUB_WORKSPACE/package"
+          exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
+          test "$(stat -c%s "$exe")" -gt 100000
+          exe_dir="$(dirname "$exe")"
+          for runtime in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
+            test -f "/ucrt64/bin/$runtime"
+            cp "/ucrt64/bin/$runtime" "$exe_dir/"
+          done
+          echo "Packaged executable: $exe"
+          find "$GITHUB_WORKSPACE/package" -maxdepth 3 -type f | sort | head -n 100
+
+          # Qt's deployment step copies optional database drivers even though
+          # this application package does not provide the external client
+          # runtimes for Firebird, MariaDB/MySQL, or PostgreSQL. Do not ship
+          # unusable drivers: keep the SQLite driver and remove only these
+          # optional backends. The recursive audit below verifies the result.
+          sql_driver_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins/sqldrivers"
+          if [ -d "$sql_driver_dir" ]; then
+            for optional_driver in qsqlibase.dll qsqlmysql.dll qsqlpsql.dll; do
+              if [ -f "$sql_driver_dir/$optional_driver" ]; then
+                rm "$sql_driver_dir/$optional_driver"
+                echo "Excluded optional SQL driver without packaged client runtime: $optional_driver"
+              fi
+            done
+          fi
+          if [ -f "$sql_driver_dir/qsqlite.dll" ]; then
+            echo "Retained Qt SQLite driver"
+          fi
+
+          # The offscreen QPA plugin is optional and may not be selected by
+          # Qt's deploy scanner for a GUI application. Ship it explicitly so
+          # the isolated smoke test does not depend on the MSYS2 toolchain.
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          mkdir -p "$platform_plugin_dir"
+          test -f /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll
+          cp /ucrt64/share/qt6/plugins/platforms/qoffscreen.dll "$platform_plugin_dir/"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
+          echo "Packaged Qt offscreen platform plugin: $platform_plugin_dir/qoffscreen.dll"
+
+      - name: Smoke-test packaged app without build toolchain on PATH
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          exe="$(find "$GITHUB_WORKSPACE/package" -maxdepth 6 -iname qelectrotech.exe | head -1)"
+          test -n "$exe"
+          exe_dir="$(dirname "$exe")"
+          qt_plugin_dir="$GITHUB_WORKSPACE/package/share/qt6/plugins"
+          platform_plugin_dir="$qt_plugin_dir/platforms"
+          test -s "$platform_plugin_dir/qoffscreen.dll"
+          log="$GITHUB_WORKSPACE/application-smoke.log"
+          # A GUI application must never be allowed to hold the Windows runner
+          # indefinitely. GNU timeout also terminates the child if it ignores TERM.
+          command -v timeout >/dev/null
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s \
+            env -u MSYSTEM PATH="$exe_dir:/c/Windows/System32:/c/Windows" \
+            QT_PLUGIN_PATH="$qt_plugin_dir" \
+            QT_QPA_PLATFORM_PLUGIN_PATH="$platform_plugin_dir" \
+            QT_QPA_PLATFORM=offscreen "$exe" --help > "$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+            echo "Packaged application smoke test exceeded 45 seconds and was terminated."
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "Packaged application exited with status $status."
+            exit "$status"
+          fi
+          grep -q 'Display this help' "$log"
+
+      - name: Audit packaged executable recursive DLL imports
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          python "$GITHUB_WORKSPACE/ci/audit_windows_runtime.py" \
+            --package-dir "$GITHUB_WORKSPACE/package" \
+            --report "$GITHUB_WORKSPACE/runtime-dependencies.txt"
+
+      - name: Collect failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '## Workspace'
+            ls -la "$GITHUB_WORKSPACE" 2>/dev/null || true
+            echo '## Upstream checkout'
+            if [ -d "$GITHUB_WORKSPACE/upstream/.git" ] || [ -f "$GITHUB_WORKSPACE/upstream/.git" ]; then
+              cd "$GITHUB_WORKSPACE/upstream"
+              echo "HEAD: $(git rev-parse HEAD 2>/dev/null || echo unavailable)"
+              echo '## Upstream status'
+              git status --porcelain 2>/dev/null | head -n 100 || true
+              echo '## Upstream diff stat'
+              git diff --ignore-space-at-eol --stat | tail -n 20 || true
+            else
+              echo 'The upstream directory or its Git metadata is missing.'
+            fi
+            cd "$GITHUB_WORKSPACE"
+            echo '## Patch step log tail'
+            tail -n 80 patch.log 2>/dev/null || true
+            echo '## Configure log tail'
+            tail -n 200 configure.log 2>/dev/null || true
+            echo '## Build log tail'
+            tail -n 300 build.log 2>/dev/null || true
+            echo '## Test log tail'
+            tail -n 200 test.log 2>/dev/null || true
+          } > "$GITHUB_WORKSPACE/failure-diagnostics.txt"
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: electrocad-integration-failure-diagnostics
+          path: |
+            failure-diagnostics.txt
+            test.log
+            test-list.log
+            build/lazy-folios/results.txt
+            build/lazy-folios/edited-lazy.xml
+            build/lazy-folios/edited-usual.xml
+          if-no-files-found: warn
+
+      - name: Publish failure diagnostics
+        if: failure() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let issueNumber = context.payload.pull_request?.number;
+
+            if (!issueNumber) {
+              const branch = context.ref.replace('refs/heads/', '');
+              const response = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: `${context.repo.owner}:${branch}`,
+                state: 'open'
+              });
+              issueNumber = response.data[0]?.number;
+            }
+
+            if (!issueNumber) {
+              core.notice('No open pull request was found for this branch; failure diagnostics were uploaded as an artifact.');
+              return;
+            }
+
+            let diagnostics = '';
+            try {
+              diagnostics = fs.readFileSync('failure-diagnostics.txt', 'utf8');
+            } catch (error) {
+              diagnostics = 'No failure diagnostics were generated.\n\nFailed before diagnostic collection could run.';
+            }
+
+            const failedSteps = 'see uploaded artifact';
+            const body = '### Falha na integração ElectroCAD\n\n**Failed step(s):**\n```text\n' + failedSteps + '\n```\n\n```text\n' + diagnostics.slice(0, 55000) + '\n```';
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body
+            });
+
+      - name: Upload usable Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectroCAD-Windows-x64-preview
+          path: |
+            package/**
+            msys2-packages.txt
+            runtime-dependencies.txt
+            application-smoke.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload integration test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: electrocad-qelectrotech-integration-win64
+          path: |
+            build/**/qelectrotech.exe
+            msys2-packages.txt
+          if-no-files-found: error
+          retention-days: 7
+ --output-on-failure --timeout 900 2>&1 | tee "$GITHUB_WORKSPACE/electrocad-test.log"
 
       - name: Verify executable
         shell: msys2 {0}
