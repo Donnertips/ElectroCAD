@@ -140,11 +140,18 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
     const QString legalName = snapshot.companyProfile.value(QStringLiteral("legal_name")).toString();
     const QString taxId = snapshot.companyProfile.value(QStringLiteral("tax_id")).toString();
     const QString address = snapshot.companyProfile.value(QStringLiteral("address")).toString();
-    const QString contacts = QStringList{
-        legalName, taxId.isEmpty() ? QString() : QStringLiteral("NIF: ") + taxId, address,
-        snapshot.companyProfile.value(QStringLiteral("email")).toString(),
-        snapshot.companyProfile.value(QStringLiteral("phone")).toString()
-    }.filter([](const QString &item) { return !item.trimmed().isEmpty(); }).join(QStringLiteral("  |  "));
+    QStringList contactParts;
+    const auto appendContact = [&contactParts](const QString &item) {
+        if (!item.trimmed().isEmpty()) {
+            contactParts.append(item);
+        }
+    };
+    appendContact(legalName);
+    appendContact(taxId.isEmpty() ? QString() : QStringLiteral("NIF: ") + taxId);
+    appendContact(address);
+    appendContact(snapshot.companyProfile.value(QStringLiteral("email")).toString());
+    appendContact(snapshot.companyProfile.value(QStringLiteral("phone")).toString());
+    const QString contacts = contactParts.join(QStringLiteral("  |  "));
     if (snapshot.templateProfile.value(QStringLiteral("show_company_details")).toBool(true)
         && !contacts.isEmpty()) {
         painter.setFont(smallFont);
@@ -196,9 +203,12 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             const QString quantity = jsonDisplayValue(item.value(QStringLiteral("quantity")));
             const QString unitPrice = jsonDisplayValue(item.value(QStringLiteral("unit_price")));
             const QString total = jsonDisplayValue(item.value(QStringLiteral("total")));
-            const QString line = QStringList{description, quantity, unitPrice, total}
-                                     .filter([](const QString &part) { return !part.isEmpty(); })
-                                     .join(QStringLiteral("    "));
+            QStringList lineParts;
+            if (!description.isEmpty()) lineParts.append(description);
+            if (!quantity.isEmpty()) lineParts.append(quantity);
+            if (!unitPrice.isEmpty()) lineParts.append(unitPrice);
+            if (!total.isEmpty()) lineParts.append(total);
+            const QString line = lineParts.join(QStringLiteral("    "));
             painter.drawText(QRectF(left, y, width, 28), Qt::TextWordWrap, line);
             y += 30;
         }
