@@ -100,6 +100,8 @@ target_sources(qelectrotech_objects PRIVATE
     documentsnapshotstore.h
     documentpdfexporter.cpp
     documentpdfexporter.h
+    documentprofiledialog.cpp
+    documentprofiledialog.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
     qetdiagramtopology.cpp
