@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QFont>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPainter>
@@ -110,8 +111,22 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
     y += 34;
 
     const QString companyName = snapshot.companyProfile.value(QStringLiteral("display_name")).toString();
+    const bool showLogo = snapshot.templateProfile.value(QStringLiteral("show_logo")).toBool(true);
+    const QString logoPath = snapshot.companyProfile.value(QStringLiteral("logo_path")).toString();
+    qreal titleWidth = width;
+    if (showLogo && !logoPath.isEmpty()) {
+        const QImage logo(logoPath);
+        if (!logo.isNull()) {
+            const QRectF logoRect(right - 118, y - 28, 108, 58);
+            painter.drawImage(logoRect, logo.scaled(logoRect.size().toSize(),
+                                                    Qt::KeepAspectRatio,
+                                                    Qt::SmoothTransformation));
+            titleWidth -= 132;
+        }
+    }
+
     painter.setFont(headingFont);
-    painter.drawText(QRectF(left, y, width, 36), Qt::AlignLeft | Qt::AlignVCenter,
+    painter.drawText(QRectF(left, y, titleWidth, 36), Qt::AlignLeft | Qt::AlignVCenter,
                      documentTitle(snapshot.documentType));
     y += 42;
 
