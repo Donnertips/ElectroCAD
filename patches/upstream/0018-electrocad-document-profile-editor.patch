@@ -14,7 +14,7 @@ diff --git a/sources/qetmainwindow.cpp b/sources/qetmainwindow.cpp
 index 930ba17..0000000 100644
 --- a/sources/qetmainwindow.cpp
 +++ b/sources/qetmainwindow.cpp
-@@ -31,6 +31,7 @@
+@@ -30,5 +30,6 @@
  #include "shortcutmanager.h"
  #include "qetapp.h"
  #include "qetdiagrameditor.h"
@@ -23,7 +23,7 @@ index 930ba17..0000000 100644
  
  /**
  	Constructor
-@@ -72,6 +73,15 @@ void QETMainWindow::initCommonActions()
+@@ -95,4 +95,11 @@ void QETMainWindow::initCommonActions()
  		}
  	});
  
@@ -37,7 +37,7 @@ index 930ba17..0000000 100644
  	customize_action_ = new QAction(QET::Icons::ConfigureToolbars, tr("&Customize..."), this);
  	ShortcutManager::instance().registerAction(customize_action_, "mainwindow.customize", tr("General"), QKeySequence());
  	customize_action_ -> setStatusTip(tr("Toolbars, shortcut bar, keyboard and mouse gestures, in one window", "status bar tip"));
-@@ -177,6 +187,7 @@ void QETMainWindow::initCommonMenus()
+@@ -196,5 +196,6 @@ void QETMainWindow::initCommonMenus()
  	settings_menu_ -> addAction(fullscreen_action_);
  	settings_menu_ -> addAction(configure_action_);
 +	settings_menu_ -> addAction(document_profiles_action_);
