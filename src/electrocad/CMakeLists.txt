@@ -32,6 +32,8 @@ add_library(electrocad_core OBJECT
     designreport.h
     bom.cpp
     bom.h
+    documentprofile.cpp
+    documentprofile.h
 )
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
@@ -80,6 +82,8 @@ target_sources(qelectrotech_objects PRIVATE
     designreport.h
     bom.cpp
     bom.h
+    documentprofile.cpp
+    documentprofile.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
     qetdiagramtopology.cpp
@@ -202,4 +206,10 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_label_export_project_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_label_export_project_tests COMMAND electrocad_label_export_project_tests)
+
+    add_executable(electrocad_documentprofile_tests
+        tests/documentprofile_tests.cpp
+    )
+    target_link_libraries(electrocad_documentprofile_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_documentprofile_tests COMMAND electrocad_documentprofile_tests)
 endif()
