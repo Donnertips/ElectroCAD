@@ -3,7 +3,6 @@
 
 #include <QColor>
 #include <QFont>
-#include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPainter>
@@ -11,6 +10,7 @@
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QRectF>
+#include <QStringList>
 
 namespace electrocad {
 namespace {
