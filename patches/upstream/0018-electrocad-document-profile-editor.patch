@@ -14,7 +14,7 @@ diff --git a/sources/qetmainwindow.cpp b/sources/qetmainwindow.cpp
 index 930ba17..0000000 100644
 --- a/sources/qetmainwindow.cpp
 +++ b/sources/qetmainwindow.cpp
-@@ -30,5 +30,6 @@
+@@ -30,7 +30,8 @@
  #include "shortcutmanager.h"
  #include "qetapp.h"
  #include "qetdiagrameditor.h"
@@ -23,7 +23,7 @@ index 930ba17..0000000 100644
  
  /**
  	Constructor
-@@ -95,5 +95,12 @@ void QETMainWindow::initCommonActions()
+@@ -95,6 +95,13 @@ void QETMainWindow::initCommonActions()
  		}
  	});
  
