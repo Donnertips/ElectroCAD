@@ -33,6 +33,7 @@ int main()
 
     design.protection.id = QStringLiteral("Q1");
     design.protection.description = QStringLiteral("Disjuntor motor");
+    design.protection.rated_current_a = 16.0;
 
     const CircuitDesignResult result = CircuitSizer::evaluate(design);
     const QVector<LabelRecord> records = LabelCatalog::fromCircuit(design, result);
