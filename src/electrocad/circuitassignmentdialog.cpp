@@ -7,6 +7,8 @@
 #include "diagram.h"
 #include "identificationpersistence.h"
 #include "qetproject.h"
+#include "qetgraphicsitem/element.h"
+#include "qetgraphicsitem/terminal.h"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -28,6 +30,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include <QStringList>
+#include <QUuid>
 #include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -85,6 +88,48 @@ void populateTerminals(QComboBox *combo, const ElectricalModel &model,
     if (selectedIndex >= 0) {
         combo->setCurrentIndex(selectedIndex);
     }
+}
+
+/**
+ * Return the native QET designation for a selected terminal only when it
+ * resolves to exactly one placed element and that designation is unique in
+ * the project. This keeps ElectroCAD assignments aligned with QET's own
+ * IEC-style numbering without guessing from opaque UUIDs.
+ */
+QString uniqueDeviceLabelForTerminal(Diagram *diagram, const TerminalRef &reference)
+{
+    if (!diagram || reference.component_id.empty() || reference.terminal_id.empty()) {
+        return {};
+    }
+
+    Element *owner = nullptr;
+    for (Element *element : diagram->elements()) {
+        if (!element || element->uuid().toString(QUuid::WithoutBraces)
+                != QString::fromStdString(reference.component_id)) {
+            continue;
+        }
+        for (Terminal *terminal : element->terminals()) {
+            if (terminal && terminal->stableUuid().toString(QUuid::WithoutBraces)
+                    == QString::fromStdString(reference.terminal_id)) {
+                if (owner) return {};
+                owner = element;
+                break;
+            }
+        }
+    }
+    if (!owner) return {};
+
+    const QString label = owner->actualLabel().trimmed();
+    if (label.isEmpty()) return {};
+
+    int matches = 0;
+    for (Element *element : diagram->elements()) {
+        if (element && element->actualLabel().trimmed() == label) {
+            ++matches;
+            if (matches > 1) return {};
+        }
+    }
+    return label;
 }
 
 class IdentifierConfigurationDialog final : public QDialog
@@ -191,10 +236,13 @@ public:
     CircuitAssignmentForm(const ElectricalModel &model,
                           const CircuitAssignment *existing,
                           QWidget *parent,
+                          Diagram *diagram = nullptr,
                           const QString &suggestedCircuitId = {},
                           const QString &suggestedProtectionId = {},
                           const QString &suggestedLoadId = {})
-        : QDialog(parent)
+        : QDialog(parent), m_diagram(diagram),
+          m_suggestedProtectionId(suggestedProtectionId),
+          m_suggestedLoadId(suggestedLoadId)
     {
         setWindowTitle(existing ? tr("Editar circuito") : tr("Adicionar circuito"));
         setMinimumWidth(520);
@@ -268,6 +316,31 @@ public:
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+        if (!existing) {
+            connect(m_protectionId, &QLineEdit::textEdited, this,
+                    [this] { m_protectionIdManuallyEdited = true; });
+            connect(m_loadId, &QLineEdit::textEdited, this,
+                    [this] { m_loadIdManuallyEdited = true; });
+            const auto updateProtectionId = [this] {
+                if (m_protectionIdManuallyEdited) return;
+                const QString label = uniqueDeviceLabelForTerminal(
+                    m_diagram, terminalFromCombo(m_protectionTerminal));
+                m_protectionId->setText(label.isEmpty() ? m_suggestedProtectionId : label);
+            };
+            const auto updateLoadId = [this] {
+                if (m_loadIdManuallyEdited) return;
+                const QString label = uniqueDeviceLabelForTerminal(
+                    m_diagram, terminalFromCombo(m_loadTerminal));
+                m_loadId->setText(label.isEmpty() ? m_suggestedLoadId : label);
+            };
+            connect(m_protectionTerminal, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                    this, [updateProtectionId](int) { updateProtectionId(); });
+            connect(m_loadTerminal, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                    this, [updateLoadId](int) { updateLoadId(); });
+            updateProtectionId();
+            updateLoadId();
+        }
 
         if (existing) {
             m_circuitId->setText(existing->circuit_id);
@@ -355,6 +428,11 @@ private:
         return spin;
     }
 
+    Diagram *m_diagram = nullptr;
+    QString m_suggestedProtectionId;
+    QString m_suggestedLoadId;
+    bool m_protectionIdManuallyEdited = false;
+    bool m_loadIdManuallyEdited = false;
     QLineEdit *m_circuitId = nullptr;
     QLineEdit *m_protectionId = nullptr;
     QLineEdit *m_loadId = nullptr;
@@ -890,7 +968,7 @@ void CircuitAssignmentDialog::addAssignment()
     }
 
     CircuitAssignmentForm form(
-        m_session->topology().model(), nullptr, this,
+        m_session->topology().model(), nullptr, this, m_diagram,
         circuitId, protectionId, loadId);
     if (form.exec() != QDialog::Accepted) return;
     QString error;
@@ -911,7 +989,7 @@ void CircuitAssignmentDialog::editAssignment()
     if (!existing) return;
 
     m_session->topology().refreshNow();
-    CircuitAssignmentForm form(m_session->topology().model(), existing, this);
+    CircuitAssignmentForm form(m_session->topology().model(), existing, this, m_diagram);
     if (form.exec() != QDialog::Accepted) return;
     QString error;
     if (!m_session->commandBridge()->update(form.assignment(), &error)) {
