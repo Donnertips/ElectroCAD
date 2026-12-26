@@ -2,7 +2,7 @@ diff --git a/sources/qetmainwindow.h b/sources/qetmainwindow.h
 index 38aac40..0000000 100644
 --- a/sources/qetmainwindow.h
 +++ b/sources/qetmainwindow.h
-@@ -61,6 +61,7 @@ class QETMainWindow : public QMainWindow {
+@@ -57,6 +57,7 @@ class QETMainWindow : public QMainWindow {
  	// attributes
  	protected:
  	QAction *configure_action_;              ///< Launch the QElectroTech configuration dialog
@@ -23,7 +23,7 @@ index 930ba17..0000000 100644
  
  /**
  	Constructor
-@@ -95,6 +95,13 @@ void QETMainWindow::initCommonActions()
+@@ -93,6 +93,13 @@ void QETMainWindow::initCommonActions()
  		}
  	});
  
