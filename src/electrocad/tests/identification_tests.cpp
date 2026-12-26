@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "identificationservice.h"
 
-#include <iostream>\n#include <limits>
+#include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
