@@ -2,6 +2,7 @@
 #include "documentpdfexporter.h"
 
 #include <QFile>
+#include <QJsonArray>
 #include <QTemporaryDir>
 
 #include <iostream>
