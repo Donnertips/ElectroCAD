@@ -12,6 +12,7 @@ on:
       - main
       - fix/persist-model-before-empty-folio-return
       - ci/run-registered-windows-tests
+      - feature/custom-identifier-start-number
 
 permissions:
   contents: read
