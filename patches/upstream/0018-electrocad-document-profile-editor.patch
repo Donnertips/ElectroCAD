@@ -1,0 +1,46 @@
+diff --git a/sources/qetmainwindow.h b/sources/qetmainwindow.h
+index 38aac40..0000000 100644
+--- a/sources/qetmainwindow.h
++++ b/sources/qetmainwindow.h
+@@ -61,6 +61,7 @@ class QETMainWindow : public QMainWindow {
+ 	// attributes
+ 	protected:
+ 	QAction *configure_action_;              ///< Launch the QElectroTech configuration dialog
++	QAction *document_profiles_action_;      ///< Launch ElectroCAD company document profiles
+ 	QAction *customize_action_;              ///< Launch the Customise window (toolbars, keys, gestures)
+ 	QAction *export_config_action_;          ///< Save the settings to a file
+ 	QAction *import_config_action_;          ///< Replace the settings with a saved file
+diff --git a/sources/qetmainwindow.cpp b/sources/qetmainwindow.cpp
+index 930ba17..0000000 100644
+--- a/sources/qetmainwindow.cpp
++++ b/sources/qetmainwindow.cpp
+@@ -31,6 +31,7 @@
+ #include "shortcutmanager.h"
+ #include "qetapp.h"
+ #include "qetdiagrameditor.h"
+ #include "projectview.h"
++#include "documentprofiledialog.h"
+ 
+ /**
+ 	Constructor
+@@ -72,6 +73,15 @@ void QETMainWindow::initCommonActions()
+ 		}
+ 	});
+ 
++	document_profiles_action_ = new QAction(tr("Documentos da empresa e modelos..."), this);
++	document_profiles_action_ -> setStatusTip(tr("Editar os dados da empresa e os modelos dos documentos ElectroCAD"));
++	connect(document_profiles_action_, &QAction::triggered, this, [this]() {
++		electrocad::DocumentProfileDialog dialog(this);
++		dialog.exec();
++	});
++
+ 	customize_action_ = new QAction(QET::Icons::ConfigureToolbars, tr("&Customize..."), this);
+ 	ShortcutManager::instance().registerAction(customize_action_, "mainwindow.customize", tr("General"), QKeySequence());
+ 	customize_action_ -> setStatusTip(tr("Toolbars, shortcut bar, keyboard and mouse gestures, in one window", "status bar tip"));
+@@ -177,6 +187,7 @@ void QETMainWindow::initCommonMenus()
+ 	settings_menu_ -> addAction(fullscreen_action_);
+ 	settings_menu_ -> addAction(configure_action_);
++	settings_menu_ -> addAction(document_profiles_action_);
+ 	settings_menu_ -> addAction(customize_action_);
+ 	settings_menu_ -> addSeparator();
+ 	settings_menu_ -> addAction(export_config_action_);
