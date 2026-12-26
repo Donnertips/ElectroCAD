@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "identificationservice.h"
 
-#include <iostream>
+#include <iostream>\n#include <limits>
 
 using namespace electrocad;
 
@@ -82,6 +82,19 @@ int main()
     ids.reset();
     expect(ids.next(QStringLiteral("breaker")) == QStringLiteral("Q-001"),
            "reset restarts counters and preserves prefixes");
+
+    IdentificationService boundary;
+    boundary.setPrefix(QStringLiteral("circuit"), QStringLiteral("C"));
+    boundary.setMinimumNextNumber(QStringLiteral("circuit"),
+                                  std::numeric_limits<int>::max());
+    expect(boundary.next(QStringLiteral("circuit"))
+               == QStringLiteral("C-2147483647"),
+           "maximum supported identifier number is allocated exactly once");
+    expect(boundary.next(QStringLiteral("circuit")).isEmpty(),
+           "counter overflow never wraps or reuses an identifier");
+    expect(boundary.count(QStringLiteral("circuit"))
+               == std::numeric_limits<int>::max(),
+           "counter remains saturated after overflow");
 
     if (failures == 0) {
         std::cout << "identification tests passed\n";
