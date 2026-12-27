@@ -18,13 +18,11 @@ bool fail(QString *error, const QString &message)
 
 QString sourceKey(const BomLine &line)
 {
-    QStringList circuits = line.circuits;
-    circuits.removeDuplicates();
-    circuits.sort();
+    // Circuits and quantity are mutable technical attributes, not identity.
+    // Category + description + unit is the stable key available in today's BOM.
     const QByteArray identity = (line.category.trimmed() + QLatin1Char('\n')
         + line.description.trimmed() + QLatin1Char('\n')
-        + line.unit.trimmed() + QLatin1Char('\n')
-        + circuits.join(QLatin1Char('\n'))).toUtf8();
+        + line.unit.trimmed()).toUtf8();
     return QString::fromLatin1(
         QCryptographicHash::hash(identity, QCryptographicHash::Sha256).toHex());
 }
