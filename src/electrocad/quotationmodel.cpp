@@ -123,6 +123,9 @@ QJsonObject QuotationLine::toJson() const
         {QStringLiteral("description"), description},
         {QStringLiteral("manufacturer"), manufacturer},
         {QStringLiteral("unit"), unit},
+        {QStringLiteral("source_bom_key"), sourceBomKey},
+        {QStringLiteral("source_bom_category"), sourceBomCategory},
+        {QStringLiteral("source_bom_circuits"), QJsonArray::fromStringList(sourceBomCircuits)},
         {QStringLiteral("quantity_milli_units"), QString::number(quantityMilliUnits)},
         {QStringLiteral("cost_unit_price_minor"), QString::number(costUnitPriceMinor)},
         {QStringLiteral("sale_unit_price_minor"), QString::number(saleUnitPriceMinor)},
@@ -150,6 +153,21 @@ bool QuotationLine::fromJson(const QJsonObject &json, QuotationLine *line, QStri
     candidate.description = json.value(QStringLiteral("description")).toString();
     candidate.manufacturer = json.value(QStringLiteral("manufacturer")).toString();
     candidate.unit = json.value(QStringLiteral("unit")).toString();
+    candidate.sourceBomKey = json.value(QStringLiteral("source_bom_key")).toString();
+    candidate.sourceBomCategory = json.value(QStringLiteral("source_bom_category")).toString();
+    const QJsonValue sourceCircuits = json.value(QStringLiteral("source_bom_circuits"));
+    if (!sourceCircuits.isUndefined()) {
+        if (!sourceCircuits.isArray())
+            return fail(error, QStringLiteral("BOM source circuits must be an array."));
+        for (const QJsonValue &circuit : sourceCircuits.toArray()) {
+            if (!circuit.isString())
+                return fail(error, QStringLiteral("BOM source circuit entries must be strings."));
+            candidate.sourceBomCircuits.append(circuit.toString());
+        }
+    }
+    if (candidate.sourceBomKey.isEmpty()
+        && (!candidate.sourceBomCategory.isEmpty() || !candidate.sourceBomCircuits.isEmpty()))
+        return fail(error, QStringLiteral("BOM source metadata requires a source key."));
     if (!readInteger(QStringLiteral("quantity_milli_units"), &candidate.quantityMilliUnits)
         || !readInteger(QStringLiteral("cost_unit_price_minor"), &candidate.costUnitPriceMinor)
         || !readInteger(QStringLiteral("sale_unit_price_minor"), &candidate.saleUnitPriceMinor)) {

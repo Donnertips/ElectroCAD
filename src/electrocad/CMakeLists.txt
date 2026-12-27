@@ -34,6 +34,8 @@ add_library(electrocad_core OBJECT
     bom.h
     quotationmodel.cpp
     quotationmodel.h
+    quotationbomimporter.cpp
+    quotationbomimporter.h
     quotationrevision.cpp
     quotationrevision.h
     quotationrevisionstore.cpp
@@ -98,6 +100,8 @@ target_sources(qelectrotech_objects PRIVATE
     bom.h
     quotationmodel.cpp
     quotationmodel.h
+    quotationbomimporter.cpp
+    quotationbomimporter.h
     quotationrevision.cpp
     quotationrevision.h
     quotationrevisionstore.cpp
@@ -242,6 +246,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_quotation_model_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_quotation_model_tests COMMAND electrocad_quotation_model_tests)
+
+    add_executable(electrocad_quotation_bom_importer_tests
+        tests/quotation_bom_importer_tests.cpp
+    )
+    target_link_libraries(electrocad_quotation_bom_importer_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_quotation_bom_importer_tests COMMAND electrocad_quotation_bom_importer_tests)
 
     add_executable(electrocad_quotation_revision_store_tests
         tests/quotation_revision_store_tests.cpp

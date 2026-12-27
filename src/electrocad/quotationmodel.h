@@ -3,6 +3,7 @@
 
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <QtGlobal>
 
@@ -17,6 +18,10 @@ struct QuotationLine {
     QString description;
     QString manufacturer;
     QString unit;
+    // Stable technical origin for rows imported from the project BOM.
+    QString sourceBomKey;
+    QString sourceBomCategory;
+    QStringList sourceBomCircuits;
     qint64 quantityMilliUnits = 1000;
     qint64 costUnitPriceMinor = 0;
     qint64 saleUnitPriceMinor = 0;
