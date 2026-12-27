@@ -53,6 +53,36 @@ bool roundedBasisPoints(qint64 amount, int basisPoints, qint64 *result)
     return true;
 }
 
+bool multiplyDivideFloor(qint64 left, qint64 right, qint64 divisor, qint64 *result)
+{
+    if (!result || left < 0 || right < 0 || divisor <= 0
+        || left > divisor || right > divisor) return false;
+
+    qint64 quotient = 0;
+    qint64 remainder = 0;
+    for (int bit = 62; bit >= 0; --bit) {
+        int carry = 0;
+        if (remainder >= divisor - remainder) {
+            remainder -= divisor - remainder;
+            carry = 1;
+        } else {
+            remainder += remainder;
+        }
+        quotient = quotient * 2 + carry;
+
+        if ((right & (qint64(1) << bit)) != 0 && left != 0) {
+            if (remainder >= divisor - left) {
+                remainder -= divisor - left;
+                ++quotient;
+            } else {
+                remainder += left;
+            }
+        }
+    }
+    *result = quotient;
+    return true;
+}
+
 bool addChecked(qint64 value, qint64 *total)
 {
     if (!total || value < 0 || *total > std::numeric_limits<qint64>::max() - value) {
@@ -195,10 +225,10 @@ bool Quotation::calculate(QuotationTotals *totals, QString *error) const
         if (i + 1 == lines.size()) {
             allocated = result.quoteDiscountMinor - allocatedDiscount;
         } else if (lineNetTotal > 0) {
-            const long double share = static_cast<long double>(result.quoteDiscountMinor)
-                * static_cast<long double>(lineNets.at(i))
-                / static_cast<long double>(lineNetTotal);
-            allocated = static_cast<qint64>(std::floor(share));
+            if (!multiplyDivideFloor(result.quoteDiscountMinor, lineNets.at(i),
+                                     lineNetTotal, &allocated)) {
+                return fail(error, QStringLiteral("Could not allocate quotation discount."));
+            }
         }
         allocatedDiscount += allocated;
         const qint64 taxable = lineNets.at(i) - allocated;
