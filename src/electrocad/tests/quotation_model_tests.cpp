@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "quotationmodel.h"
+
+#include <QJsonDocument>
+#include <iostream>
+
+using namespace electrocad;
+
+namespace {
+int failures = 0;
+#define CHECK(condition) do { if (!(condition)) { std::cerr << "FAIL line " << __LINE__ << ": " #condition "\n"; ++failures; } } while (false)
+
+Quotation sample()
+{
+    Quotation q;
+    q.id = QStringLiteral("Q-2026-001");
+    q.discountBasisPoints = 500;
+    QuotationLine material;
+    material.id = QStringLiteral("L1");
+    material.kind = QStringLiteral("material");
+    material.reference = QStringLiteral("LC1D12");
+    material.description = QStringLiteral("Contactor");
+    material.manufacturer = QStringLiteral("Schneider Electric");
+    material.unit = QStringLiteral("un");
+    material.quantityMilliUnits = 2000;
+    material.costUnitPriceMinor = 1000;
+    material.saleUnitPriceMinor = 2000;
+    material.discountBasisPoints = 1000;
+    material.vatBasisPoints = 2300;
+    q.lines.append(material);
+
+    QuotationLine travel;
+    travel.id = QStringLiteral("L2");
+    travel.kind = QStringLiteral("travel");
+    travel.description = QStringLiteral("Deslocação");
+    travel.unit = QStringLiteral("serviço");
+    travel.quantityMilliUnits = 1000;
+    travel.costUnitPriceMinor = 500;
+    travel.saleUnitPriceMinor = 1000;
+    travel.vatBasisPoints = 600;
+    q.lines.append(travel);
+    return q;
+}
+
+void calculatesCostDiscountAndMixedVat()
+{
+    const Quotation q = sample();
+    QuotationTotals totals;
+    CHECK(q.calculate(&totals));
+    CHECK(totals.costSubtotalMinor == 2500);
+    CHECK(totals.salesSubtotalBeforeQuoteDiscountMinor == 5000);
+    CHECK(totals.lineDiscountMinor == 400);
+    CHECK(totals.quoteDiscountMinor == 230);
+    CHECK(totals.netSubtotalMinor == 4370);
+    CHECK(totals.vatTotalMinor == 844);
+    CHECK(totals.grandTotalMinor == 5214);
+    CHECK(totals.grossMarginMinor == 1870);
+}
+
+void roundTripsJson()
+{
+    const Quotation original = sample();
+    Quotation restored;
+    CHECK(Quotation::fromJson(original.toJson(), &restored));
+    CHECK(restored.id == original.id);
+    CHECK(restored.lines.size() == 2);
+    CHECK(restored.lines.at(0).reference == QStringLiteral("LC1D12"));
+    CHECK(restored.lines.at(0).quantityMilliUnits == 2000);
+    CHECK(restored.toJson() == original.toJson());
+}
+
+void rejectsInvalidData()
+{
+    Quotation q = sample();
+    q.lines[1].id = q.lines[0].id;
+    CHECK(!q.isValid());
+
+    q = sample();
+    q.lines[0].discountBasisPoints = 10001;
+    CHECK(!q.isValid());
+
+    q = sample();
+    q.currencyCode = QStringLiteral("eur");
+    CHECK(!q.isValid());
+
+    QJsonObject corrupt = sample().toJson();
+    corrupt.insert(QStringLiteral("schema_version"), 99);
+    Quotation restored;
+    CHECK(!Quotation::fromJson(corrupt, &restored));
+}
+
+void emptyQuotationHasZeroTotals()
+{
+    Quotation q;
+    q.id = QStringLiteral("Q-empty");
+    QuotationTotals totals;
+    CHECK(q.calculate(&totals));
+    CHECK(totals.grandTotalMinor == 0);
+    CHECK(totals.grossMarginMinor == 0);
+}
+}
+
+int main()
+{
+    calculatesCostDiscountAndMixedVat();
+    roundTripsJson();
+    rejectsInvalidData();
+    emptyQuotationHasZeroTotals();
+    return failures == 0 ? 0 : 1;
+}
