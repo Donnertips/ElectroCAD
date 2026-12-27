@@ -109,6 +109,9 @@ Estado: **fundação documental integrada, mas a fase permanece aberta.** A PR #
 
 ## Fase 6 — Plataforma central
 
+- [ ] Manter a aplicação **offline-first e local-first**: as funções essenciais e os projetos locais não podem ficar bloqueados por falta de Internet, expiração de licença ou indisponibilidade do serviço; preparar pontos de extensão comerciais sem antecipar backend, pagamentos ou portal até decisão de lançamento.
+- [ ] Arquitetura de distribuição comercial, atualizações assinadas e licenciamento por organização documentada; plano de implementação e critérios de aceitação: [COMMERCIAL_DISTRIBUTION_PLAN.md](COMMERCIAL_DISTRIBUTION_PLAN.md). Documento de arquitetura apenas; serviço, ativação e updater ainda não implementados.
+
 - [ ] API, base de dados, autenticação, permissões e auditoria.
 - [ ] Contas individuais por utilizador, associadas a uma organização/empresa, com perfis e permissões configuráveis (administrador, projetista, técnico/leitura, etc.).
 - [ ] Arquitetura de licenciamento preparada para uso interno e eventual comercialização: licença atribuída à organização, lugares/utilizadores ou dispositivos autorizados, gestão de ativações e desativações, validade/renovação e painel administrativo.
