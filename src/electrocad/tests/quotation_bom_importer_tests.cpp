@@ -89,6 +89,21 @@ void updatesQuantityAndRetainsManualQuotationLines()
     CHECK(q.lines[1].id == QLatin1String("MANUAL-1"));
 }
 
+void circuitMembershipChangesUpdateTheSameImportedLine()
+{
+    Quotation q = sampleQuotation();
+    CHECK(QuotationBomImporter::synchronize(q, {sampleBom()}));
+    const QString id = q.lines.first().id;
+    BomLine changed = sampleBom();
+    changed.circuits = {QStringLiteral("C3")};
+    QuotationBomImportResult result;
+    CHECK(QuotationBomImporter::synchronize(q, {changed}, &result));
+    CHECK(result.updated == 1);
+    CHECK(q.lines.size() == 1);
+    CHECK(q.lines.first().id == id);
+    CHECK(q.lines.first().sourceBomCircuits == QStringList({QStringLiteral("C3")}));
+}
+
 void missingBomItemsAreRetainedRatherThanDeleted()
 {
     Quotation q = sampleQuotation();
@@ -135,6 +150,7 @@ int main()
     importsTechnicalDataWithoutInventingCommercialData();
     reimportIsIdempotentAndPreservesCommercialEdits();
     updatesQuantityAndRetainsManualQuotationLines();
+    circuitMembershipChangesUpdateTheSameImportedLine();
     missingBomItemsAreRetainedRatherThanDeleted();
     rejectsAmbiguousDuplicateAndInvalidInputTransactionally();
     roundTripsBomSourceMetadata();
