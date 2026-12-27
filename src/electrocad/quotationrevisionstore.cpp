@@ -66,9 +66,18 @@ bool QuotationRevisionStore::saveNewRevision(const QuotationRevision &revision,
     if (!QDir().mkpath(QFileInfo(path).absolutePath()))
         return fail(error, QStringLiteral("Could not create quotation revision directory."));
 
-    QLockFile lock(path + QStringLiteral(".lock"));
+    // Serialize all revisions of one quotation, not just writers targeting
+    // the same revision number. This prevents gaps and concurrent reordering.
+    const QString quotationDirectory = QFileInfo(path).absolutePath();
+    QLockFile lock(QDir(quotationDirectory).filePath(QStringLiteral(".quotation.lock")));
     if (!lock.tryLock(5000))
-        return fail(error, QStringLiteral("Could not lock quotation revision."));
+        return fail(error, QStringLiteral("Could not lock quotation revision history."));
+    const QVector<int> existingRevisions = revisions(revision.organizationId,
+                                                       revision.quotationId, error);
+    const int expectedRevision = existingRevisions.isEmpty()
+        ? 1 : existingRevisions.constLast() + 1;
+    if (revision.revision != expectedRevision)
+        return fail(error, QStringLiteral("Quotation revisions must be appended in sequence."));
     if (QFile::exists(path))
         return fail(error, QStringLiteral("Quotation revisions are immutable and cannot be replaced."));
 
