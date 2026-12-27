@@ -98,6 +98,33 @@ int main()
     expect(!ok, "unconnected terminals are rejected");
     expect(!error.isEmpty(), "unconnected terminals report an error");
 
+
+    // Continuity must also be recognized through intermediate terminals
+    // and multiple conductor segments, not only one direct conductor.
+    ElectricalModel branchedPath;
+    const TerminalRef pathStart = terminal("QF2", "2");
+    const TerminalRef junctionA = terminal("X1", "1");
+    const TerminalRef junctionB = terminal("X1", "2");
+    const TerminalRef pathEnd = terminal("M2", "U");
+    const TerminalRef isolated = terminal("X9", "1");
+    for (const TerminalRef &reference : {pathStart, junctionA, junctionB, pathEnd, isolated}) {
+        expect(branchedPath.registerTerminal(reference), "register continuity path terminal");
+    }
+    expect(branchedPath.connect(pathStart, junctionA) == ConnectionError::None,
+           "connect first continuity segment");
+    expect(branchedPath.connect(junctionA, junctionB) == ConnectionError::None,
+           "connect intermediate terminal bridge");
+    expect(branchedPath.connect(junctionB, pathEnd) == ConnectionError::None,
+           "connect final continuity segment");
+    error.clear();
+    expect(TopologyCircuitMapper::terminalsConnected(branchedPath, pathStart, pathEnd, &error),
+           "multi-segment path is electrically continuous");
+    expect(error.isEmpty(), "multi-segment continuity has no error");
+    error.clear();
+    expect(!TopologyCircuitMapper::terminalsConnected(branchedPath, pathStart, isolated, &error),
+           "isolated terminal remains electrically disconnected");
+    expect(!error.isEmpty(), "disconnected path reports an error");
+
     CircuitAssignment invalid = assignment();
     invalid.load.power_w = 0.0;
     expect(!TopologyCircuitMapper::validate(invalid).isEmpty(),

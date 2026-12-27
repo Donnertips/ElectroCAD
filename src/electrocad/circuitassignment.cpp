@@ -2,6 +2,8 @@
 #include "circuitassignment.h"
 
 #include <cmath>
+#include <queue>
+#include <set>
 
 namespace electrocad {
 
@@ -102,11 +104,34 @@ bool TopologyCircuitMapper::terminalsConnected(const ElectricalModel &model,
         return true;
     }
 
+    // A real circuit may contain several conductor segments and
+    // intermediate terminals (for example a terminal block or junction).
+    // Connectivity is therefore a graph-reachability question, not only a
+    // direct-edge or pre-grouped-net comparison.
+    std::map<TerminalRef, std::vector<TerminalRef>> adjacency;
     for (const Connection &connection : model.connections()) {
-        const bool direct = (connection.from == protection && connection.to == load)
-            || (connection.from == load && connection.to == protection);
-        if (direct) {
+        adjacency[connection.from].push_back(connection.to);
+        adjacency[connection.to].push_back(connection.from);
+    }
+
+    std::queue<TerminalRef> pending;
+    std::set<TerminalRef> visited;
+    pending.push(protection);
+    visited.insert(protection);
+    while (!pending.empty()) {
+        const TerminalRef current = pending.front();
+        pending.pop();
+        if (current == load) {
             return true;
+        }
+        const auto neighbours = adjacency.find(current);
+        if (neighbours == adjacency.end()) {
+            continue;
+        }
+        for (const TerminalRef &next : neighbours->second) {
+            if (visited.insert(next).second) {
+                pending.push(next);
+            }
         }
     }
 
