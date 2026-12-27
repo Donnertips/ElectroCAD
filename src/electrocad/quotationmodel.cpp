@@ -91,9 +91,9 @@ QJsonObject QuotationLine::toJson() const
         {QStringLiteral("description"), description},
         {QStringLiteral("manufacturer"), manufacturer},
         {QStringLiteral("unit"), unit},
-        {QStringLiteral("quantity_milli_units"), static_cast<double>(quantityMilliUnits)},
-        {QStringLiteral("cost_unit_price_minor"), static_cast<double>(costUnitPriceMinor)},
-        {QStringLiteral("sale_unit_price_minor"), static_cast<double>(saleUnitPriceMinor)},
+        {QStringLiteral("quantity_milli_units"), QString::number(quantityMilliUnits)},
+        {QStringLiteral("cost_unit_price_minor"), QString::number(costUnitPriceMinor)},
+        {QStringLiteral("sale_unit_price_minor"), QString::number(saleUnitPriceMinor)},
         {QStringLiteral("discount_basis_points"), discountBasisPoints},
         {QStringLiteral("vat_basis_points"), vatBasisPoints}
     };
@@ -104,12 +104,11 @@ bool QuotationLine::fromJson(const QJsonObject &json, QuotationLine *line, QStri
     if (!line) return fail(error, QStringLiteral("Quotation line destination is null."));
     const auto readInteger = [&](const QString &key, qint64 *value) {
         const QJsonValue item = json.value(key);
-        if (!item.isDouble()) return false;
-        const double number = item.toDouble();
-        if (!std::isfinite(number) || std::floor(number) != number
-            || number < 0.0
-            || number > static_cast<double>(std::numeric_limits<qint64>::max())) return false;
-        *value = static_cast<qint64>(number);
+        if (!item.isString()) return false;
+        bool ok = false;
+        const qint64 number = item.toString().toLongLong(&ok, 10);
+        if (!ok || number < 0) return false;
+        *value = number;
         return true;
     };
     QuotationLine candidate;
@@ -161,9 +160,7 @@ bool Quotation::calculate(QuotationTotals *totals, QString *error) const
 
     QuotationTotals result;
     QVector<qint64> lineNets;
-    QVector<qint64> lineCosts;
     lineNets.reserve(lines.size());
-    lineCosts.reserve(lines.size());
 
     for (const QuotationLine &line : lines) {
         qint64 saleGross = 0, cost = 0, lineDiscount = 0;
@@ -179,7 +176,6 @@ bool Quotation::calculate(QuotationTotals *totals, QString *error) const
             return fail(error, QStringLiteral("Quotation total overflow."));
         }
         lineNets.append(net);
-        lineCosts.append(cost);
     }
 
     qint64 lineNetTotal = 0;
