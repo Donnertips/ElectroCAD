@@ -81,6 +81,7 @@ void isolatesOrganizationsAndDetectsTampering()
     QByteArray bytes = file.readAll();
     bytes.replace("Cliente exemplo", "Cliente adulterado");
     file.resize(0);
+    file.seek(0);
     file.write(bytes);
     file.close();
     CHECK(!store.loadRevision("org-A", "Q-2026-001", 1, &loaded));
