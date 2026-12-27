@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace electrocad {
@@ -74,6 +75,9 @@ bool QuotationRevisionStore::saveNewRevision(const QuotationRevision &revision,
         return fail(error, QStringLiteral("Could not lock quotation revision history."));
     const QVector<int> existingRevisions = revisions(revision.organizationId,
                                                        revision.quotationId, error);
+    if (!existingRevisions.isEmpty()
+        && existingRevisions.constLast() == std::numeric_limits<int>::max())
+        return fail(error, QStringLiteral("Quotation revision counter is exhausted."));
     const int expectedRevision = existingRevisions.isEmpty()
         ? 1 : existingRevisions.constLast() + 1;
     if (revision.revision != expectedRevision)
