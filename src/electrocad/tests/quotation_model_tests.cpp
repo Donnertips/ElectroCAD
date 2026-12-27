@@ -91,6 +91,39 @@ void rejectsInvalidData()
 }
 
 
+void allocatesGlobalDiscountExactlyAcrossVatRates()
+{
+    Quotation q;
+    q.id = QStringLiteral("Q-allocation");
+    q.discountBasisPoints = 5000;
+    QuotationLine highVat;
+    highVat.id = QStringLiteral("L1");
+    highVat.kind = QStringLiteral("material");
+    highVat.description = QStringLiteral("Linha com IVA elevado");
+    highVat.unit = QStringLiteral("un");
+    highVat.saleUnitPriceMinor = 3;
+    highVat.costUnitPriceMinor = 0;
+    highVat.vatBasisPoints = 10000;
+    q.lines.append(highVat);
+
+    QuotationLine zeroVat;
+    zeroVat.id = QStringLiteral("L2");
+    zeroVat.kind = QStringLiteral("service");
+    zeroVat.description = QStringLiteral("Linha sem IVA");
+    zeroVat.unit = QStringLiteral("un");
+    zeroVat.saleUnitPriceMinor = 4;
+    zeroVat.costUnitPriceMinor = 0;
+    zeroVat.vatBasisPoints = 0;
+    q.lines.append(zeroVat);
+
+    QuotationTotals totals;
+    CHECK(q.calculate(&totals));
+    CHECK(totals.quoteDiscountMinor == 4);
+    CHECK(totals.netSubtotalMinor == 3);
+    CHECK(totals.vatTotalMinor == 2);
+    CHECK(totals.grandTotalMinor == 5);
+}
+
 void usesExactHalfUpRoundingAndRejectsOverflow()
 {
     Quotation q;
@@ -144,6 +177,7 @@ int main()
     calculatesCostDiscountAndMixedVat();
     roundTripsJson();
     rejectsInvalidData();
+    allocatesGlobalDiscountExactlyAcrossVatRates();
     usesExactHalfUpRoundingAndRejectsOverflow();
     preservesLargeIntegerValues();
     emptyQuotationHasZeroTotals();
