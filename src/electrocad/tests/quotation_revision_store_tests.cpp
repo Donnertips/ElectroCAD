@@ -58,6 +58,7 @@ void revisionsAreAppendOnlyAndListed()
     QuotationRevisionStore store(dir.path());
     CHECK(store.saveNewRevision(sample(1)));
     CHECK(!store.saveNewRevision(sample(1, QStringLiteral("sent"))));
+    CHECK(!store.saveNewRevision(sample(3, QStringLiteral("sent"))));
     CHECK(store.saveNewRevision(sample(2, QStringLiteral("sent"))));
     CHECK(store.saveNewRevision(sample(3, QStringLiteral("approved"))));
     const QVector<int> found = store.revisions("org-A", "Q-2026-001");
