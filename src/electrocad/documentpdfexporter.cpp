@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QFont>
+#include <QFontMetricsF>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -170,17 +171,33 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
     painter.drawLine(QPointF(left, y), QPointF(right, y));
     y += 22;
 
-    auto ensureSpace = [&]() {
-        if (y < bottom - 30) return;
-        painter.drawLine(QPointF(left, bottom + 12), QPointF(right, bottom + 12));
+    const QString footer = snapshot.templateProfile.value(QStringLiteral("footer_text")).toString();
+    int pageNumber = 1;
+    const auto paintPageFooter = [&]() {
+        painter.setPen(accent);
+        painter.drawLine(QPointF(left, bottom + 10), QPointF(right, bottom + 10));
         painter.setFont(smallFont);
         painter.setPen(navy);
-        painter.drawText(QRectF(left, bottom + 17, width, 20),
-                         Qt::AlignLeft, snapshot.documentId);
-        painter.setPen(navy);
+        if (!footer.isEmpty()) {
+            painter.drawText(QRectF(left, bottom - 12, width, 18),
+                             Qt::AlignLeft | Qt::AlignVCenter, footer);
+        }
+        painter.drawText(QRectF(left, bottom + 14, width, 18), Qt::AlignRight,
+                         snapshot.documentId + QStringLiteral("  •  %1").arg(pageNumber));
+    };
+    const auto startNewPage = [&]() {
+        paintPageFooter();
         writer.newPage();
+        ++pageNumber;
         y = top;
     };
+    const auto ensureSpace = [&](qreal requiredHeight) {
+        if (y + requiredHeight > bottom - 30 && y > top) {
+            startNewPage();
+        }
+    };
+    const QFontMetricsF bodyMetrics(bodyFont);
+    const QFontMetricsF sectionMetrics(sectionFont);
 
     const QJsonObject content = snapshot.content;
     const QJsonArray items = content.value(QStringLiteral("items")).toArray();
@@ -196,7 +213,6 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         painter.setPen(navy);
         painter.setFont(bodyFont);
         for (const QJsonValue &value : items) {
-            ensureSpace();
             const QJsonObject item = value.toObject();
             const QString description = item.value(QStringLiteral("description")).toString(
                 item.value(QStringLiteral("name")).toString());
@@ -209,35 +225,43 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             if (!unitPrice.isEmpty()) lineParts.append(unitPrice);
             if (!total.isEmpty()) lineParts.append(total);
             const QString line = lineParts.join(QStringLiteral("    "));
-            painter.drawText(QRectF(left, y, width, 28), Qt::TextWordWrap, line);
-            y += 30;
+            const QRectF measureRect(left, 0, width, 100000);
+            const qreal textHeight = bodyMetrics.boundingRect(
+                measureRect, Qt::TextWordWrap, line).height();
+            const qreal rowHeight = qMax<qreal>(30, textHeight + 8);
+            ensureSpace(rowHeight);
+            painter.setFont(bodyFont);
+            painter.setPen(navy);
+            painter.drawText(QRectF(left, y, width, rowHeight),
+                             Qt::TextWordWrap | Qt::AlignTop, line);
+            y += rowHeight;
         }
     }
 
-    painter.setFont(sectionFont);
     painter.setPen(navy);
     for (auto it = content.begin(); it != content.end(); ++it) {
         if (it.key() == QLatin1String("items")) continue;
-        ensureSpace();
         const QString label = it.key().replace(QLatin1Char('_'), QLatin1Char(' '));
         const QString value = jsonDisplayValue(it.value());
         if (value.isEmpty()) continue;
+        const QRectF labelMeasure(left, 0, width * 0.32, 100000);
+        const QRectF valueMeasure(left + width * 0.34, 0, width * 0.66, 100000);
+        const qreal labelHeight = sectionMetrics.boundingRect(
+            labelMeasure, Qt::TextWordWrap, label).height();
+        const qreal valueHeight = bodyMetrics.boundingRect(
+            valueMeasure, Qt::TextWordWrap, value).height();
+        const qreal rowHeight = qMax<qreal>(28, qMax(labelHeight, valueHeight) + 6);
+        ensureSpace(rowHeight);
         painter.setFont(sectionFont);
-        painter.drawText(QRectF(left, y, width * 0.32, 24), Qt::AlignLeft | Qt::AlignVCenter, label);
+        painter.drawText(QRectF(left, y, width * 0.32, rowHeight),
+                         Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, label);
         painter.setFont(bodyFont);
-        painter.drawText(QRectF(left + width * 0.34, y, width * 0.66, 24),
-                         Qt::AlignLeft | Qt::AlignVCenter, value);
-        y += 28;
+        painter.drawText(QRectF(left + width * 0.34, y, width * 0.66, rowHeight),
+                         Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, value);
+        y += rowHeight;
     }
 
-    const QString footer = snapshot.templateProfile.value(QStringLiteral("footer_text")).toString();
-    painter.setFont(smallFont);
-    painter.setPen(navy);
-    if (!footer.isEmpty()) {
-        painter.drawText(QRectF(left, bottom - 24, width, 20), Qt::AlignLeft, footer);
-    }
-    painter.drawText(QRectF(left, bottom + 2, width, 18),
-                     Qt::AlignRight, snapshot.documentId + QStringLiteral("  •  ElectroCAD"));
+    paintPageFooter();
     painter.end();
     return true;
 }
