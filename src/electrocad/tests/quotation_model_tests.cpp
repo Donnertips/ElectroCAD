@@ -146,7 +146,7 @@ void usesExactHalfUpRoundingAndRejectsOverflow()
     CHECK(totals.grandTotalMinor == 2);
 
     q.lines[0].quantityMilliUnits = std::numeric_limits<qint64>::max();
-    q.lines[0].saleUnitPriceMinor = 1000;
+    q.lines[0].saleUnitPriceMinor = 1001;
     CHECK(!q.calculate(&totals));
 }
 
