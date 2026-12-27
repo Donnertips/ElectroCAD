@@ -3,6 +3,7 @@
 
 #include <QJsonDocument>
 #include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
@@ -90,6 +91,32 @@ void rejectsInvalidData()
 }
 
 
+void usesExactHalfUpRoundingAndRejectsOverflow()
+{
+    Quotation q;
+    q.id = QStringLiteral("Q-rounding");
+    QuotationLine halfCent;
+    halfCent.id = QStringLiteral("L-half");
+    halfCent.kind = QStringLiteral("service");
+    halfCent.description = QStringLiteral("Arredondamento");
+    halfCent.unit = QStringLiteral("un");
+    halfCent.quantityMilliUnits = 1;
+    halfCent.costUnitPriceMinor = 0;
+    halfCent.saleUnitPriceMinor = 500;
+    halfCent.vatBasisPoints = 5000;
+    q.lines.append(halfCent);
+
+    QuotationTotals totals;
+    CHECK(q.calculate(&totals));
+    CHECK(totals.salesSubtotalBeforeQuoteDiscountMinor == 1);
+    CHECK(totals.vatTotalMinor == 1);
+    CHECK(totals.grandTotalMinor == 2);
+
+    q.lines[0].quantityMilliUnits = std::numeric_limits<qint64>::max();
+    q.lines[0].saleUnitPriceMinor = 1000;
+    CHECK(!q.calculate(&totals));
+}
+
 void preservesLargeIntegerValues()
 {
     Quotation q = sample();
@@ -117,6 +144,7 @@ int main()
     calculatesCostDiscountAndMixedVat();
     roundTripsJson();
     rejectsInvalidData();
+    usesExactHalfUpRoundingAndRejectsOverflow();
     preservesLargeIntegerValues();
     emptyQuotationHasZeroTotals();
     return failures == 0 ? 0 : 1;
