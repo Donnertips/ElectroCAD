@@ -2,6 +2,7 @@
 #include "quotationbomimporter.h"
 
 #include <QCryptographicHash>
+#include <QHash>
 #include <QSet>
 #include <cmath>
 #include <limits>
