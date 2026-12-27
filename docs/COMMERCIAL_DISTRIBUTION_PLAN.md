@@ -89,6 +89,26 @@ A licença de utilização, o direito a novas versões e o suporte devem ser con
 - Utilizadores e organizações não conseguem aceder aos dados ou direitos de outra organização.
 - CI, SBOM, avisos de terceiros, hashes e assinaturas acompanham cada release.
 
+## Estratégia de produto: uso interno primeiro, comercialização preparada
+
+A primeira instalação de produção deve servir a própria operação da empresa, sem depender de contas online, servidor central, pagamentos ou subscrição para as funções essenciais de desenho e edição local. A arquitetura deve permitir acrescentar esses serviços mais tarde, sem os tornar pré-requisitos para trabalhar.
+
+Princípios obrigatórios:
+- **Offline-first**: criar, abrir, editar, guardar e exportar projetos locais deve continuar disponível sem ligação à Internet.
+- **Sem bloqueio de projetos**: expiração, falha de renovação, indisponibilidade do servidor ou desativação de um utilizador não podem apagar, cifrar, corromper ou tornar inacessíveis os projetos locais já criados. As limitações comerciais futuras devem ser transparentes e não destrutivas.
+- **Separação de camadas**: o núcleo de engenharia e os formatos de projeto não dependem do serviço de licenças; a validação de direitos é uma camada independente.
+- **Preparação sem antecipar custos**: nesta fase, implementar interfaces e limites arquiteturais necessários, mas adiar backend multiempresa, pagamentos, portal de clientes e operação comercial até existir decisão de lançamento.
+- **Configuração por organização**: branding, modelos documentais, utilizadores, permissões e projetos pertencem à organização correspondente; dados de empresas diferentes nunca podem ser misturados.
+- **Migração segura**: a adoção futura de contas, sincronização ou licenciamento não pode exigir a conversão irreversível dos projetos locais.
+- **Saída e continuidade**: permitir exportar e salvaguardar projetos em formatos documentados; não criar dependência técnica que impeça o cliente de recuperar os seus próprios dados.
+
+Sequência recomendada:
+1. Consolidar a aplicação autónoma e o fluxo local de projetos para uso interno.
+2. Tornar o instalador Windows, atualização, backup, recuperação e migrações reproduzíveis e testados.
+3. Preparar os pontos de extensão para organização, utilizadores, permissões e licença, sem exigir servidor.
+4. Só após decisão comercial implementar o serviço central, o portal administrativo, pagamentos e suporte operacional.
+5. Antes da primeira venda, concluir a revisão jurídica e de licenças, segurança, privacidade, suporte, recuperação e testes de instalação/atualização em máquinas limpas.
+
 ## Estado
 
 Este documento regista a arquitetura recomendada. Não declara funcionalidades implementadas nem autoriza a venda antes da conclusão dos critérios, da revisão legal/licenças e dos testes de distribuição.
