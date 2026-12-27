@@ -28,26 +28,28 @@ bool supportedKind(const QString &kind)
 bool roundedProduct(qint64 quantityMilli, qint64 unitPriceMinor, qint64 *result)
 {
     if (!result || quantityMilli < 0 || unitPriceMinor < 0) return false;
-    const long double value = static_cast<long double>(quantityMilli)
-        * static_cast<long double>(unitPriceMinor) / 1000.0L;
-    if (!std::isfinite(value)
-        || value > static_cast<long double>(std::numeric_limits<qint64>::max()) - 0.5L) {
-        return false;
-    }
-    *result = static_cast<qint64>(std::floor(value + 0.5L));
+    const qint64 wholeQuantity = quantityMilli / 1000;
+    const qint64 fractionalQuantity = quantityMilli % 1000;
+    const qint64 maximum = std::numeric_limits<qint64>::max();
+    if (unitPriceMinor != 0 && wholeQuantity > maximum / unitPriceMinor) return false;
+
+    const qint64 wholeAmount = wholeQuantity * unitPriceMinor;
+    const qint64 fractionalWhole = (unitPriceMinor / 1000) * fractionalQuantity;
+    const qint64 fractionalRemainder = (unitPriceMinor % 1000) * fractionalQuantity;
+    const qint64 fractionalAmount = fractionalWhole + (fractionalRemainder + 500) / 1000;
+    if (wholeAmount > maximum - fractionalAmount) return false;
+    *result = wholeAmount + fractionalAmount;
     return true;
 }
 
 bool roundedBasisPoints(qint64 amount, int basisPoints, qint64 *result)
 {
     if (!result || amount < 0 || basisPoints < 0 || basisPoints > 10000) return false;
-    const long double value = static_cast<long double>(amount)
-        * static_cast<long double>(basisPoints) / 10000.0L;
-    if (!std::isfinite(value)
-        || value > static_cast<long double>(std::numeric_limits<qint64>::max()) - 0.5L) {
-        return false;
-    }
-    *result = static_cast<qint64>(std::floor(value + 0.5L));
+    const qint64 whole = (amount / 10000) * basisPoints;
+    const qint64 remainder = (amount % 10000) * basisPoints;
+    const qint64 fraction = (remainder + 5000) / 10000;
+    if (whole > std::numeric_limits<qint64>::max() - fraction) return false;
+    *result = whole + fraction;
     return true;
 }
 
