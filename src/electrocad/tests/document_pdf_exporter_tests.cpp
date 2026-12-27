@@ -2,6 +2,7 @@
 #include "documentpdfexporter.h"
 
 #include <QFile>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QTemporaryDir>
 
@@ -73,8 +74,9 @@ void rejectsInvalidSnapshotAndPath()
 }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+    QGuiApplication app(argc, argv);
     exportsSearchablePdfFile();
     rejectsInvalidSnapshotAndPath();
     if (failures == 0) {
