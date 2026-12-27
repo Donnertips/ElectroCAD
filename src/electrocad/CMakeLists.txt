@@ -42,6 +42,12 @@ add_library(electrocad_core OBJECT
     documentprofile.h
     documentprofilestore.cpp
     documentprofilestore.h
+    documentsnapshot.cpp
+    documentsnapshot.h
+    documentsnapshotstore.cpp
+    documentsnapshotstore.h
+    documentpdfexporter.cpp
+    documentpdfexporter.h
 )
 
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
@@ -92,10 +98,22 @@ target_sources(qelectrotech_objects PRIVATE
     bom.h
     quotationmodel.cpp
     quotationmodel.h
+    quotationrevision.cpp
+    quotationrevision.h
+    quotationrevisionstore.cpp
+    quotationrevisionstore.h
     documentprofile.cpp
     documentprofile.h
     documentprofilestore.cpp
     documentprofilestore.h
+    documentsnapshot.cpp
+    documentsnapshot.h
+    documentsnapshotstore.cpp
+    documentsnapshotstore.h
+    documentpdfexporter.cpp
+    documentpdfexporter.h
+    documentprofiledialog.cpp
+    documentprofiledialog.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
     qetdiagramtopology.cpp
@@ -242,4 +260,16 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_documentprofilestore_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_documentprofilestore_tests COMMAND electrocad_documentprofilestore_tests)
+
+    add_executable(electrocad_document_snapshot_tests
+        tests/document_snapshot_tests.cpp
+    )
+    target_link_libraries(electrocad_document_snapshot_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_document_snapshot_tests COMMAND electrocad_document_snapshot_tests)
+
+    add_executable(electrocad_document_pdf_exporter_tests
+        tests/document_pdf_exporter_tests.cpp
+    )
+    target_link_libraries(electrocad_document_pdf_exporter_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_document_pdf_exporter_tests COMMAND electrocad_document_pdf_exporter_tests)
 endif()
