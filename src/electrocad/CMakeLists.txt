@@ -34,6 +34,10 @@ add_library(electrocad_core OBJECT
     bom.h
     quotationmodel.cpp
     quotationmodel.h
+    quotationrevision.cpp
+    quotationrevision.h
+    quotationrevisionstore.cpp
+    quotationrevisionstore.h
     documentprofile.cpp
     documentprofile.h
     documentprofilestore.cpp
@@ -220,6 +224,12 @@ if(BUILD_TESTING)
     )
     target_link_libraries(electrocad_quotation_model_tests PRIVATE electrocad_core)
     add_test(NAME electrocad_quotation_model_tests COMMAND electrocad_quotation_model_tests)
+
+    add_executable(electrocad_quotation_revision_store_tests
+        tests/quotation_revision_store_tests.cpp
+    )
+    target_link_libraries(electrocad_quotation_revision_store_tests PRIVATE electrocad_core)
+    add_test(NAME electrocad_quotation_revision_store_tests COMMAND electrocad_quotation_revision_store_tests)
 
     add_executable(electrocad_documentprofile_tests
         tests/documentprofile_tests.cpp
