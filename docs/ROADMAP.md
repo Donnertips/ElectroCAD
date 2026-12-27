@@ -72,14 +72,16 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 
 ## Fase 2 — Documentação e manuais
 
-- [ ] Criar um sistema documental central reutilizável por todos os módulos, com identidade ElectroCAD consistente e modelos específicos por finalidade.
+Estado: **fundação documental integrada, mas a fase permanece aberta.** A PR #112 introduziu perfis de identidade por organização e armazenamento isolado; a PR #113 acrescentou snapshots imutáveis, editor nativo de perfis/modelos e exportador PDF genérico com texto pesquisável e elementos vetoriais. A PR #113 foi integrada em 2026-12-27 pelo commit `7022965e`; a CI Windows x64 run `52061361111` validou 334/334 testes upstream, 22/22 suites ElectroCAD, instalação, smoke test e auditoria recursiva de DLLs. A fundação ainda não equivale aos layouts comerciais/técnicos finais: faltam composição profissional específica por documento, editor visual de posicionamento/estilos, paginação e índice de dossiers completos e ligação direta dos módulos de esquema, BOM e orçamento à emissão dos snapshots.
+
+- [x] Fundação do sistema documental central: perfis por organização, modelos tipados, snapshots imutáveis e exportação PDF genérica integrados (PRs #112 e #113). A composição final de cada tipo documental e a integração de todos os módulos continuam pendentes.
 - [ ] Separar claramente os modelos de orçamento (comercial), esquema elétrico (técnico), capa de projeto, lista de materiais, relatório técnico e layout do quadro; cada tipo mantém hierarquia, tabelas, campos e paginação próprios.
-- [ ] Criar perfis de identidade documental por organização/empresa, isolados entre empresas e projetos: logótipo, razão social, nome comercial, NIF/identificação fiscal, morada, contactos, website, assinatura, dados comerciais e cores secundárias.
-- [ ] Disponibilizar editor de modelos dentro do ElectroCAD: selecionar modelo, carregar logótipo, editar dados, configurar cabeçalho/rodapé e campos opcionais, pré-visualizar e guardar modelos reutilizáveis por empresa.
+- [x] Perfis de identidade documental por organização, isolados e validados, com logótipo, dados legais/comerciais, contactos, assinatura, cores e modelos (PR #112; integrado na main).
+- [x] Editor nativo inicial de perfis e modelos dentro do ElectroCAD, com dados da empresa, logótipo, cores, seis tipos de modelo, cabeçalho/rodapé, opções e pré-visualização básica (PR #113). O editor visual completo de composição permanece pendente.
 - [ ] Manter a estrutura técnica e a identidade-base ElectroCAD protegidas; permitir personalização de marca sem permitir que alterações visuais ocultem informação técnica, avisos ou campos obrigatórios.
-- [ ] Guardar modelos numa representação editável e versionada, separada do PDF emitido; suportar duplicação, restauração do modelo-base e migração de versões.
-- [ ] Gerar PDF final com texto pesquisável, fontes incorporadas e desenhos/esquemas vetoriais sempre que possível; suportar paginação, índice, revisões, numeração e metadados.
-- [ ] Preservar cópia imutável do documento emitido e a referência à versão do modelo/dados que o gerou; alterações posteriores devem criar nova revisão, não alterar silenciosamente o documento enviado.
+- [x] Representação JSON versionada dos perfis/modelos e revisão dos modelos alterados; snapshots de emissão preservam o perfil/modelo usados (PRs #112 e #113). Duplicação, restauro e migração avançada de modelos continuam pendentes.
+- [x] Exportador PDF genérico validado, com texto pesquisável, metadados, paginação básica, formatos A4/A3/Letter e desenho vetorial (PR #113). Fontes incorporadas, índices e composição multipágina específica por documento continuam pendentes.
+- [x] Snapshots documentais append-only, com hash SHA-256, isolamento por organização e referência às revisões do perfil/modelo e conteúdo emitido (PR #113). A emissão real por cada módulo ainda está pendente.
 - [ ] Prever exportação adicional para formatos editáveis externos (por exemplo DOCX para relatórios/orçamentos), sem substituir o modelo nativo ElectroCAD.
 - [ ] Dossier técnico multipágina, capa, índice, legenda, revisões e templates.
 - [ ] PDF exportado e validado.
@@ -131,12 +133,14 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 
 ## Fase 8 — Orçamentação e operação comercial
 
-- [ ] Criar módulo de orçamentação ligado ao projeto e à BOM, permitindo também orçamentos independentes.
+Estado: **núcleo de cálculo e armazenamento de revisões integrados; interface e fluxo comercial completo ainda pendentes.** A PR #114 foi integrada em 2026-12-27 pelo commit `014891ba`. Inclui cálculos monetários determinísticos em unidades inteiras, quantidades em milésimos, descontos por linha e globais, IVA por linha, controlo de overflow, serialização JSON versionada e testes de arredondamento/distribuição. Inclui ainda dados do cliente, validade, condições de pagamento, exclusões, observações, estados comerciais e armazenamento append-only de revisões sequenciais, isolado por organização e protegido por SHA-256/QLockFile/QSaveFile. A CI Windows x64 da PR (run `52083279711`) passou; a validação pós-merge na main (run `52099610889`) está/ficou sujeita à execução própria da main.
+
+- [ ] Criar interface do módulo de orçamentação, ligada ao projeto e à BOM, permitindo também orçamentos independentes. O modelo de domínio e o armazenamento de revisões estão integrados, mas ainda não existe o fluxo completo de edição na interface.
 - [ ] Importar materiais da BOM com referência, descrição, fabricante, quantidade e preço; manter origem e data dos preços para rastreabilidade.
 - [ ] Distinguir custo de aquisição e preço de venda; configurar margens, descontos e arredondamentos sem alterar os dados técnicos do projeto.
 - [ ] Adicionar mão de obra por função/tarefa ou horas, deslocações, serviços externos e outros custos.
 - [ ] Configurar IVA e regras fiscais por orçamento, com totais líquidos, imposto e total final claramente discriminados.
-- [ ] Guardar versões/revisões e estados (rascunho, enviado, aprovado, recusado); preservar o histórico do que foi enviado ao cliente.
+- [x] Modelo e armazenamento append-only de revisões sequenciais, com estados rascunho/enviado/aprovado/recusado, dados do cliente e proteção de integridade por organização (PR #114). A interface de gestão e o bloqueio de transições comerciais inválidas ainda precisam de ser implementados.
 - [ ] Gerar proposta PDF com identidade visual, dados da empresa/cliente, validade, condições de pagamento, exclusões e observações.
 - [ ] Converter orçamento aprovado numa lista de trabalho e comparar valores previstos com custos reais, sem substituir a validação humana.
 
