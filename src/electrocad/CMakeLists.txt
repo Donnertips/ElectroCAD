@@ -100,6 +100,8 @@ target_sources(qelectrotech_objects PRIVATE
     bom.h
     quotationmodel.cpp
     quotationmodel.h
+    quotationbomimporter.cpp
+    quotationbomimporter.h
     quotationrevision.cpp
     quotationrevision.h
     quotationrevisionstore.cpp
