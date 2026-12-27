@@ -89,6 +89,18 @@ void rejectsInvalidData()
     CHECK(!Quotation::fromJson(corrupt, &restored));
 }
 
+
+void preservesLargeIntegerValues()
+{
+    Quotation q = sample();
+    q.lines[0].quantityMilliUnits = 9007199254740993LL;
+    q.lines[0].costUnitPriceMinor = 0;
+    q.lines[0].saleUnitPriceMinor = 0;
+    Quotation restored;
+    CHECK(Quotation::fromJson(q.toJson(), &restored));
+    CHECK(restored.lines.at(0).quantityMilliUnits == 9007199254740993LL);
+}
+
 void emptyQuotationHasZeroTotals()
 {
     Quotation q;
@@ -105,6 +117,7 @@ int main()
     calculatesCostDiscountAndMixedVat();
     roundTripsJson();
     rejectsInvalidData();
+    preservesLargeIntegerValues();
     emptyQuotationHasZeroTotals();
     return failures == 0 ? 0 : 1;
 }
