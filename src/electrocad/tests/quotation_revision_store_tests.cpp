@@ -96,6 +96,9 @@ void rejectsInvalidStatusAndIdentity()
     CHECK(!r.isValid());
     r = sample(0);
     CHECK(!r.isValid());
+    r = sample(1);
+    r.validUntil = QDate::currentDate().addDays(-1);
+    CHECK(r.isValid());
 }
 }
 int main()
