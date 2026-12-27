@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QTemporaryDir>
+#include <QRegularExpression>
 
 #include <iostream>
 
@@ -64,6 +65,43 @@ void exportsSearchablePdfFile()
     CHECK(file.size() > 500);
 }
 
+
+void paginatesLongDocumentContent()
+{
+    QTemporaryDir directory;
+    CHECK(directory.isValid());
+    DocumentSnapshot snapshot = sample();
+    QJsonArray items;
+    const QString longDescription = QStringLiteral(
+        "Instalação e configuração de equipamento elétrico industrial com verificação "
+        "de ligações, identificação de condutores, ensaios funcionais e documentação "
+        "técnica detalhada para entrega ao cliente. ");
+    for (int i = 0; i < 80; ++i) {
+        items.append(QJsonObject{
+            {QStringLiteral("description"), QStringLiteral("%1 — %2").arg(i + 1).arg(longDescription)},
+            {QStringLiteral("quantity"), 1},
+            {QStringLiteral("unit_price"), 12.5},
+            {QStringLiteral("total"), 12.5}
+        });
+    }
+    snapshot.content.insert(QStringLiteral("items"), items);
+    const QString path = directory.filePath(QStringLiteral("long-quotation.pdf"));
+    QString error;
+    DocumentPdfExporter exporter;
+    CHECK(exporter.exportSnapshot(snapshot, path, &error));
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const QByteArray pdf = file.readAll();
+    const QRegularExpression pagePattern(QStringLiteral("/Type\\s*/Page(?!s)"));
+    int pageCount = 0;
+    auto matches = pagePattern.globalMatch(QString::fromLatin1(pdf));
+    while (matches.hasNext()) {
+        matches.next();
+        ++pageCount;
+    }
+    CHECK(pageCount > 1);
+}
+
 void rejectsInvalidSnapshotAndPath()
 {
     DocumentPdfExporter exporter;
@@ -78,6 +116,7 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     exportsSearchablePdfFile();
+    paginatesLongDocumentContent();
     rejectsInvalidSnapshotAndPath();
     if (failures == 0) {
         std::cout << "document PDF exporter tests passed\n";
