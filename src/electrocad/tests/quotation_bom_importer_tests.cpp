@@ -39,7 +39,7 @@ void importsTechnicalDataWithoutInventingCommercialData()
     CHECK(line.description == QLatin1String("Disjuntor 16 A, curva C"));
     CHECK(line.unit == QLatin1String("un"));
     CHECK(line.quantityMilliUnits == 2500);
-    CHECK(line.sourceBomCategory == QLatin1String("Proteção"));
+    CHECK(line.sourceBomCategory == QStringLiteral("Proteção"));
     CHECK(line.sourceBomCircuits == QStringList({QStringLiteral("C1"), QStringLiteral("C2")}));
     CHECK(line.reference.isEmpty());
     CHECK(line.manufacturer.isEmpty());
@@ -85,8 +85,10 @@ void updatesQuantityAndRetainsManualQuotationLines()
     CHECK(QuotationBomImporter::synchronize(q, {sampleBom()}));
     CHECK(QuotationBomImporter::synchronize(q, {sampleBom(4.0)}));
     CHECK(q.lines.size() == 2);
-    CHECK(q.lines[0].quantityMilliUnits == 4000);
-    CHECK(q.lines[1].id == QLatin1String("MANUAL-1"));
+    // Existing manual rows keep their original position; imported rows are appended.
+    CHECK(q.lines[0].id == QLatin1String("MANUAL-1"));
+    CHECK(q.lines[1].sourceBomKey.size() == 64);
+    CHECK(q.lines[1].quantityMilliUnits == 4000);
 }
 
 void circuitMembershipChangesUpdateTheSameImportedLine()
