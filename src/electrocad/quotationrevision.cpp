@@ -25,8 +25,7 @@ bool QuotationRevision::isValid(QString *error) const
         return fail(error, QStringLiteral("Quotation revision must be positive."));
     if (!validStatus(status))
         return fail(error, QStringLiteral("Unsupported quotation status."));
-    if (validUntil.isValid() && validUntil < QDate::currentDate())
-        return fail(error, QStringLiteral("Quotation validity date cannot be in the past."));
+    // An expired offer remains a valid historical record and must still load.
     if (!quotation.isValid(error)) return false;
     if (quotation.id != quotationId)
         return fail(error, QStringLiteral("Quotation revision id does not match its quotation."));
