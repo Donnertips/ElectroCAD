@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QFont>
+#include <QFontMetricsF>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -12,6 +13,8 @@
 #include <QPdfWriter>
 #include <QRectF>
 #include <QStringList>
+#include <QTextLayout>
+#include <QTextOption>
 
 namespace electrocad {
 namespace {
@@ -170,18 +173,73 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
     painter.drawLine(QPointF(left, y), QPointF(right, y));
     y += 22;
 
-    auto ensureSpace = [&]() {
-        if (y < bottom - 30) return;
-        painter.drawLine(QPointF(left, bottom + 12), QPointF(right, bottom + 12));
+    const QString footer = snapshot.templateProfile.value(QStringLiteral("footer_text")).toString();
+    int pageNumber = 1;
+    const auto paintPageFooter = [&]() {
+        painter.setPen(accent);
+        painter.drawLine(QPointF(left, bottom + 10), QPointF(right, bottom + 10));
         painter.setFont(smallFont);
         painter.setPen(navy);
-        painter.drawText(QRectF(left, bottom + 17, width, 20),
-                         Qt::AlignLeft, snapshot.documentId);
-        painter.setPen(navy);
+        if (!footer.isEmpty()) {
+            painter.drawText(QRectF(left, bottom - 12, width, 18),
+                             Qt::AlignLeft | Qt::AlignVCenter, footer);
+        }
+        painter.drawText(QRectF(left, bottom + 14, width, 18), Qt::AlignRight,
+                         snapshot.documentId + QStringLiteral("  •  %1").arg(pageNumber));
+    };
+    const auto startNewPage = [&]() {
+        paintPageFooter();
         writer.newPage();
+        ++pageNumber;
         y = top;
     };
-
+    const auto ensureSpace = [&](qreal requiredHeight) {
+        if (y + requiredHeight > bottom - 30 && y > top) {
+            startNewPage();
+        }
+    };
+    // Draw every wrapped line independently so a single very long field can
+    // continue on subsequent pages instead of extending beyond the page.
+    const auto drawPagedText = [&](const QString &text, const QFont &font,
+                                   qreal x, qreal textWidth, qreal lineGap,
+                                   bool repeatItemsHeader = false) {
+        QTextLayout layout(text, font);
+        QTextOption option;
+        option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        layout.setTextOption(option);
+        QVector<QTextLine> lines;
+        layout.beginLayout();
+        qreal layoutY = 0;
+        while (true) {
+            QTextLine line = layout.createLine();
+            if (!line.isValid()) break;
+            line.setLineWidth(textWidth);
+            line.setPosition(QPointF(0, layoutY));
+            layoutY += line.height();
+            lines.append(line);
+        }
+        layout.endLayout();
+        painter.setFont(font);
+        for (const QTextLine &line : lines) {
+            const qreal lineHeight = qMax<qreal>(line.height(), 1);
+            const int previousPage = pageNumber;
+            ensureSpace(lineHeight + lineGap);
+            if (repeatItemsHeader && pageNumber != previousPage) {
+                painter.setFont(sectionFont);
+                painter.setPen(navy);
+                painter.drawText(QRectF(left, y, width, 24),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
+                                 QStringLiteral("Descrição"));
+                y += 26;
+                painter.setPen(accent);
+                painter.drawLine(QPointF(left, y), QPointF(right, y));
+                y += 8;
+                painter.setPen(navy);
+            }
+            line.draw(&painter, QPointF(x, y));
+            y += lineHeight + lineGap;
+        }
+    };
     const QJsonObject content = snapshot.content;
     const QJsonArray items = content.value(QStringLiteral("items")).toArray();
     if (!items.isEmpty()) {
@@ -196,7 +254,6 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         painter.setPen(navy);
         painter.setFont(bodyFont);
         for (const QJsonValue &value : items) {
-            ensureSpace();
             const QJsonObject item = value.toObject();
             const QString description = item.value(QStringLiteral("description")).toString(
                 item.value(QStringLiteral("name")).toString());
@@ -209,35 +266,27 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             if (!unitPrice.isEmpty()) lineParts.append(unitPrice);
             if (!total.isEmpty()) lineParts.append(total);
             const QString line = lineParts.join(QStringLiteral("    "));
-            painter.drawText(QRectF(left, y, width, 28), Qt::TextWordWrap, line);
-            y += 30;
+            painter.setPen(navy);
+            drawPagedText(line, bodyFont, left, width, 4, true);
         }
     }
 
-    painter.setFont(sectionFont);
     painter.setPen(navy);
     for (auto it = content.begin(); it != content.end(); ++it) {
         if (it.key() == QLatin1String("items")) continue;
-        ensureSpace();
         const QString label = it.key().replace(QLatin1Char('_'), QLatin1Char(' '));
         const QString value = jsonDisplayValue(it.value());
         if (value.isEmpty()) continue;
-        painter.setFont(sectionFont);
-        painter.drawText(QRectF(left, y, width * 0.32, 24), Qt::AlignLeft | Qt::AlignVCenter, label);
-        painter.setFont(bodyFont);
-        painter.drawText(QRectF(left + width * 0.34, y, width * 0.66, 24),
-                         Qt::AlignLeft | Qt::AlignVCenter, value);
-        y += 28;
+        // Keep metadata fields in normal document flow. Drawing label and value
+        // in separate full-width blocks avoids restoring a stale page-local y
+        // coordinate when either side wraps across a page boundary.
+        painter.setPen(navy);
+        drawPagedText(label, sectionFont, left, width, 3);
+        drawPagedText(value, bodyFont, left, width, 3);
+        y += 2;
     }
 
-    const QString footer = snapshot.templateProfile.value(QStringLiteral("footer_text")).toString();
-    painter.setFont(smallFont);
-    painter.setPen(navy);
-    if (!footer.isEmpty()) {
-        painter.drawText(QRectF(left, bottom - 24, width, 20), Qt::AlignLeft, footer);
-    }
-    painter.drawText(QRectF(left, bottom + 2, width, 18),
-                     Qt::AlignRight, snapshot.documentId + QStringLiteral("  •  ElectroCAD"));
+    paintPageFooter();
     painter.end();
     return true;
 }
