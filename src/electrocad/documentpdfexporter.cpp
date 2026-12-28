@@ -201,7 +201,8 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
     // Draw every wrapped line independently so a single very long field can
     // continue on subsequent pages instead of extending beyond the page.
     const auto drawPagedText = [&](const QString &text, const QFont &font,
-                                   qreal x, qreal textWidth, qreal lineGap) {
+                                   qreal x, qreal textWidth, qreal lineGap,
+                                   bool repeatItemsHeader = false) {
         QTextLayout layout(text, font);
         QTextOption option;
         option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
@@ -221,7 +222,20 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         painter.setFont(font);
         for (const QTextLine &line : lines) {
             const qreal lineHeight = qMax<qreal>(line.height(), 1);
+            const int previousPage = pageNumber;
             ensureSpace(lineHeight + lineGap);
+            if (repeatItemsHeader && pageNumber != previousPage) {
+                painter.setFont(sectionFont);
+                painter.setPen(navy);
+                painter.drawText(QRectF(left, y, width, 24),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
+                                 QStringLiteral("Descrição"));
+                y += 26;
+                painter.setPen(accent);
+                painter.drawLine(QPointF(left, y), QPointF(right, y));
+                y += 8;
+                painter.setPen(navy);
+            }
             line.draw(&painter, QPointF(x, y));
             y += lineHeight + lineGap;
         }
@@ -256,7 +270,7 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             if (!total.isEmpty()) lineParts.append(total);
             const QString line = lineParts.join(QStringLiteral("    "));
             painter.setPen(navy);
-            drawPagedText(line, bodyFont, left, width, 4);
+            drawPagedText(line, bodyFont, left, width, 4, true);
         }
     }
 
