@@ -164,10 +164,16 @@ int main(int argc, char **argv)
             if (!claims.expiresOn.isValid())
                 return fail(QStringLiteral("--expires must be YYYY-MM-DD or 'never'."));
         }
-        const QStringList features = parser.value(featuresOption)
-                                         .split(QLatin1Char(','), Qt::SkipEmptyParts);
-        for (const QString &feature : features)
-            claims.features.append(feature.trimmed());
+        if (parser.isSet(featuresOption)) {
+            const QStringList features = parser.value(featuresOption)
+                                             .split(QLatin1Char(','), Qt::KeepEmptyParts);
+            for (const QString &feature : features) {
+                const QString identifier = feature.trimmed();
+                if (identifier.isEmpty())
+                    return fail(QStringLiteral("--features must not contain empty entries."));
+                claims.features.append(identifier);
+            }
+        }
 
         const QByteArray license = electrocad::License::createSignedFile(
             claims, privateFile.readAll(), &error, keyPassphrase);
