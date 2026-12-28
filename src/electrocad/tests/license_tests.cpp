@@ -137,6 +137,41 @@ private slots:
         QVERIFY(electrocad::License::createSignedFile(claims, m_privateKey, &error).isEmpty());
         QVERIFY(!error.isEmpty());
     }
+
+    void malformedEnvelopesAreRejected()
+    {
+        QCOMPARE(electrocad::License::verify(QByteArrayLiteral("{"), m_publicKey).status,
+                 electrocad::LicenseStatus::Invalid);
+        QCOMPARE(electrocad::License::verify(QByteArrayLiteral("{}"), m_publicKey).status,
+                 electrocad::LicenseStatus::Invalid);
+
+        QString error;
+        const QByteArray validFile = electrocad::License::createSignedFile(
+            sampleClaims(), m_privateKey, &error);
+        QVERIFY2(!validFile.isEmpty(), qPrintable(error));
+
+        QJsonObject envelope = QJsonDocument::fromJson(validFile).object();
+        envelope.insert(QStringLiteral("version"), 2);
+        QCOMPARE(electrocad::License::verify(
+                     QJsonDocument(envelope).toJson(QJsonDocument::Compact),
+                     m_publicKey).status,
+                 electrocad::LicenseStatus::Invalid);
+
+        envelope = QJsonDocument::fromJson(validFile).object();
+        envelope.insert(QStringLiteral("signature"), QStringLiteral("not-a-signature"));
+        QCOMPARE(electrocad::License::verify(
+                     QJsonDocument(envelope).toJson(QJsonDocument::Compact),
+                     m_publicKey).status,
+                 electrocad::LicenseStatus::Invalid);
+    }
+
+    void oversizedLicenseIsRejected()
+    {
+        const QByteArray oversized(64 * 1024 + 1, 'x');
+        const auto result = electrocad::License::verify(oversized, m_publicKey);
+        QCOMPARE(result.status, electrocad::LicenseStatus::Invalid);
+        QVERIFY(result.error.contains(QStringLiteral("64 KiB")));
+    }
 };
 
 QTEST_GUILESS_MAIN(LicenseTests)
