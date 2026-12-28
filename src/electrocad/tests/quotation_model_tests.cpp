@@ -54,6 +54,13 @@ void calculatesCostDiscountAndMixedVat()
     CHECK(totals.quoteDiscountMinor == 230);
     CHECK(totals.netSubtotalMinor == 4370);
     CHECK(totals.vatTotalMinor == 844);
+    CHECK(totals.vatBreakdown.size() == 2);
+    CHECK(totals.vatBreakdown.at(0).vatBasisPoints == 600);
+    CHECK(totals.vatBreakdown.at(0).taxableMinor == 950);
+    CHECK(totals.vatBreakdown.at(0).vatMinor == 57);
+    CHECK(totals.vatBreakdown.at(1).vatBasisPoints == 2300);
+    CHECK(totals.vatBreakdown.at(1).taxableMinor == 3420);
+    CHECK(totals.vatBreakdown.at(1).vatMinor == 787);
     CHECK(totals.grandTotalMinor == 5214);
     CHECK(totals.grossMarginMinor == 1870);
 }
@@ -121,6 +128,13 @@ void allocatesGlobalDiscountExactlyAcrossVatRates()
     CHECK(totals.quoteDiscountMinor == 4);
     CHECK(totals.netSubtotalMinor == 3);
     CHECK(totals.vatTotalMinor == 2);
+    CHECK(totals.vatBreakdown.size() == 2);
+    CHECK(totals.vatBreakdown.at(0).vatBasisPoints == 0);
+    CHECK(totals.vatBreakdown.at(0).taxableMinor == 1);
+    CHECK(totals.vatBreakdown.at(0).vatMinor == 0);
+    CHECK(totals.vatBreakdown.at(1).vatBasisPoints == 10000);
+    CHECK(totals.vatBreakdown.at(1).taxableMinor == 2);
+    CHECK(totals.vatBreakdown.at(1).vatMinor == 2);
     CHECK(totals.grandTotalMinor == 5);
 }
 
