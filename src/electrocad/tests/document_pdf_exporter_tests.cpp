@@ -113,6 +113,10 @@ void paginatesSingleOversizedField()
                                    "características elétricas e notas de montagem. ");
     }
     snapshot.content.insert(QStringLiteral("technical_notes"), longText);
+    // A later metadata field must remain in document flow after the long field
+    // has advanced through several pages.
+    snapshot.content.insert(QStringLiteral("zz_following_field"),
+                            QStringLiteral("Campo seguinte após as notas técnicas."));
     const QString path = directory.filePath(QStringLiteral("oversized-field.pdf"));
     QString error;
     DocumentPdfExporter exporter;
