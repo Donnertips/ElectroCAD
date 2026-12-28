@@ -240,9 +240,6 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             y += lineHeight + lineGap;
         }
     };
-    const QFontMetricsF bodyMetrics(bodyFont);
-    const QFontMetricsF sectionMetrics(sectionFont);
-
     const QJsonObject content = snapshot.content;
     const QJsonArray items = content.value(QStringLiteral("items")).toArray();
     if (!items.isEmpty()) {
@@ -280,13 +277,13 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         const QString label = it.key().replace(QLatin1Char('_'), QLatin1Char(' '));
         const QString value = jsonDisplayValue(it.value());
         if (value.isEmpty()) continue;
-        const qreal rowStart = y;
+        // Keep metadata fields in normal document flow. Drawing label and value
+        // in separate full-width blocks avoids restoring a stale page-local y
+        // coordinate when either side wraps across a page boundary.
         painter.setPen(navy);
-        drawPagedText(label, sectionFont, left, width * 0.32, 3);
-        const qreal labelEnd = y;
-        y = rowStart;
-        drawPagedText(value, bodyFont, left + width * 0.34, width * 0.66, 3);
-        y = qMax(y, labelEnd) + 2;
+        drawPagedText(label, sectionFont, left, width, 3);
+        drawPagedText(value, bodyFont, left, width, 3);
+        y += 2;
     }
 
     paintPageFooter();
