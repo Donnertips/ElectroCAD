@@ -280,10 +280,10 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                 + QString::number(basisPoints % 100).rightJustified(2, QLatin1Char('0'))
                 + QStringLiteral(" %");
         };
-        const auto lineNet = [](const QuotationLine &line, qint64 *net) {
+        const auto lineNet = [&revision](const QuotationLine &line, qint64 *net) {
             Quotation oneLine;
             oneLine.id = line.id;
-            oneLine.currencyCode = QStringLiteral("EUR");
+            oneLine.currencyCode = revision.quotation.currencyCode;
             oneLine.lines.append(line);
             QuotationTotals lineTotals;
             if (!oneLine.calculate(&lineTotals)) return false;
@@ -369,8 +369,9 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                                        .arg(line.id));
             }
             const QRectF descriptionBounds(0, 0, columnWidths.at(1) - 8, 100000);
+            const int wrapFlags = Qt::TextWordWrap | Qt::TextWrapAnywhere;
             const qreal descriptionHeight = bodyMetrics.boundingRect(
-                descriptionBounds, Qt::TextWordWrap, line.description).height();
+                descriptionBounds, wrapFlags, line.description).height();
             const qreal rowHeight = qMax<qreal>(bodyMetrics.height() + 10,
                                                 descriptionHeight + 10);
             if (rowHeight > bottom - top - tableHeaderHeight - 40) {
@@ -402,14 +403,13 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                     ? Qt::AlignRight | Qt::AlignVCenter
                     : Qt::AlignLeft | Qt::AlignVCenter;
                 const int textFlags = static_cast<int>(alignment)
-                    | static_cast<int>(i == 1 ? Qt::TextWordWrap : Qt::TextSingleLine);
+                    | (i == 1 ? wrapFlags : static_cast<int>(Qt::TextSingleLine));
                 painter.drawText(cell.adjusted(4, 3, -4, -3), textFlags, cells.at(i));
             }
             y += rowHeight;
         }
 
-        const qreal summaryHeight = 160 + totals.vatBreakdown.size() * 42;
-        ensureSpace(summaryHeight);
+        ensureSpace(110);
         y += 12;
         painter.setPen(accent);
         painter.drawLine(QPointF(left, y), QPointF(right, y));
@@ -433,10 +433,12 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             drawSummaryRow(entry.first, entry.second);
         }
         for (const QuotationVatBreakdown &vat : totals.vatBreakdown) {
+            ensureSpace(42);
             const QString rate = percentText(vat.vatBasisPoints);
             drawSummaryRow(QStringLiteral("Base tributável IVA %1").arg(rate), vat.taxableMinor);
             drawSummaryRow(QStringLiteral("IVA %1").arg(rate), vat.vatMinor);
         }
+        ensureSpace(34);
         painter.setFont(sectionFont);
         painter.setPen(navy);
         painter.drawText(QRectF(left + width * 0.48, y, width * 0.30, 26),
