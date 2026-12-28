@@ -78,6 +78,20 @@ int main()
                == CircuitAssignmentBlock::Status::Invalid,
            "unreadable block is invalid, not missing");
 
+    const QVector<CircuitAssignment> beforeMalformed = restored;
+    const QString trailingText = block + QStringLiteral(" trailing");
+    expect(CircuitAssignmentBlock::restore({trailingText}, &restored)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "trailing non-XML content is rejected");
+    expect(restored.size() == beforeMalformed.size()
+               && restored.first().circuit_id == beforeMalformed.first().circuit_id,
+           "trailing content rejection leaves restored data unchanged");
+
+    const QString secondRoot = block + QStringLiteral("<vendor-extension/>");
+    expect(CircuitAssignmentBlock::restore({secondRoot}, nullptr)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "a second XML root is rejected");
+
     QStringList stored = CircuitAssignmentBlock::replace({modelBlock, otherBlock}, assignments);
     expect(stored.size() == 3, "replace appends one circuits block");
     expect(stored.contains(modelBlock) && stored.contains(otherBlock),

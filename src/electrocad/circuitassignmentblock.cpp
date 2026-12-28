@@ -42,8 +42,20 @@ CircuitAssignmentBlock::Status CircuitAssignmentBlock::restore(
         }
 
         QXmlStreamReader reader(block);
-        reader.readNextStartElement();
+        if (!reader.readNextStartElement() || reader.name() != kTag) {
+            return Status::Invalid;
+        }
         const QString text = reader.readElementText();
+        if (reader.hasError()) {
+            return Status::Invalid;
+        }
+
+        // Consume the complete document. readElementText() stops at the
+        // closing tag, so without this check trailing garbage or a second
+        // root element could be silently ignored during recovery.
+        while (!reader.atEnd()) {
+            reader.readNext();
+        }
         if (reader.hasError()) {
             return Status::Invalid;
         }
