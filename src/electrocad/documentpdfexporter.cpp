@@ -408,7 +408,7 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             y += rowHeight;
         }
 
-        const qreal summaryHeight = 170;
+        const qreal summaryHeight = 160 + totals.vatBreakdown.size() * 42;
         ensureSpace(summaryHeight);
         y += 12;
         painter.setPen(accent);
@@ -418,17 +418,24 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             {QStringLiteral("Subtotal de venda"), totals.salesSubtotalBeforeQuoteDiscountMinor},
             {QStringLiteral("Descontos nas linhas"), -totals.lineDiscountMinor},
             {QStringLiteral("Desconto global"), -totals.quoteDiscountMinor},
-            {QStringLiteral("Subtotal líquido"), totals.netSubtotalMinor},
-            {QStringLiteral("IVA"), totals.vatTotalMinor}
+            {QStringLiteral("Subtotal líquido"), totals.netSubtotalMinor}
         };
         painter.setFont(bodyFont);
-        for (const auto &entry : summary) {
+        const auto drawSummaryRow = [&](const QString &label, qint64 amount) {
             painter.setPen(navy);
             painter.drawText(QRectF(left + width * 0.48, y, width * 0.30, 20),
-                             Qt::AlignRight | Qt::AlignVCenter, entry.first);
+                             Qt::AlignRight | Qt::AlignVCenter, label);
             painter.drawText(QRectF(left + width * 0.80, y, width * 0.20, 20),
-                             Qt::AlignRight | Qt::AlignVCenter, money(entry.second));
+                             Qt::AlignRight | Qt::AlignVCenter, money(amount));
             y += 21;
+        };
+        for (const auto &entry : summary) {
+            drawSummaryRow(entry.first, entry.second);
+        }
+        for (const QuotationVatBreakdown &vat : totals.vatBreakdown) {
+            const QString rate = percentText(vat.vatBasisPoints);
+            drawSummaryRow(QStringLiteral("Base tributável IVA %1").arg(rate), vat.taxableMinor);
+            drawSummaryRow(QStringLiteral("IVA %1").arg(rate), vat.vatMinor);
         }
         painter.setFont(sectionFont);
         painter.setPen(navy);
