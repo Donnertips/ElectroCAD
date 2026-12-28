@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "electricalmodel.h"
+#include <QJsonArray>
+#include <QJsonObject>
 #include <cstdlib>
 #include <iostream>
 using electrocad::ConnectionError;
@@ -12,8 +14,93 @@ void require(bool condition, const char *message)
     if (!condition) { std::cerr << "FAIL: " << message << '\n'; std::exit(EXIT_FAILURE); }
 }
 }
+
+void testCanonicalJsonRoundTrip()
+{
+    ElectricalModel original;
+    const TerminalRef a{"Q1", "1"}, b{"Q1", "2"}, c{"X1", "1"};
+    require(original.registerTerminal(a), "round-trip register Q1.1");
+    require(original.registerTerminal(b), "round-trip register Q1.2");
+    require(original.registerTerminal(c), "round-trip register X1.1");
+    require(original.connect(b, c) == ConnectionError::None, "round-trip add reversed connection");
+    require(original.connect(a, b) == ConnectionError::None, "round-trip add second connection");
+    require(original.createNet("N-001"), "round-trip create net");
+    require(original.assignTerminalToNet(c, "N-001") == NetError::None, "round-trip assign X1.1");
+    require(original.assignTerminalToNet(a, "N-001") == NetError::None, "round-trip assign Q1.1");
+
+    bool ok = false;
+    const ElectricalModel restored = ElectricalModel::fromJson(original.toJson(), &ok);
+    require(ok, "accept valid versioned electrical model");
+    require(restored == original, "preserve terminals, connections and net membership");
+    require(restored.toJson() == original.toJson(), "serialize restored model canonically");
+}
+
+void testMalformedJsonIsRejectedAtomically()
+{
+    ElectricalModel valid;
+    const TerminalRef a{"Q1", "1"}, b{"X1", "1"};
+    require(valid.registerTerminal(a), "malformed fixture register Q1.1");
+    require(valid.registerTerminal(b), "malformed fixture register X1.1");
+    require(valid.connect(a, b) == ConnectionError::None, "malformed fixture connect terminals");
+    require(valid.createNet("N-001"), "malformed fixture create net");
+    require(valid.assignTerminalToNet(a, "N-001") == NetError::None, "malformed fixture assign terminal");
+    const QJsonObject baseline = valid.toJson();
+
+    auto rejected = [](const QJsonObject &json, const char *message) {
+        bool ok = true;
+        const ElectricalModel parsed = ElectricalModel::fromJson(json, &ok);
+        require(!ok, message);
+        require(parsed.terminals().empty() && parsed.connections().empty() && parsed.nets().empty(),
+                "malformed input must not expose a partially parsed model");
+    };
+
+    QJsonObject fractionalVersion = baseline;
+    fractionalVersion["schema_version"] = 1.5;
+    rejected(fractionalVersion, "reject fractional schema version");
+
+    QJsonObject unsupportedVersion = baseline;
+    unsupportedVersion["schema_version"] = 2;
+    rejected(unsupportedVersion, "reject unsupported schema version");
+
+    QJsonObject danglingConnection = baseline;
+    QJsonArray connections = danglingConnection["connections"].toArray();
+    QJsonObject edge = connections.first().toObject();
+    edge["to_component"] = "MISSING";
+    connections[0] = edge;
+    danglingConnection["connections"] = connections;
+    rejected(danglingConnection, "reject connection to an unknown terminal");
+
+    QJsonObject duplicateEdge = baseline;
+    connections = duplicateEdge["connections"].toArray();
+    edge = connections.first().toObject();
+    QJsonObject reversedEdge;
+    reversedEdge["from_component"] = edge["to_component"];
+    reversedEdge["from_terminal"] = edge["to_terminal"];
+    reversedEdge["to_component"] = edge["from_component"];
+    reversedEdge["to_terminal"] = edge["from_terminal"];
+    connections.append(reversedEdge);
+    duplicateEdge["connections"] = connections;
+    rejected(duplicateEdge, "reject duplicate undirected connection");
+
+    QJsonObject duplicateMembership = baseline;
+    QJsonArray nets = duplicateMembership["nets"].toArray();
+    QJsonObject secondNet;
+    secondNet["id"] = "N-002";
+    QJsonArray members;
+    QJsonObject member;
+    member["component_id"] = "Q1";
+    member["terminal_id"] = "1";
+    members.append(member);
+    secondNet["terminals"] = members;
+    nets.append(secondNet);
+    duplicateMembership["nets"] = nets;
+    rejected(duplicateMembership, "reject terminal assigned to multiple nets");
+}
+
 int main()
 {
+    testCanonicalJsonRoundTrip();
+    testMalformedJsonIsRejectedAtomically();
     ElectricalModel model;
     const TerminalRef a{"Q1", "1"}, b{"Q1", "2"}, c{"X1", "1"}, d{"X2", "1"};
     require(model.registerTerminal(a), "register first terminal");
