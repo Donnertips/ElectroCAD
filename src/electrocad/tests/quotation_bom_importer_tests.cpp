@@ -2,6 +2,7 @@
 #include "quotationbomimporter.h"
 
 #include <iostream>
+#include <limits>
 
 using namespace electrocad;
 
@@ -85,7 +86,6 @@ void updatesQuantityAndRetainsManualQuotationLines()
     CHECK(QuotationBomImporter::synchronize(q, {sampleBom()}));
     CHECK(QuotationBomImporter::synchronize(q, {sampleBom(4.0)}));
     CHECK(q.lines.size() == 2);
-    // Existing manual rows keep their original position; imported rows are appended.
     CHECK(q.lines[0].id == QLatin1String("MANUAL-1"));
     CHECK(q.lines[1].sourceBomKey.size() == 64);
     CHECK(q.lines[1].quantityMilliUnits == 4000);
@@ -136,6 +136,26 @@ void rejectsAmbiguousDuplicateAndInvalidInputTransactionally()
     CHECK(q.toJson() == before);
 }
 
+void rejectsNonFiniteAndUnrepresentableQuantitiesTransactionally()
+{
+    Quotation q = sampleQuotation();
+    CHECK(QuotationBomImporter::synchronize(q, {sampleBom()}));
+    const QJsonObject before = q.toJson();
+
+    const double invalidQuantities[] = {
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(),
+        -std::numeric_limits<double>::infinity(),
+        0.0001,
+        std::numeric_limits<double>::max()
+    };
+    for (double quantity : invalidQuantities) {
+        BomLine invalid = sampleBom(quantity);
+        CHECK(!QuotationBomImporter::synchronize(q, {invalid}));
+        CHECK(q.toJson() == before);
+    }
+}
+
 void roundTripsBomSourceMetadata()
 {
     Quotation q = sampleQuotation();
@@ -155,6 +175,7 @@ int main()
     circuitMembershipChangesUpdateTheSameImportedLine();
     missingBomItemsAreRetainedRatherThanDeleted();
     rejectsAmbiguousDuplicateAndInvalidInputTransactionally();
+    rejectsNonFiniteAndUnrepresentableQuantitiesTransactionally();
     roundTripsBomSourceMetadata();
     return failures == 0 ? 0 : 1;
 }
