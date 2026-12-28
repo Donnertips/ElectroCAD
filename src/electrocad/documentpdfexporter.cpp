@@ -330,7 +330,7 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         }
         y += 8;
 
-        const QVector<qreal> fractions{0.12, 0.34, 0.08, 0.06, 0.12, 0.08, 0.07, 0.13};
+        const QVector<qreal> fractions{0.10, 0.34, 0.07, 0.08, 0.12, 0.08, 0.07, 0.14};
         const QStringList headers{
             QStringLiteral("Referência"), QStringLiteral("Descrição"), QStringLiteral("Qtd."),
             QStringLiteral("Un."), QStringLiteral("Preço un."), QStringLiteral("Desc."),
@@ -369,12 +369,17 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                 return fail(error, QStringLiteral("Could not calculate quotation line %1.")
                                        .arg(line.id));
             }
-            const QRectF descriptionBounds(0, 0, columnWidths.at(1) - 8, 100000);
             const int wrapFlags = Qt::TextWordWrap | Qt::TextWrapAnywhere;
-            const qreal descriptionHeight = bodyMetrics.boundingRect(
-                descriptionBounds, wrapFlags, line.description).height();
+            const auto wrappedCellHeight = [&](qsizetype column, const QString &text) {
+                const QRectF bounds(0, 0, columnWidths.at(column) - 8, 100000);
+                return bodyMetrics.boundingRect(bounds, wrapFlags, text).height();
+            };
+            const qreal wrappedHeight = qMax(
+                wrappedCellHeight(0, line.reference),
+                qMax(wrappedCellHeight(1, line.description),
+                     wrappedCellHeight(3, line.unit)));
             const qreal rowHeight = qMax<qreal>(bodyMetrics.height() + 10,
-                                                descriptionHeight + 10);
+                                                wrappedHeight + 10);
             if (rowHeight > bottom - top - tableHeaderHeight - 40) {
                 painter.end();
                 return fail(error, QStringLiteral("Quotation line %1 is too long to fit on one page.")
@@ -403,8 +408,9 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                 const Qt::Alignment alignment = i == 2 || i == 3 || i >= 4
                     ? Qt::AlignRight | Qt::AlignVCenter
                     : Qt::AlignLeft | Qt::AlignVCenter;
+                const bool wrapCell = i == 0 || i == 1 || i == 3;
                 const int textFlags = static_cast<int>(alignment)
-                    | (i == 1 ? wrapFlags : static_cast<int>(Qt::TextSingleLine));
+                    | (wrapCell ? wrapFlags : static_cast<int>(Qt::TextSingleLine));
                 painter.drawText(cell.adjusted(4, 3, -4, -3), textFlags, cells.at(i));
             }
             y += rowHeight;
