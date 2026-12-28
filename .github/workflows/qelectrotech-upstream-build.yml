@@ -207,6 +207,16 @@ jobs:
           test -s "$temp_dir/public.pem"
           test -s "$temp_dir/sample.eclic"
 
+          # Empty feature entries must be rejected, not silently discarded.
+          for invalid_features in "schematics,,pdf-export" ",schematics" "schematics,"; do
+            invalid_output="$temp_dir/invalid-features-${RANDOM}.eclic"
+            if "$tool" --issue --private-key "$temp_dir/private.pem" --output "$invalid_output" --license-id CI-INVALID-FEATURES --customer "CI Test" --edition professional --expires 2030-01-01 --devices 2 --features "$invalid_features"; then
+              echo "License generator unexpectedly accepted empty feature entries: $invalid_features"
+              exit 1
+            fi
+            test ! -e "$invalid_output"
+          done
+
           # Existing key and license files must never be replaced, even when
           # the caller races another process between path checks and creation.
           printf 'preserve-existing-key' > "$temp_dir/existing-private.pem"
