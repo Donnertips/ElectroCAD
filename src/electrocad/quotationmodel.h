@@ -35,7 +35,14 @@ struct QuotationLine {
                          QString *error = nullptr);
 };
 
+struct QuotationVatBreakdown {
+    int vatBasisPoints = 0;
+    qint64 taxableMinor = 0;
+    qint64 vatMinor = 0;
+};
+
 struct QuotationTotals {
+    QVector<QuotationVatBreakdown> vatBreakdown;
     qint64 costSubtotalMinor = 0;
     qint64 salesSubtotalBeforeQuoteDiscountMinor = 0;
     qint64 lineDiscountMinor = 0;

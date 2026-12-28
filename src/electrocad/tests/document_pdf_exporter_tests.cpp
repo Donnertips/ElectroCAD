@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "documentpdfexporter.h"
+#include "quotationrevision.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -36,17 +37,34 @@ DocumentSnapshot sample()
         {QStringLiteral("accent_color"), QStringLiteral("#F2C94C")},
         {QStringLiteral("footer_text"), QStringLiteral("Proposta válida por 30 dias")}
     };
-    snapshot.content = {
-        {QStringLiteral("client"), QStringLiteral("Cliente Exemplo")},
-        {QStringLiteral("total"), 1234.56},
-        {QStringLiteral("currency"), QStringLiteral("EUR")},
-        {QStringLiteral("items"), QJsonArray{
-            QJsonObject{{QStringLiteral("description"), QStringLiteral("Quadro de comando")},
-                        {QStringLiteral("quantity"), 1},
-                        {QStringLiteral("unit_price"), 1234.56},
-                        {QStringLiteral("total"), 1234.56}}
-        }}
-    };
+    QuotationRevision revision;
+    revision.organizationId = QStringLiteral("org-a");
+    revision.quotationId = QStringLiteral("Q-2026-001");
+    revision.revision = 1;
+    revision.status = QStringLiteral("draft");
+    revision.customerName = QStringLiteral("Cliente Exemplo");
+    revision.customerTaxId = QStringLiteral("501234567");
+    revision.customerAddress = QStringLiteral("Rua de Teste, Aveiro");
+    revision.customerEmail = QStringLiteral("cliente@example.test");
+    revision.validUntil = QDate(2027, 1, 31);
+    revision.paymentTerms = QStringLiteral("30 dias após adjudicação");
+    revision.exclusions = QStringLiteral("Trabalhos de construção civil não incluídos.");
+    revision.notes = QStringLiteral("Proposta sujeita a confirmação técnica.");
+    revision.quotation.id = revision.quotationId;
+    revision.quotation.currencyCode = QStringLiteral("EUR");
+    QuotationLine line;
+    line.id = QStringLiteral("LINE-001");
+    line.kind = QStringLiteral("material");
+    line.reference = QStringLiteral("PLC-001");
+    line.description = QStringLiteral("Quadro de comando");
+    line.manufacturer = QStringLiteral("Fabricante Exemplo");
+    line.unit = QStringLiteral("un");
+    line.quantityMilliUnits = 1000;
+    line.costUnitPriceMinor = 5000;
+    line.saleUnitPriceMinor = 12500;
+    line.vatBasisPoints = 2300;
+    revision.quotation.lines.append(line);
+    snapshot.content = revision.toJson();
     return snapshot;
 }
 
@@ -66,11 +84,54 @@ void exportsSearchablePdfFile()
 }
 
 
+void exportsQuotationCommercialLayoutWithMultiplePages()
+{
+    QTemporaryDir directory;
+    CHECK(directory.isValid());
+    DocumentSnapshot snapshot = sample();
+    QuotationRevision revision;
+    QString error;
+    CHECK(QuotationRevision::fromJson(snapshot.content, &revision, &error));
+    for (int i = 0; i < 55; ++i) {
+        QuotationLine line;
+        line.id = QStringLiteral("LINE-%1").arg(i + 2, 3, 10, QLatin1Char('0'));
+        line.kind = QStringLiteral("material");
+        line.reference = QStringLiteral("REF-%1").arg(i + 1);
+        line.description = QStringLiteral(
+            "Instalação e configuração de equipamento elétrico industrial com ensaios, "
+            "identificação de condutores e documentação técnica de entrega ao cliente.");
+        line.unit = QStringLiteral("un");
+        line.quantityMilliUnits = 1000;
+        line.costUnitPriceMinor = 2500;
+        line.saleUnitPriceMinor = 7500;
+        line.discountBasisPoints = 500;
+        line.vatBasisPoints = 2300;
+        revision.quotation.lines.append(line);
+    }
+    snapshot.content = revision.toJson();
+    const QString path = directory.filePath(QStringLiteral("commercial-quotation.pdf"));
+    DocumentPdfExporter exporter;
+    CHECK(exporter.exportSnapshot(snapshot, path, &error));
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const QByteArray pdf = file.readAll();
+    CHECK(pdf.startsWith("%PDF-"));
+    const QRegularExpression pagePattern(QStringLiteral("/Type\\s*/Page(?!s)"));
+    int pageCount = 0;
+    auto matches = pagePattern.globalMatch(QString::fromLatin1(pdf));
+    while (matches.hasNext()) {
+        matches.next();
+        ++pageCount;
+    }
+    CHECK(pageCount > 1);
+}
+
 void paginatesLongDocumentContent()
 {
     QTemporaryDir directory;
     CHECK(directory.isValid());
     DocumentSnapshot snapshot = sample();
+    snapshot.documentType = QStringLiteral("technical_report");
     QJsonArray items;
     const QString longDescription = QStringLiteral(
         "Instalação e configuração de equipamento elétrico industrial com verificação "
@@ -107,6 +168,7 @@ void paginatesSingleOversizedField()
     QTemporaryDir directory;
     CHECK(directory.isValid());
     DocumentSnapshot snapshot = sample();
+    snapshot.documentType = QStringLiteral("technical_report");
     QString longText;
     for (int i = 0; i < 1800; ++i) {
         longText += QStringLiteral("Descrição técnica extensa com identificação de circuito, "
@@ -148,6 +210,7 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     exportsSearchablePdfFile();
+    exportsQuotationCommercialLayoutWithMultiplePages();
     paginatesLongDocumentContent();
     paginatesSingleOversizedField();
     rejectsInvalidSnapshotAndPath();

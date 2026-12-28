@@ -3,6 +3,7 @@
 
 #include <QJsonArray>
 #include <QSet>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -255,7 +256,22 @@ bool Quotation::calculate(QuotationTotals *totals, QString *error) const
             || !addChecked(tax, &vatTotal)) {
             return fail(error, QStringLiteral("Quotation VAT total overflow."));
         }
+        const int vatRate = lines.at(i).vatBasisPoints;
+        auto group = std::find_if(result.vatBreakdown.begin(), result.vatBreakdown.end(),
+                                  [vatRate](const QuotationVatBreakdown &entry) {
+                                      return entry.vatBasisPoints == vatRate;
+                                  });
+        if (group == result.vatBreakdown.end()) {
+            result.vatBreakdown.append({vatRate, taxable, tax});
+        } else if (!addChecked(taxable, &group->taxableMinor)
+                   || !addChecked(tax, &group->vatMinor)) {
+            return fail(error, QStringLiteral("Quotation VAT breakdown overflow."));
+        }
     }
+    std::sort(result.vatBreakdown.begin(), result.vatBreakdown.end(),
+              [](const QuotationVatBreakdown &left, const QuotationVatBreakdown &right) {
+                  return left.vatBasisPoints < right.vatBasisPoints;
+              });
 
     result.netSubtotalMinor = lineNetTotal - result.quoteDiscountMinor;
     result.vatTotalMinor = vatTotal;
