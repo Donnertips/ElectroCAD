@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "documentpdfexporter.h"
+#include "quotationrevision.h"
 
 #include <QColor>
 #include <QFont>
@@ -10,6 +11,7 @@
 #include <QPainter>
 #include <QPageLayout>
 #include <QPageSize>
+#include <QLocale>
 #include <QPdfWriter>
 #include <QRectF>
 #include <QStringList>
@@ -240,6 +242,208 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             y += lineHeight + lineGap;
         }
     };
+    if (snapshot.documentType == QLatin1String("quotation")) {
+        QuotationRevision revision;
+        QString validationError;
+        if (!QuotationRevision::fromJson(snapshot.content, &revision, &validationError)) {
+            painter.end();
+            return fail(error, QStringLiteral("Invalid quotation snapshot: %1").arg(validationError));
+        }
+        QuotationTotals totals;
+        if (!revision.quotation.calculate(&totals, &validationError)) {
+            painter.end();
+            return fail(error, QStringLiteral("Could not calculate quotation totals: %1").arg(validationError));
+        }
+
+        const QLocale portuguese(QLocale::Portuguese, QLocale::Portugal);
+        const auto money = [&portuguese, &revision](qint64 minor) {
+            return portuguese.toString(static_cast<double>(minor) / 100.0, 'f', 2)
+                + QStringLiteral(" ") + revision.quotation.currencyCode;
+        };
+        const auto quantityText = [&portuguese](qint64 milliUnits) {
+            return portuguese.toString(static_cast<double>(milliUnits) / 1000.0, 'f', 3);
+        };
+        const auto lineNet = [](const QuotationLine &line, qint64 *net) {
+            Quotation oneLine;
+            oneLine.id = line.id;
+            oneLine.currencyCode = QStringLiteral("EUR");
+            oneLine.lines.append(line);
+            QuotationTotals lineTotals;
+            if (!oneLine.calculate(&lineTotals)) return false;
+            *net = lineTotals.netSubtotalMinor;
+            return true;
+        };
+
+        painter.setFont(bodyFont);
+        painter.setPen(navy);
+        const QString quoteNumber = revision.quotationId;
+        painter.drawText(QRectF(left, y, width * 0.58, 22),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("Orçamento: %1").arg(quoteNumber));
+        painter.drawText(QRectF(left + width * 0.60, y, width * 0.40, 22),
+                         Qt::AlignRight | Qt::AlignVCenter,
+                         QStringLiteral("Revisão %1").arg(revision.revision));
+        y += 26;
+        if (!snapshot.createdAtUtc.isEmpty()) {
+            painter.drawText(QRectF(left, y, width, 20),
+                             Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("Data de emissão: %1").arg(snapshot.createdAtUtc.left(10)));
+            y += 22;
+        }
+
+        painter.setPen(accent);
+        painter.drawLine(QPointF(left, y), QPointF(right, y));
+        y += 10;
+        painter.setFont(sectionFont);
+        painter.setPen(navy);
+        painter.drawText(QRectF(left, y, width, 22), Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("Cliente"));
+        y += 24;
+        painter.setFont(bodyFont);
+        if (!revision.customerName.isEmpty()) {
+            painter.drawText(QRectF(left, y, width, 20), Qt::AlignLeft, revision.customerName);
+            y += 20;
+        }
+        for (const QString &detail : {revision.customerTaxId, revision.customerAddress,
+                                      revision.customerEmail}) {
+            if (detail.isEmpty()) continue;
+            painter.drawText(QRectF(left, y, width, 20), Qt::AlignLeft, detail);
+            y += 20;
+        }
+        y += 8;
+
+        const QVector<qreal> fractions{0.12, 0.34, 0.08, 0.06, 0.12, 0.08, 0.07, 0.13};
+        const QStringList headers{
+            QStringLiteral("Referência"), QStringLiteral("Descrição"), QStringLiteral("Qtd."),
+            QStringLiteral("Un."), QStringLiteral("Preço un."), QStringLiteral("Desc."),
+            QStringLiteral("IVA"), QStringLiteral("Líquido")
+        };
+        QVector<qreal> columnWidths;
+        QVector<qreal> columnX;
+        qreal columnXPosition = left;
+        for (qreal fraction : fractions) {
+            const qreal columnWidth = width * fraction;
+            columnX.append(columnXPosition);
+            columnWidths.append(columnWidth);
+            columnXPosition += columnWidth;
+        }
+        const qreal tableHeaderHeight = 28;
+        const auto drawTableHeader = [&]() {
+            painter.fillRect(QRectF(left, y, width, tableHeaderHeight), QColor(235, 239, 243));
+            painter.setFont(smallFont);
+            painter.setPen(navy);
+            for (qsizetype i = 0; i < headers.size(); ++i) {
+                painter.drawRect(QRectF(columnX.at(i), y, columnWidths.at(i), tableHeaderHeight));
+                painter.drawText(QRectF(columnX.at(i) + 3, y + 2,
+                                         columnWidths.at(i) - 6, tableHeaderHeight - 4),
+                                 Qt::AlignLeft | Qt::AlignVCenter, headers.at(i));
+            }
+            y += tableHeaderHeight;
+            painter.setFont(bodyFont);
+        };
+        drawTableHeader();
+
+        const QFontMetricsF bodyMetrics(bodyFont);
+        for (const QuotationLine &line : revision.quotation.lines) {
+            qint64 netMinor = 0;
+            if (!lineNet(line, &netMinor)) {
+                painter.end();
+                return fail(error, QStringLiteral("Could not calculate quotation line %1.")
+                                       .arg(line.id));
+            }
+            const QRectF descriptionBounds(0, 0, columnWidths.at(1) - 8, 100000);
+            const qreal descriptionHeight = bodyMetrics.boundingRect(
+                descriptionBounds, Qt::TextWordWrap, line.description).height();
+            const qreal rowHeight = qMax<qreal>(bodyMetrics.height() + 10,
+                                                descriptionHeight + 10);
+            if (rowHeight > bottom - top - tableHeaderHeight - 40) {
+                painter.end();
+                return fail(error, QStringLiteral("Quotation line %1 is too long to fit on one page.")
+                                       .arg(line.id));
+            }
+            if (y + rowHeight > bottom - 30) {
+                startNewPage();
+                drawTableHeader();
+            }
+
+            const QStringList cells{
+                line.reference,
+                line.description,
+                quantityText(line.quantityMilliUnits),
+                line.unit,
+                money(line.saleUnitPriceMinor),
+                portuguese.toString(static_cast<double>(line.discountBasisPoints) / 100.0, 'f', 2)
+                    + QStringLiteral(" %"),
+                portuguese.toString(static_cast<double>(line.vatBasisPoints) / 100.0, 'f', 2)
+                    + QStringLiteral(" %"),
+                money(netMinor)
+            };
+            for (qsizetype i = 0; i < cells.size(); ++i) {
+                const QRectF cell(columnX.at(i), y, columnWidths.at(i), rowHeight);
+                painter.setPen(QPen(QColor(210, 216, 222), 0.7));
+                painter.drawRect(cell);
+                painter.setPen(navy);
+                const Qt::Alignment alignment = i == 2 || i == 3 || i >= 4
+                    ? Qt::AlignRight | Qt::AlignVCenter
+                    : Qt::AlignLeft | Qt::AlignVCenter;
+                painter.drawText(cell.adjusted(4, 3, -4, -3),
+                                 alignment | (i == 1 ? Qt::TextWordWrap : Qt::TextSingleLine),
+                                 cells.at(i));
+            }
+            y += rowHeight;
+        }
+
+        const qreal summaryHeight = 154;
+        ensureSpace(summaryHeight);
+        y += 12;
+        painter.setPen(accent);
+        painter.drawLine(QPointF(left, y), QPointF(right, y));
+        y += 10;
+        const QVector<QPair<QString, qint64>> summary{
+            {QStringLiteral("Subtotal de venda"), totals.salesSubtotalBeforeQuoteDiscountMinor},
+            {QStringLiteral("Descontos nas linhas"), -totals.lineDiscountMinor},
+            {QStringLiteral("Desconto global"), -totals.quoteDiscountMinor},
+            {QStringLiteral("Subtotal líquido"), totals.netSubtotalMinor},
+            {QStringLiteral("IVA"), totals.vatTotalMinor}
+        };
+        painter.setFont(bodyFont);
+        for (const auto &entry : summary) {
+            painter.setPen(navy);
+            painter.drawText(QRectF(left + width * 0.48, y, width * 0.30, 20),
+                             Qt::AlignRight | Qt::AlignVCenter, entry.first);
+            painter.drawText(QRectF(left + width * 0.80, y, width * 0.20, 20),
+                             Qt::AlignRight | Qt::AlignVCenter, money(entry.second));
+            y += 21;
+        }
+        painter.setFont(sectionFont);
+        painter.setPen(navy);
+        painter.drawText(QRectF(left + width * 0.48, y, width * 0.30, 26),
+                         Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("TOTAL"));
+        painter.drawText(QRectF(left + width * 0.80, y, width * 0.20, 26),
+                         Qt::AlignRight | Qt::AlignVCenter, money(totals.grandTotalMinor));
+        y += 34;
+
+        const auto drawCondition = [&](const QString &label, const QString &value) {
+            if (value.trimmed().isEmpty()) return;
+            painter.setFont(sectionFont);
+            painter.setPen(navy);
+            drawPagedText(label, sectionFont, left, width, 2);
+            drawPagedText(value, bodyFont, left, width, 3);
+            y += 4;
+        };
+        if (revision.validUntil.isValid()) {
+            drawCondition(QStringLiteral("Validade da proposta"),
+                          revision.validUntil.toString(QStringLiteral("dd/MM/yyyy")));
+        }
+        drawCondition(QStringLiteral("Condições de pagamento"), revision.paymentTerms);
+        drawCondition(QStringLiteral("Exclusões"), revision.exclusions);
+        drawCondition(QStringLiteral("Observações"), revision.notes);
+
+        paintPageFooter();
+        painter.end();
+        return true;
+    }
+
     const QJsonObject content = snapshot.content;
     const QJsonArray items = content.value(QStringLiteral("items")).toArray();
     if (!items.isEmpty()) {
