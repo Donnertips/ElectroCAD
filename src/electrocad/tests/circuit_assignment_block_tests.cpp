@@ -10,7 +10,7 @@ static int failures = 0;
 static void expect(bool condition, const char *message)
 {
     if (!condition) {
-        std::cerr << "FAIL: " << message << '\n';
+        std::cerr << "FAIL: " << message << '\\n';
         ++failures;
     }
 }
@@ -46,7 +46,7 @@ static CircuitAssignment assignment(const QString &id, double power)
 int main()
 {
     const QString modelBlock = QStringLiteral("<electrocad-model>{}</electrocad-model>");
-    const QString otherBlock = QStringLiteral("<other-tool data=\"1\"/>");
+    const QString otherBlock = QStringLiteral("<other-tool data=\\"1\\"/>");
 
     QVector<CircuitAssignment> assignments;
     assignments.append(assignment(QStringLiteral("CC-001"), 5500.0));
@@ -78,6 +78,18 @@ int main()
                == CircuitAssignmentBlock::Status::Invalid,
            "unreadable block is invalid, not missing");
 
+    const QStringList duplicateBlocks{block, block};
+    const QVector<CircuitAssignment> beforeDuplicateCheck = restored;
+    expect(CircuitAssignmentBlock::restore(duplicateBlocks, &restored)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "duplicate circuits blocks are rejected");
+    expect(restored.size() == beforeDuplicateCheck.size()
+               && restored.first().circuit_id == beforeDuplicateCheck.first().circuit_id,
+           "duplicate block rejection does not partially overwrite restored data");
+    expect(CircuitAssignmentBlock::restore({block, corrupt}, nullptr)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "a valid block followed by a corrupt duplicate is rejected");
+
     QStringList stored = CircuitAssignmentBlock::replace({modelBlock, otherBlock}, assignments);
     expect(stored.size() == 3, "replace appends one circuits block");
     expect(stored.contains(modelBlock) && stored.contains(otherBlock),
@@ -99,10 +111,10 @@ int main()
            "removal keeps the other blocks");
 
     if (failures == 0) {
-        std::cout << "circuit assignment block tests passed\n";
+        std::cout << "circuit assignment block tests passed\\n";
         return 0;
     }
 
-    std::cerr << failures << " circuit assignment block test(s) failed\n";
+    std::cerr << failures << " circuit assignment block test(s) failed\\n";
     return 1;
 }

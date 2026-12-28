@@ -36,10 +36,21 @@ bool CircuitAssignmentBlock::isBlock(const QString &block)
 CircuitAssignmentBlock::Status CircuitAssignmentBlock::restore(
     const QStringList &blocks, QVector<CircuitAssignment> *assignments)
 {
+    bool found = false;
+    QVector<CircuitAssignment> restoredAssignments;
+
     for (const QString &block : blocks) {
         if (!isBlock(block)) {
             continue;
         }
+
+        // A folio must have exactly one authoritative assignment block.
+        // Silently choosing the first would make recovery depend on block
+        // order and could hide conflicting or duplicated persisted state.
+        if (found) {
+            return Status::Invalid;
+        }
+        found = true;
 
         QXmlStreamReader reader(block);
         reader.readNextStartElement();
@@ -49,19 +60,21 @@ CircuitAssignmentBlock::Status CircuitAssignmentBlock::restore(
         }
 
         bool ok = false;
-        const QVector<CircuitAssignment> restored =
+        restoredAssignments =
             CircuitAssignmentStore::fromJsonString(text, &ok);
         if (!ok) {
             return Status::Invalid;
         }
-
-        if (assignments) {
-            *assignments = restored;
-        }
-        return Status::Restored;
     }
 
-    return Status::NotFound;
+    if (!found) {
+        return Status::NotFound;
+    }
+
+    if (assignments) {
+        *assignments = restoredAssignments;
+    }
+    return Status::Restored;
 }
 
 QStringList CircuitAssignmentBlock::replace(
