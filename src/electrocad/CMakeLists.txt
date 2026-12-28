@@ -2,6 +2,7 @@
 # The same implementation is also compiled into QElectroTech's shared object
 # library below, because upstream test executables link that object library.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
 add_library(electrocad_core OBJECT
     electricalmodel.cpp
@@ -55,6 +56,20 @@ add_library(electrocad_core OBJECT
 target_compile_features(electrocad_core PUBLIC cxx_std_17)
 target_include_directories(electrocad_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(electrocad_core PUBLIC Qt6::Core Qt6::Gui)
+
+# Keep the licensing dependency isolated from the CAD application until the
+# verifier is deliberately integrated into the client startup/activation flow.
+add_library(electrocad_licensing STATIC
+    license.cpp
+    license.h
+)
+target_compile_features(electrocad_licensing PUBLIC cxx_std_17)
+target_include_directories(electrocad_licensing PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(electrocad_licensing PUBLIC Qt6::Core OpenSSL::Crypto)
+
+add_executable(electrocad-license-tool license_tool.cpp)
+target_compile_features(electrocad-license-tool PRIVATE cxx_std_17)
+target_link_libraries(electrocad-license-tool PRIVATE electrocad_licensing)
 
 # QElectroTech's application and its native test executables all consume
 # qelectrotech_objects. Compile both ElectroCAD implementation units there so
@@ -130,6 +145,13 @@ target_include_directories(qelectrotech_objects PRIVATE
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(electrocad_license_tests
+        tests/license_tests.cpp
+    )
+    set_target_properties(electrocad_license_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(electrocad_license_tests PRIVATE electrocad_licensing Qt6::Test)
+    add_test(NAME electrocad_license_tests COMMAND electrocad_license_tests)
+
     add_executable(electrocad_model_tests
         tests/electricalmodel_tests.cpp
     )

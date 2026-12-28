@@ -74,6 +74,7 @@ jobs:
             mingw-w64-ucrt-x86_64-angleproject
             mingw-w64-ucrt-x86_64-qt6-declarative
             mingw-w64-ucrt-x86_64-hidapi
+            mingw-w64-ucrt-x86_64-openssl
 
       - name: Record installed MSYS2 package versions
         shell: msys2 {0}
@@ -179,6 +180,49 @@ jobs:
         run: |
           set -o pipefail
           cmake --build "$GITHUB_WORKSPACE/build" --parallel "$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Run ElectroCAD offline license tests
+        shell: msys2 {0}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          test_dir="$GITHUB_WORKSPACE/build/src/electrocad"
+          test -f "$test_dir/CTestTestfile.cmake"
+          ctest --test-dir "$test_dir" --output-on-failure -R electrocad_license_tests
+
+      - name: Smoke-test private license generator
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          tool="$(find "$GITHUB_WORKSPACE/build" -type f -name 'electrocad-license-tool.exe' | head -1)"
+          test -n "$tool"
+          "$tool" --help
+          export ELECTROCAD_LICENSE_KEY_PASSPHRASE="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          "$tool" --keygen --private-key "$temp_dir/private.pem" --public-key "$temp_dir/public.pem"
+          "$tool" --issue --private-key "$temp_dir/private.pem" --output "$temp_dir/sample.eclic" --license-id CI-SMOKE-0001 --customer "CI Test" --edition professional --expires 2030-01-01 --devices 2 --features schematics,pdf-export
+          test -s "$temp_dir/private.pem"
+          test -s "$temp_dir/public.pem"
+          test -s "$temp_dir/sample.eclic"
+
+          # Existing key and license files must never be replaced, even when
+          # the caller races another process between path checks and creation.
+          printf 'preserve-existing-key' > "$temp_dir/existing-private.pem"
+          if "$tool" --keygen --private-key "$temp_dir/existing-private.pem" --public-key "$temp_dir/unused-public.pem"; then
+            echo "Key generation unexpectedly overwrote an existing private-key path"
+            exit 1
+          fi
+          test "$(cat "$temp_dir/existing-private.pem")" = "preserve-existing-key"
+          test ! -e "$temp_dir/unused-public.pem"
+
+          printf 'preserve-existing-license' > "$temp_dir/existing.eclic"
+          if "$tool" --issue --private-key "$temp_dir/private.pem" --output "$temp_dir/existing.eclic" --license-id CI-SMOKE-0002 --customer "CI Test" --edition professional --expires 2030-01-01 --devices 2; then
+            echo "License issuance unexpectedly overwrote an existing output path"
+            exit 1
+          fi
+          test "$(cat "$temp_dir/existing.eclic")" = "preserve-existing-license"
 
       - name: Verify generated test translations
         shell: msys2 {0}
