@@ -11,6 +11,7 @@
 #include <QPainter>
 #include <QPageLayout>
 #include <QPageSize>
+#include <QPair>
 #include <QLocale>
 #include <QPdfWriter>
 #include <QRectF>
