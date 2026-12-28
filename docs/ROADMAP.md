@@ -72,6 +72,8 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 
 ## Fase 2 — Documentação e manuais
 
+- [x] Especificação funcional dos seis layouts documentais, com hierarquias próprias para orçamento comercial e documentos técnicos, regras de paginação, proveniência e critérios de aceitação: [DOCUMENT_LAYOUT_SPEC.md](DOCUMENT_LAYOUT_SPEC.md). A especificação não substitui a implementação nem os testes visuais dos PDFs.
+
 Estado: **fundação documental integrada, mas a fase permanece aberta.** A PR #112 introduziu perfis de identidade por organização e armazenamento isolado; a PR #113 acrescentou snapshots imutáveis, editor nativo de perfis/modelos e exportador PDF genérico com texto pesquisável e elementos vetoriais. A PR #113 foi integrada em 2026-12-27 pelo commit `7022965e`; a CI Windows x64 run `52061361111` validou 334/334 testes upstream, 22/22 suites ElectroCAD, instalação, smoke test e auditoria recursiva de DLLs. A fundação ainda não equivale aos layouts comerciais/técnicos finais: faltam composição profissional específica por documento, editor visual de posicionamento/estilos, paginação e índice de dossiers completos e ligação direta dos módulos de esquema, BOM e orçamento à emissão dos snapshots.
 
 - [x] Fundação do sistema documental central: perfis por organização, modelos tipados, snapshots imutáveis e exportação PDF genérica integrados (PRs #112 e #113). A composição final de cada tipo documental e a integração de todos os módulos continuam pendentes.
