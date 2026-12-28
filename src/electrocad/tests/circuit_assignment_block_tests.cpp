@@ -10,7 +10,7 @@ static int failures = 0;
 static void expect(bool condition, const char *message)
 {
     if (!condition) {
-        std::cerr << "FAIL: " << message << '\\n';
+        std::cerr << "FAIL: " << message << '\n';
         ++failures;
     }
 }
@@ -111,10 +111,10 @@ int main()
            "removal keeps the other blocks");
 
     if (failures == 0) {
-        std::cout << "circuit assignment block tests passed\\n";
+        std::cout << "circuit assignment block tests passed\n";
         return 0;
     }
 
-    std::cerr << failures << " circuit assignment block test(s) failed\\n";
+    std::cerr << failures << " circuit assignment block test(s) failed\n";
     return 1;
 }
