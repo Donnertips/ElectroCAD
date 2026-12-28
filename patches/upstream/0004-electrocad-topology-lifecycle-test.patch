@@ -33,6 +33,7 @@ new file mode 100644
 +    void diagramEditsUndoRedoRefreshTopologyAndPreserveIds();
 +    void directSceneEditsRefreshTopologyWithoutUndoCommands();
 +    void sceneChangesDuringSuspendedCommandRefreshAfterResume();
++    void deferredRefreshIsSupersededByExplicitRefresh();
 +    void modelAddressedConnectDisconnectUndoRedo();
 +    void refusesEditsWhenPersistedModelIsCorrupt();
 +};
@@ -378,4 +379,33 @@ new file mode 100644
 +    QTRY_COMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
 +}
 +
-+QTEST_MAIN(TestElectroCadTopologyLifecycle)
++void TestElectroCadTopologyLifecycle::deferredRefreshIsSupersededByExplicitRefresh()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    QSignalSpy refreshed(&topology, &electrocad::QetDiagramTopology::refreshed);
++    QVERIFY(refreshed.isValid());
++
++    Element *added = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_explicit_refresh_supersedes_deferred"));
++    QVERIFY(added);
++
++    topology.setSuspended(true);
++    diagram->addItem(added);
++    QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
++    QVERIFY(topology.model().terminals().empty());
++
++    // Resume queues the deferred scene refresh. The command's explicit
++    // synchronous refresh must supersede that callback, not emit twice.
++    topology.setSuspended(false);
++    topology.refreshNow();
++    QCOMPARE(refreshed.count(), 1);
++    QCOMPARE(topology.model().diff(electrocad::ElectricalModel{}).added_terminals.size(), 2);
++
++    QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
++    QCOMPARE(refreshed.count(), 1);
++}
+++QTEST_MAIN(TestElectroCadTopologyLifecycle)

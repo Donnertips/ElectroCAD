@@ -59,6 +59,14 @@ void QetDiagramTopology::refreshNow()
         return;
     }
 
+    // A synchronous reconciliation supersedes any queued scene notification.
+    // Invalidate its generation so the event-loop callback cannot emit a
+    // second refresh for the same native undo-stack operation.
+    if (m_refresh_pending) {
+        ++m_refresh_generation;
+        m_refresh_pending = false;
+    }
+
     ElectricalModel next = m_diagram
         ? QetDiagramAdapter::buildModel(*m_diagram)
         : ElectricalModel{};
@@ -92,14 +100,13 @@ void QetDiagramTopology::setSuspended(bool suspended)
 
     m_suspended = suspended;
     if (!m_suspended && m_refresh_deferred) {
-        // The native QUndoStack command has now completed. Reconcile
-        // synchronously so the model cannot remain stale between the end of
-        // the command and the next event-loop turn. Invalidate an older
-        // queued scene refresh to avoid a duplicate notification.
+        // The native QUndoStack command has now completed. Queue the
+        // deferred scene reconciliation; a command scope may immediately
+        // request refreshNow(), which supersedes this queued callback. This
+        // keeps standalone suspend/resume users safe without double-emitting
+        // refreshed() when the command bridge also performs its final refresh.
         m_refresh_deferred = false;
-        ++m_refresh_generation;
-        m_refresh_pending = false;
-        refreshNow();
+        scheduleRefresh();
     }
 }
 
