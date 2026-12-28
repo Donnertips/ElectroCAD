@@ -257,11 +257,28 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
 
         const QLocale portuguese(QLocale::Portuguese, QLocale::Portugal);
         const auto money = [&portuguese, &revision](qint64 minor) {
-            return portuguese.toString(static_cast<double>(minor) / 100.0, 'f', 2)
-                + QStringLiteral(" ") + revision.quotation.currencyCode;
+            const bool negative = minor < 0;
+            const quint64 magnitude = negative
+                ? static_cast<quint64>(-(minor + 1)) + 1
+                : static_cast<quint64>(minor);
+            const qint64 whole = static_cast<qint64>(magnitude / 100);
+            const int cents = static_cast<int>(magnitude % 100);
+            const QString amount = (negative ? QStringLiteral("-") : QString())
+                + portuguese.toString(whole) + portuguese.decimalPoint()
+                + QString::number(cents).rightJustified(2, QLatin1Char('0'));
+            return amount + QStringLiteral(" ") + revision.quotation.currencyCode;
         };
         const auto quantityText = [&portuguese](qint64 milliUnits) {
-            return portuguese.toString(static_cast<double>(milliUnits) / 1000.0, 'f', 3);
+            const qint64 whole = milliUnits / 1000;
+            const int fraction = static_cast<int>(milliUnits % 1000);
+            return portuguese.toString(whole) + portuguese.decimalPoint()
+                + QString::number(fraction).rightJustified(3, QLatin1Char('0'));
+        };
+        const auto percentText = [&portuguese](int basisPoints) {
+            return portuguese.toString(basisPoints / 100)
+                + portuguese.decimalPoint()
+                + QString::number(basisPoints % 100).rightJustified(2, QLatin1Char('0'))
+                + QStringLiteral(" %");
         };
         const auto lineNet = [](const QuotationLine &line, qint64 *net) {
             Quotation oneLine;
@@ -372,10 +389,8 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                 quantityText(line.quantityMilliUnits),
                 line.unit,
                 money(line.saleUnitPriceMinor),
-                portuguese.toString(static_cast<double>(line.discountBasisPoints) / 100.0, 'f', 2)
-                    + QStringLiteral(" %"),
-                portuguese.toString(static_cast<double>(line.vatBasisPoints) / 100.0, 'f', 2)
-                    + QStringLiteral(" %"),
+                percentText(line.discountBasisPoints),
+                percentText(line.vatBasisPoints),
                 money(netMinor)
             };
             for (qsizetype i = 0; i < cells.size(); ++i) {
@@ -393,7 +408,7 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             y += rowHeight;
         }
 
-        const qreal summaryHeight = 154;
+        const qreal summaryHeight = 170;
         ensureSpace(summaryHeight);
         y += 12;
         painter.setPen(accent);
