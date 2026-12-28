@@ -13,6 +13,8 @@
 #include <QPdfWriter>
 #include <QRectF>
 #include <QStringList>
+#include <QTextLayout>
+#include <QTextOption>
 
 namespace electrocad {
 namespace {
@@ -196,6 +198,34 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             startNewPage();
         }
     };
+    // Draw every wrapped line independently so a single very long field can
+    // continue on subsequent pages instead of extending beyond the page.
+    const auto drawPagedText = [&](const QString &text, const QFont &font,
+                                   qreal x, qreal textWidth, qreal lineGap) {
+        QTextLayout layout(text, font);
+        QTextOption option;
+        option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        layout.setTextOption(option);
+        QVector<QTextLine> lines;
+        layout.beginLayout();
+        qreal layoutY = 0;
+        while (true) {
+            QTextLine line = layout.createLine();
+            if (!line.isValid()) break;
+            line.setLineWidth(textWidth);
+            line.setPosition(QPointF(0, layoutY));
+            layoutY += line.height();
+            lines.append(line);
+        }
+        layout.endLayout();
+        painter.setFont(font);
+        for (const QTextLine &line : lines) {
+            const qreal lineHeight = qMax<qreal>(line.height(), 1);
+            ensureSpace(lineHeight + lineGap);
+            line.draw(&painter, QPointF(x, y));
+            y += lineHeight + lineGap;
+        }
+    };
     const QFontMetricsF bodyMetrics(bodyFont);
     const QFontMetricsF sectionMetrics(sectionFont);
 
@@ -225,16 +255,8 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
             if (!unitPrice.isEmpty()) lineParts.append(unitPrice);
             if (!total.isEmpty()) lineParts.append(total);
             const QString line = lineParts.join(QStringLiteral("    "));
-            const QRectF measureRect(left, 0, width, 100000);
-            const qreal textHeight = bodyMetrics.boundingRect(
-                measureRect, Qt::TextWordWrap, line).height();
-            const qreal rowHeight = qMax<qreal>(30, textHeight + 8);
-            ensureSpace(rowHeight);
-            painter.setFont(bodyFont);
             painter.setPen(navy);
-            painter.drawText(QRectF(left, y, width, rowHeight),
-                             Qt::TextWordWrap | Qt::AlignTop, line);
-            y += rowHeight;
+            drawPagedText(line, bodyFont, left, width, 4);
         }
     }
 
@@ -244,21 +266,13 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
         const QString label = it.key().replace(QLatin1Char('_'), QLatin1Char(' '));
         const QString value = jsonDisplayValue(it.value());
         if (value.isEmpty()) continue;
-        const QRectF labelMeasure(left, 0, width * 0.32, 100000);
-        const QRectF valueMeasure(left + width * 0.34, 0, width * 0.66, 100000);
-        const qreal labelHeight = sectionMetrics.boundingRect(
-            labelMeasure, Qt::TextWordWrap, label).height();
-        const qreal valueHeight = bodyMetrics.boundingRect(
-            valueMeasure, Qt::TextWordWrap, value).height();
-        const qreal rowHeight = qMax<qreal>(28, qMax(labelHeight, valueHeight) + 6);
-        ensureSpace(rowHeight);
-        painter.setFont(sectionFont);
-        painter.drawText(QRectF(left, y, width * 0.32, rowHeight),
-                         Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, label);
-        painter.setFont(bodyFont);
-        painter.drawText(QRectF(left + width * 0.34, y, width * 0.66, rowHeight),
-                         Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, value);
-        y += rowHeight;
+        const qreal rowStart = y;
+        painter.setPen(navy);
+        drawPagedText(label, sectionFont, left, width * 0.32, 3);
+        const qreal labelEnd = y;
+        y = rowStart;
+        drawPagedText(value, bodyFont, left + width * 0.34, width * 0.66, 3);
+        y = qMax(y, labelEnd) + 2;
     }
 
     paintPageFooter();
