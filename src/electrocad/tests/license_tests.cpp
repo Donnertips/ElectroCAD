@@ -138,6 +138,22 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void duplicateFeatureClaimsAreRejectedBeforeSigning()
+    {
+        auto claims = sampleClaims();
+        claims.features.append(QStringLiteral("schematics"));
+        QString error;
+        QVERIFY(electrocad::License::createSignedFile(
+                    claims, m_privateKey, &error).isEmpty());
+        QVERIFY(error.contains(QStringLiteral("unique")));
+
+        claims.features = {QStringLiteral("schematics"), QStringLiteral("  ")};
+        error.clear();
+        QVERIFY(electrocad::License::createSignedFile(
+                    claims, m_privateKey, &error).isEmpty());
+        QVERIFY(error.contains(QStringLiteral("empty")));
+    }
+
     void malformedEnvelopesAreRejected()
     {
         QCOMPARE(electrocad::License::verify(QByteArrayLiteral("{"), m_publicKey).status,

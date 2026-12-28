@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QSet>
 
 #include <openssl/evp.h>
 #include <openssl/pem.h>
@@ -67,11 +68,17 @@ bool claimsAreSane(const LicenseClaims &claims, QString *error)
         setError(error, QStringLiteral("The device limit must be between 1 and 1000."));
         return false;
     }
+    QSet<QString> uniqueFeatures;
     for (const QString &feature : claims.features) {
         if (feature.trimmed().isEmpty()) {
             setError(error, QStringLiteral("Feature identifiers cannot be empty."));
             return false;
         }
+        if (uniqueFeatures.contains(feature)) {
+            setError(error, QStringLiteral("Feature identifiers must be unique."));
+            return false;
+        }
+        uniqueFeatures.insert(feature);
     }
     return true;
 }
