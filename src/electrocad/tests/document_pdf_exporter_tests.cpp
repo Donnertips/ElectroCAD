@@ -102,6 +102,34 @@ void paginatesLongDocumentContent()
     CHECK(pageCount > 1);
 }
 
+void paginatesSingleOversizedField()
+{
+    QTemporaryDir directory;
+    CHECK(directory.isValid());
+    DocumentSnapshot snapshot = sample();
+    QString longText;
+    for (int i = 0; i < 1800; ++i) {
+        longText += QStringLiteral("Descrição técnica extensa com identificação de circuito, "
+                                   "características elétricas e notas de montagem. ");
+    }
+    snapshot.content.insert(QStringLiteral("technical_notes"), longText);
+    const QString path = directory.filePath(QStringLiteral("oversized-field.pdf"));
+    QString error;
+    DocumentPdfExporter exporter;
+    CHECK(exporter.exportSnapshot(snapshot, path, &error));
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const QByteArray pdf = file.readAll();
+    const QRegularExpression pagePattern(QStringLiteral("/Type\\s*/Page(?!s)"));
+    int pageCount = 0;
+    auto matches = pagePattern.globalMatch(QString::fromLatin1(pdf));
+    while (matches.hasNext()) {
+        matches.next();
+        ++pageCount;
+    }
+    CHECK(pageCount > 1);
+}
+
 void rejectsInvalidSnapshotAndPath()
 {
     DocumentPdfExporter exporter;
@@ -117,6 +145,7 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     exportsSearchablePdfFile();
     paginatesLongDocumentContent();
+    paginatesSingleOversizedField();
     rejectsInvalidSnapshotAndPath();
     if (failures == 0) {
         std::cout << "document PDF exporter tests passed\n";
