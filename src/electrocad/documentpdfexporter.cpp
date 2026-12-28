@@ -386,9 +386,9 @@ bool DocumentPdfExporter::exportSnapshot(const DocumentSnapshot &snapshot,
                 const Qt::Alignment alignment = i == 2 || i == 3 || i >= 4
                     ? Qt::AlignRight | Qt::AlignVCenter
                     : Qt::AlignLeft | Qt::AlignVCenter;
-                painter.drawText(cell.adjusted(4, 3, -4, -3),
-                                 alignment | (i == 1 ? Qt::TextWordWrap : Qt::TextSingleLine),
-                                 cells.at(i));
+                const int textFlags = static_cast<int>(alignment)
+                    | static_cast<int>(i == 1 ? Qt::TextWordWrap : Qt::TextSingleLine);
+                painter.drawText(cell.adjusted(4, 3, -4, -3), textFlags, cells.at(i));
             }
             y += rowHeight;
         }
