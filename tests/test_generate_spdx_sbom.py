@@ -38,7 +38,7 @@ class GenerateSpdxSbomTests(unittest.TestCase):
         self.assertEqual(first["packages"][3]["name"], "zlib")
         self.assertTrue(first["documentNamespace"].startswith("https://spdx.org/"))
         reversed_inventory = build_document(
-            "cmake 3.30-2\\nzlib 1.3-1\\n",
+            "cmake 3.30-2\nzlib 1.3-1\n",
             "a" * 40,
             "b" * 40,
             1_767_000_000,
