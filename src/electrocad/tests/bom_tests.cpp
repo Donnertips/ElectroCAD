@@ -113,6 +113,18 @@ void csvQuotesAndNeutralisesFormulas()
     CHECK(csv.contains(QStringLiteral("\"Motor, bomba, 1000 W\"")));
     CHECK(csv.contains(QStringLiteral("'=cmd")));
     CHECK(csv.contains(QStringLiteral("Cabo 2.5 mm²,20.00,m,")));
+
+    QVector<BomLine> hostile;
+    BomLine formula;
+    formula.category = QStringLiteral("Material");
+    formula.description = QStringLiteral(" \t=HYPERLINK(\"https://example.invalid\")");
+    formula.quantity = 1;
+    formula.unit = QStringLiteral("un");
+    hostile.append(formula);
+    const QString safe = BillOfMaterials::toCsv(hostile);
+    CHECK(safe.contains(QStringLiteral("' \t=HYPERLINK")));
+    CHECK(safe.contains(QStringLiteral("\"' \t=HYPERLINK")));
+
 }
 
 void semicolonCsvUsesDecimalComma()
