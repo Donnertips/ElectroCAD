@@ -57,8 +57,14 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +        // alone does not call Diagram::fromXml() or populate foreign blocks.
 +        reopened.loadFolios();
 +        QVERIFY(reopened.dataBase());
-+        QVERIFY(reopened.dataBase()->foreignBlocks(folioUuid.toString())
-+                    .contains(foreignBlock));
++        const QDomDocument reopenedFolioXml = diagrams.first()->toXml();
++        QVERIFY(!reopenedFolioXml.isNull());
++        const QDomElement reopenedRoot = reopenedFolioXml.documentElement();
++        QVERIFY(!reopenedRoot.firstChildElement(QStringLiteral("electrocad-model")).isNull());
++        const QDomElement reopenedForeignBlock =
++            reopenedRoot.firstChildElement(QStringLiteral("vendor-extension"));
++        QVERIFY(!reopenedForeignBlock.isNull());
++        QCOMPARE(reopenedForeignBlock.attribute(QStringLiteral("id")), QStringLiteral("keep-me"));
 +
 +        electrocad::QetDiagramTopology topology(*diagrams.first());
 +        QVERIFY(topology.restoredFromPersistence());
