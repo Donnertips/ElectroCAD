@@ -1,0 +1,164 @@
+diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
+--- a/tests/qttest/CMakeLists.txt
++++ b/tests/qttest/CMakeLists.txt
+@@ -121,6 +121,14 @@ add_executable(tst_electrocad_model_roundtrip tst_electrocad_model_roundtrip.cpp)
+ add_test(NAME tst_electrocad_model_roundtrip COMMAND tst_electrocad_model_roundtrip)
+ set_tests_properties(tst_electrocad_model_roundtrip PROPERTIES
+   ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+ target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
+ target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
+ 
++add_executable(tst_electrocad_terminal_uuid_migration tst_electrocad_terminal_uuid_migration.cpp)
++add_test(NAME tst_electrocad_terminal_uuid_migration COMMAND tst_electrocad_terminal_uuid_migration)
++set_tests_properties(tst_electrocad_terminal_uuid_migration PROPERTIES
++  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
++target_include_directories(tst_electrocad_terminal_uuid_migration PRIVATE ${QET_DIR}/sources)
++target_link_libraries(tst_electrocad_terminal_uuid_migration PRIVATE qelectrotech_objects Qt::Test)
++
+ add_executable(tst_dimensionitem tst_dimensionitem.cpp)
+ add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
+diff --git a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+@@ -0,0 +1,130 @@
++/*
++    Copyright 2006-2026 The QElectroTech Team
++    This file is part of QElectroTech.
++
++    QElectroTech is free software: you can redistribute it and/or modify
++    it under the terms of the GNU General Public License
++    as published by the Free Software Foundation, either version 2 of the
++    License, or (at your option) any later version.
++
++    QElectroTech is distributed in the hope that it will be useful,
++    but WITHOUT ANY WARRANTY; without even the implied warranty of
++    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++    GNU General Public License for more details.
++*/
++#include <QtTest>
++
++#include <ElementsCollection/terminaluuids.h>
++
++#include <QDomDocument>
++#include <QUuid>
++
++class TestElectroCadTerminalUuidMigration final : public QObject
++{
++    Q_OBJECT
++
++private slots:
++    void fillsLegacyTerminalsWithoutChangingExistingUuids();
++    void replacementKeepsMovedAndMatchingTerminalIdentities();
++    void replacementMatchesCoincidentTerminalsByOccurrence();
++};
++
++void TestElectroCadTerminalUuidMigration::
++fillsLegacyTerminalsWithoutChangingExistingUuids()
++{
++    QDomDocument document;
++    QVERIFY(document.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='0' y='0' orientation='n' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='0' y='0' orientation='n'/>"
++        "<terminal x='0' y='0' orientation='n'/>"
++        "</description></definition></element>")));
++
++    const QDomElement definition =
++        document.documentElement().firstChildElement(QStringLiteral("definition"));
++    QCOMPARE(TerminalUuids::fillMissingInDefinition(definition), 2);
++
++    const QDomElement description =
++        definition.firstChildElement(QStringLiteral("description"));
++    const QDomElement first = description.firstChildElement(QStringLiteral("terminal"));
++    const QDomElement second = first.nextSiblingElement(QStringLiteral("terminal"));
++    const QDomElement third = second.nextSiblingElement(QStringLiteral("terminal"));
++    const QString preserved = QStringLiteral("{11111111-1111-4111-8111-111111111111}");
++    const QString secondUuid = second.attribute(QStringLiteral("uuid"));
++    const QString thirdUuid = third.attribute(QStringLiteral("uuid"));
++
++    QCOMPARE(first.attribute(QStringLiteral("uuid")), preserved);
++    QVERIFY(!QUuid(secondUuid).isNull());
++    QVERIFY(!QUuid(thirdUuid).isNull());
++    QVERIFY(secondUuid != thirdUuid);
++    QVERIFY(secondUuid != preserved);
++    QVERIFY(thirdUuid != preserved);
++
++    // A second migration pass must be a no-op and retain the same identities.
++    QCOMPARE(TerminalUuids::fillMissingInDefinition(definition), 0);
++    QCOMPARE(second.attribute(QStringLiteral("uuid")), secondUuid);
++    QCOMPARE(third.attribute(QStringLiteral("uuid")), thirdUuid);
++}
++
++void TestElectroCadTerminalUuidMigration::
++replacementKeepsMovedAndMatchingTerminalIdentities()
++{
++    QDomDocument oldDocument;
++    QDomDocument newDocument;
++    QVERIFY(oldDocument.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='0' y='0' orientation='n' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='0' y='20' orientation='s' uuid='{22222222-2222-4222-8222-222222222222}'/>"
++        "</description></definition></element>")));
++    QVERIFY(newDocument.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='10' y='0' orientation='n' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='0' y='20' orientation='s' uuid='{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}'/>"
++        "<terminal x='80' y='40' orientation='e' uuid='{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}'/>"
++        "</description></definition></element>")));
++
++    const QDomElement oldElement = oldDocument.documentElement();
++    QDomElement newElement = newDocument.documentElement();
++    TerminalUuids::keep(oldElement, newElement);
++
++    const QDomElement description =
++        newElement.firstChildElement(QStringLiteral("definition"))
++            .firstChildElement(QStringLiteral("description"));
++    const QDomElement moved = description.firstChildElement(QStringLiteral("terminal"));
++    const QDomElement matched = moved.nextSiblingElement(QStringLiteral("terminal"));
++    const QDomElement added = matched.nextSiblingElement(QStringLiteral("terminal"));
++
++    QCOMPARE(moved.attribute(QStringLiteral("uuid")),
++             QStringLiteral("{11111111-1111-4111-8111-111111111111}"));
++    QCOMPARE(matched.attribute(QStringLiteral("uuid")),
++             QStringLiteral("{22222222-2222-4222-8222-222222222222}"));
++    QCOMPARE(added.attribute(QStringLiteral("uuid")),
++             QStringLiteral("{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}"));
++    QVERIFY(moved.attribute(QStringLiteral("uuid")) != matched.attribute(QStringLiteral("uuid")));
++    QVERIFY(moved.attribute(QStringLiteral("uuid")) != added.attribute(QStringLiteral("uuid")));
++    QVERIFY(matched.attribute(QStringLiteral("uuid")) != added.attribute(QStringLiteral("uuid")));
++}
++
++void TestElectroCadTerminalUuidMigration::
++replacementMatchesCoincidentTerminalsByOccurrence()
++{
++    QDomDocument oldDocument;
++    QDomDocument newDocument;
++    QVERIFY(oldDocument.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='0' y='0' orientation='n' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='0' y='0' orientation='n' uuid='{22222222-2222-4222-8222-222222222222}'/>"
++        "</description></definition></element>")));
++    QVERIFY(newDocument.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='0' y='0' orientation='n' uuid='{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}'/>"
++        "<terminal x='0' y='0' orientation='n' uuid='{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}'/>"
++        "</description></definition></element>")));
++
++    QDomElement newElement = newDocument.documentElement();
++    TerminalUuids::keep(oldDocument.documentElement(), newElement);
++
++    const QDomElement description =
++        newElement.firstChildElement(QStringLiteral("definition"))
++            .firstChildElement(QStringLiteral("description"));
++    const QDomElement first = description.firstChildElement(QStringLiteral("terminal"));
++    const QDomElement second = first.nextSiblingElement(QStringLiteral("terminal"));
++    QCOMPARE(first.attribute(QStringLiteral("uuid")),
++             QStringLiteral("{11111111-1111-4111-8111-111111111111}"));
++    QCOMPARE(second.attribute(QStringLiteral("uuid")),
++             QStringLiteral("{22222222-2222-4222-8222-222222222222}"));
++    QVERIFY(first.attribute(QStringLiteral("uuid")) != second.attribute(QStringLiteral("uuid")));
++}
++
++QTEST_MAIN(TestElectroCadTerminalUuidMigration)
++#include "tst_electrocad_terminal_uuid_migration.moc"
