@@ -1,22 +1,9 @@
 diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
 --- a/tests/qttest/CMakeLists.txt
 +++ b/tests/qttest/CMakeLists.txt
-@@ -121,6 +121,14 @@ add_executable(tst_electrocad_model_roundtrip tst_electrocad_model_roundtrip.cpp)
- add_test(NAME tst_electrocad_model_roundtrip COMMAND tst_electrocad_model_roundtrip)
- set_tests_properties(tst_electrocad_model_roundtrip PROPERTIES
-   ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
- target_include_directories(tst_electrocad_model_roundtrip PRIVATE ${QET_DIR}/sources)
- target_link_libraries(tst_electrocad_model_roundtrip PRIVATE qelectrotech_objects Qt::Test)
- 
-+add_executable(tst_electrocad_terminal_uuid_migration tst_electrocad_terminal_uuid_migration.cpp)
-+add_test(NAME tst_electrocad_terminal_uuid_migration COMMAND tst_electrocad_terminal_uuid_migration)
-+set_tests_properties(tst_electrocad_terminal_uuid_migration PROPERTIES
-+  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-+target_include_directories(tst_electrocad_terminal_uuid_migration PRIVATE ${QET_DIR}/sources)
-+target_link_libraries(tst_electrocad_terminal_uuid_migration PRIVATE qelectrotech_objects Qt::Test)
+@@ -550,0 +551,2 @@ qet_add_app_test(tst_revisionlist tst_revisionlist.cpp)
++qet_add_app_test(tst_electrocad_terminal_uuid_migration tst_electrocad_terminal_uuid_migration.cpp)
 +
- add_executable(tst_dimensionitem tst_dimensionitem.cpp)
- add_test(NAME tst_dimensionitem COMMAND tst_dimensionitem)
 diff --git a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
 new file mode 100644
 --- /dev/null
