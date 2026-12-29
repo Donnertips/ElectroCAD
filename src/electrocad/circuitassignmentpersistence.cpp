@@ -35,9 +35,8 @@ bool CircuitAssignmentPersistence::store(
         return false;
     }
 
-    dataBase->storeForeignBlocks(
+    return dataBase->storeForeignBlocks(
         owner, CircuitAssignmentBlock::replace(blocks, assignments));
-    return true;
 }
 
 } // namespace electrocad
