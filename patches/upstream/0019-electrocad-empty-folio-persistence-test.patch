@@ -25,7 +25,7 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +    QETProject::setBackupEnabled(false);
 +    QUuid folioUuid;
 +    const QString foreignBlock = QStringLiteral(
-+        "<vendor-extension id=\\"keep-me\\"><payload>opaque</payload></vendor-extension>");
++        "<vendor-extension id='keep-me'><payload>opaque</payload></vendor-extension>");
 +
 +    {
 +        QETProject project;
