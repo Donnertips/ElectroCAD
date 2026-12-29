@@ -5,7 +5,7 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
  #include "autoNum/assignvariables.h"
  #include "diagram.h"
  #include "diagramview.h"
-+#include "../src/electrocad/circuitassignmentdocumentsession.h"
++#include "../../src/electrocad/circuitassignmentdocumentsession.h"
  #include "editor/ui/qetelementeditor.h"
  #include "exportdialog.h"
  #include "qetapp.h"
