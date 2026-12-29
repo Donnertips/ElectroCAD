@@ -65,6 +65,7 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [ ] Abrir, guardar e exportar projetos de referência não vazios com testes de ida e volta. Matriz de cenários e critérios: [PHASE1_REFERENCE_PROJECT_VALIDATION.md](PHASE1_REFERENCE_PROJECT_VALIDATION.md).
 - [ ] Editor unifilar/multifilar e experiência de desenho.
 - [x] Resolver continuidade elétrica transitiva através de caminhos com vários segmentos entre terminais reais (PR #117; CI Windows x64 pós-merge run `52135333209`). [ ] Validar potenciais, derivações e comportamento elétrico funcional dos aparelhos.
+- [ ] Contrato de integração dos potenciais nativos QET e da continuidade interna dos aparelhos: [POTENTIAL_AND_DEVICE_SEMANTICS.md](POTENTIAL_AND_DEVICE_SEMANTICS.md). A especificação separa condutores, potenciais, bonds e estados de contactos; não declara a implementação concluída.
 - [ ] Identificação/numeração de condutores, referências cruzadas e diagnóstico.
 - [x] Exportação de etiquetas/identificadores de circuitos em CSV, com validação e tratamento seguro de campos (PR #61; merge na main e CI Windows x64 aprovado, run 49143915512).
 - [x] Persistência da opção explícita de neutro e respetiva exposição na interface/CSV, mantendo compatibilidade com projetos antigos (PRs #62 e #63; merges na main e CI Windows x64 aprovados, runs 49144313644 e 49144268460).
