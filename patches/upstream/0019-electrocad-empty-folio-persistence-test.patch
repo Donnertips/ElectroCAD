@@ -53,6 +53,8 @@ diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
 +        QCOMPARE(diagrams.first()->uuid(), folioUuid);
++        // Folios are loaded lazily; fromXml() populates their foreign-block cache.
++        DiagramView reopenedView(diagrams.first());
 +        QVERIFY(reopened.dataBase());
 +        QVERIFY(reopened.dataBase()->foreignBlocks(folioUuid.toString())
 +                    .contains(foreignBlock));
