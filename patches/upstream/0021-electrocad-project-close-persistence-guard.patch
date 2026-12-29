@@ -1,0 +1,60 @@
+diff --git a/sources/projectview.cpp b/sources/projectview.cpp
+--- a/sources/projectview.cpp
++++ b/sources/projectview.cpp
+@@ -23,6 +23,7 @@
+ #include "autoNum/assignvariables.h"
+ #include "diagram.h"
+ #include "diagramview.h"
++#include "../src/electrocad/circuitassignmentdocumentsession.h"
+ #include "editor/ui/qetelementeditor.h"
+ #include "exportdialog.h"
+ #include "qetapp.h"
+@@ -371,6 +372,16 @@
+ bool ProjectView::tryClosing()
+ {
+ 	if (!m_project) return(true);
++
++	// ElectroCAD keeps circuit-assignment snapshots in document-owned sessions.
++	// Retry pending writes before any project/diagram teardown can destroy them.
++	QString electrocadPersistenceError;
++	if (!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++			*m_project, &electrocadPersistenceError)) {
++		QMessageBox::warning(this, tr("ElectroCAD"),
++							 electrocadPersistenceError);
++		return(false);
++	}
+ 
+ 	// First step: require external editors closing -- users may either cancel
+ 	// the whole closing process or save (and therefore add) content into this
+ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -18,4 +18,5 @@
+     void circuitAssignmentsSurviveProjectSaveCloseReopen();
+     void documentSessionOwnsEditorAndDialog();
++    void projectCloseChecksPendingCircuitAssignmentPersistence();
+ };
+ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -23,6 +23,7 @@
+ #include "../../../src/electrocad/circuitassignmentdialog.h"
++#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
+ 
+@@ -487,3 +488,19 @@
++void TestElectroCadTopologyLifecycle::projectCloseChecksPendingCircuitAssignmentPersistence()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
++    QVERIFY(session.assignmentsLoaded());
++    QVERIFY(session.commandBridge());
++
++    QString error;
++    QVERIFY2(electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++                 project, &error), qPrintable(error));
++    QVERIFY(!session.commandBridge()->hasPendingPersistence());
++}
++
