@@ -39,7 +39,9 @@ struct PotentialGroupSnapshot {
 
 struct PotentialProjection {
     bool available = false;
+    bool complete = true;
     QString error;
+    QStringList warnings;
     std::map<int, PotentialGroupSnapshot> groups;
     QHash<QUuid, PotentialWireInfo> wires;
 };
