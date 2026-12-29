@@ -14,8 +14,7 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
  {
  	if (!m_project) return(true);
 +
-+	// ElectroCAD keeps circuit-assignment snapshots in document-owned sessions.
-+	// Retry pending writes before any project/diagram teardown can destroy them.
++	// Retry pending ElectroCAD circuit snapshots before project teardown.
 +	QString electrocadPersistenceError;
 +	if (!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
 +			*m_project, &electrocadPersistenceError)) {
@@ -37,11 +36,15 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -23,6 +23,7 @@
- #include "../../../src/electrocad/circuitassignmentdialog.h"
+@@ -37,6 +37,7 @@
+ #include "../../../src/electrocad/circuitassignmentcommandbridge.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
- 
-@@ -512,0 +513,16 @@
+ #include "../../../src/electrocad/editorcommandbridge.h"
+ #include "../../../src/electrocad/qetdiagramtopology.h"
+@@ -512,3 +513,19 @@
+     QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
+ }
++
 +void TestElectroCadTopologyLifecycle::projectCloseChecksPendingCircuitAssignmentPersistence()
 +{
 +    QETProject project;
@@ -57,4 +60,3 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +                 project, &error), qPrintable(error));
 +    QVERIFY(!session.commandBridge()->hasPendingPersistence());
 +}
-+
