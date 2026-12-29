@@ -1,12 +1,3 @@
-diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
---- a/tests/qttest/CMakeLists.txt
-+++ b/tests/qttest/CMakeLists.txt
-@@ -2716,3 +2716,5 @@
- # The title block recorded for the screen shows what is drawn, and a change
- # of the folio's data reaches the screen
- qet_add_app_test(tst_titleblockcache tst_titleblockcache.cpp)
-+qet_add_app_test(tst_electrocad_terminal_uuid_migration tst_electrocad_terminal_uuid_migration.cpp)
-+
 diff --git a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
 new file mode 100644
 --- /dev/null
