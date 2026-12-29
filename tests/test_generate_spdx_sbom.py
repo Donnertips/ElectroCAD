@@ -45,7 +45,7 @@ class GenerateSpdxSbomTests(unittest.TestCase):
         )
         self.assertEqual(first["documentNamespace"], reversed_inventory["documentNamespace"])
         relationships = first["relationships"]
-        self.assertTrue(any(r["relationshipType"] == "DEPENDS_ON" for r in relationships))
+        self.assertFalse(any(r["relationshipType"] == "DEPENDS_ON" for r in relationships))
         self.assertFalse(any(r["relationshipType"] == "CONTAINS" for r in relationships))
 
     def test_rejects_non_full_source_revisions(self):
