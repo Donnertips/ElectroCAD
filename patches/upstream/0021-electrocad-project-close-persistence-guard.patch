@@ -26,7 +26,7 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
  
  	// First step: require external editors closing -- users may either cancel
  	// the whole closing process or save (and therefore add) content into this
- diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
 @@ -18,4 +18,5 @@
@@ -34,14 +34,14 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
      void documentSessionOwnsEditorAndDialog();
 +    void projectCloseChecksPendingCircuitAssignmentPersistence();
  };
- diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 @@ -23,6 +23,7 @@
  #include "../../../src/electrocad/circuitassignmentdialog.h"
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
  
-@@ -487,3 +488,19 @@
+@@ -512,0 +513,16 @@
 +void TestElectroCadTopologyLifecycle::projectCloseChecksPendingCircuitAssignmentPersistence()
 +{
 +    QETProject project;
