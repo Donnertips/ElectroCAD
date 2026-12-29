@@ -127,14 +127,9 @@ def build_document(
             "relatedSpdxElement": source_id,
         },
     ]
-    relationships.extend(
-        {
-            "spdxElementId": root_id,
-            "relationshipType": "DEPENDS_ON",
-            "relatedSpdxElement": package_spdx_id(name),
-        }
-        for name, _ in packages
-    )
+    # The inventory contains every installed MSYS2 package, including tools
+    # and packages that may not be shipped or directly used by ElectroCAD.
+    # Do not assert package-level DEPENDS_ON relationships from this list.
 
     return {
         "spdxVersion": "SPDX-2.3",
