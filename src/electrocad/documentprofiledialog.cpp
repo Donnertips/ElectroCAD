@@ -68,13 +68,26 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
     setWindowTitle(tr("Identidade e modelos documentais — ElectroCAD"));
     setMinimumSize(760, 620);
     setModal(true);
+    // Derive the dialog styling from the active application palette so this
+    // editor remains legible in both ElectroCAD light and dark themes.
+    const QPalette activePalette = palette();
+    const QString windowColor = activePalette.color(QPalette::Window).name();
+    const QString textColor = activePalette.color(QPalette::WindowText).name();
+    const QString baseColor = activePalette.color(QPalette::Base).name();
+    const QString borderColor = activePalette.color(QPalette::Mid).name();
+    const QString accentColor = activePalette.color(QPalette::Highlight).name();
+    const QString accentTextColor = activePalette.color(QPalette::HighlightedText).name();
+    const QString headerColor = activePalette.color(QPalette::Button).name();
+    const QString headerTextColor = activePalette.color(QPalette::ButtonText).name();
     setStyleSheet(QStringLiteral(
-        "QDialog { background: #F4F6F8; color: #17324D; }"
-        "QLabel#header { background: #17324D; color: white; padding: 18px; font-size: 18px; font-weight: 600; }"
-        "QTabWidget::pane { border: 1px solid #D7DEE5; background: white; }"
-        "QPushButton { padding: 7px 16px; border: 1px solid #C7D0D9; border-radius: 4px; background: white; }"
-        "QPushButton#save { background: #F2C94C; color: #17324D; font-weight: 600; border: 0; }"
-        "QLineEdit, QComboBox, QTextEdit { padding: 6px; border: 1px solid #C7D0D9; border-radius: 3px; background: white; }"));
+        "QDialog { background: %1; color: %2; }"
+        "QLabel#header { background: %3; color: %4; padding: 18px; font-size: 18px; font-weight: 600; }"
+        "QTabWidget::pane { border: 1px solid %5; background: %6; }"
+        "QPushButton { padding: 7px 16px; border: 1px solid %5; border-radius: 4px; background: %6; color: %2; }"
+        "QPushButton#save { background: %7; color: %8; font-weight: 600; border: 0; }"
+        "QLineEdit, QComboBox, QTextEdit { padding: 6px; border: 1px solid %5; border-radius: 3px; background: %6; color: %2; }")
+        .arg(windowColor, textColor, headerColor, headerTextColor, borderColor,
+             baseColor, accentColor, accentTextColor));
 
     auto *root = new QVBoxLayout(this);
     auto *header = new QLabel(tr("DOCUMENTOS DA EMPRESA"));
@@ -153,8 +166,9 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
     m_preview->setMinimumHeight(100);
     m_preview->setWordWrap(true);
     m_preview->setStyleSheet(QStringLiteral(
-        "QLabel { background: white; border: 1px solid #D7DEE5; border-left: 6px solid #F2C94C; "
-        "padding: 14px; color: #17324D; }"));
+        "QLabel { background: %1; border: 1px solid %2; border-left: 6px solid %3; "
+        "padding: 14px; color: %4; }")
+        .arg(baseColor, borderColor, accentColor, textColor));
     templateLayout->addWidget(m_preview);
     templateLayout->addStretch(1);
     tabs->addTab(templatePage, tr("Modelos"));
