@@ -58,8 +58,9 @@ def build_document(
     created = datetime.fromtimestamp(created_epoch, timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
+    canonical_inventory = "\n".join(f"{name} {version}" for name, version in packages)
     inventory_digest = hashlib.sha256(
-        (package_text.rstrip() + "\n" + electrocad_revision + "\n" + upstream_revision)
+        (canonical_inventory + "\n" + electrocad_revision + "\n" + upstream_revision)
         .encode("utf-8")
     ).hexdigest()
     namespace = (
@@ -129,7 +130,7 @@ def build_document(
     relationships.extend(
         {
             "spdxElementId": root_id,
-            "relationshipType": "CONTAINS",
+            "relationshipType": "DEPENDS_ON",
             "relatedSpdxElement": package_spdx_id(name),
         }
         for name, _ in packages
