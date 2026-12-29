@@ -41,8 +41,15 @@ void addLine(QMap<QString, Entry> &entries,
 QString csvField(const QString &raw)
 {
     QString value = raw;
-    if (!value.isEmpty()) {
-        const QChar first = value.at(0);
+    // Spreadsheet applications may ignore leading whitespace before a
+    // formula marker. Inspect the first non-whitespace character, but keep
+    // the original field content intact for display.
+    qsizetype firstContent = 0;
+    while (firstContent < value.size() && value.at(firstContent).isSpace()) {
+        ++firstContent;
+    }
+    if (firstContent < value.size()) {
+        const QChar first = value.at(firstContent);
         if (first == QLatin1Char('=') || first == QLatin1Char('+')
             || first == QLatin1Char('-') || first == QLatin1Char('@')) {
             value.prepend(QLatin1Char('\''));
@@ -52,6 +59,7 @@ QString csvField(const QString &raw)
         || value.contains(QLatin1Char('"'))
         || value.contains(QLatin1Char('\n'))
         || value.contains(QLatin1Char('\r'))
+        || value.contains(QLatin1Char('\t'))
         || value.contains(QLatin1Char(';'));
     if (!needsQuotes) {
         return value;
