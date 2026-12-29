@@ -78,6 +78,18 @@ int main()
                == CircuitAssignmentBlock::Status::Invalid,
            "unreadable block is invalid, not missing");
 
+    const QStringList duplicateBlocks{block, block};
+    const QVector<CircuitAssignment> beforeDuplicateCheck = restored;
+    expect(CircuitAssignmentBlock::restore(duplicateBlocks, &restored)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "duplicate circuits blocks are rejected");
+    expect(restored.size() == beforeDuplicateCheck.size()
+               && restored.first().circuit_id == beforeDuplicateCheck.first().circuit_id,
+           "duplicate block rejection does not partially overwrite restored data");
+    expect(CircuitAssignmentBlock::restore({block, corrupt}, nullptr)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "a valid block followed by a corrupt duplicate is rejected");
+
     QStringList stored = CircuitAssignmentBlock::replace({modelBlock, otherBlock}, assignments);
     expect(stored.size() == 3, "replace appends one circuits block");
     expect(stored.contains(modelBlock) && stored.contains(otherBlock),
