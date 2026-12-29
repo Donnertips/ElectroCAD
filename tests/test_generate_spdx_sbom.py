@@ -37,6 +37,16 @@ class GenerateSpdxSbomTests(unittest.TestCase):
         self.assertEqual(first["packages"][2]["versionInfo"], "3.30-2")
         self.assertEqual(first["packages"][3]["name"], "zlib")
         self.assertTrue(first["documentNamespace"].startswith("https://spdx.org/"))
+        reversed_inventory = build_document(
+            "cmake 3.30-2\\nzlib 1.3-1\\n",
+            "a" * 40,
+            "b" * 40,
+            1_767_000_000,
+        )
+        self.assertEqual(first["documentNamespace"], reversed_inventory["documentNamespace"])
+        relationships = first["relationships"]
+        self.assertTrue(any(r["relationshipType"] == "DEPENDS_ON" for r in relationships))
+        self.assertFalse(any(r["relationshipType"] == "CONTAINS" for r in relationships))
 
     def test_rejects_non_full_source_revisions(self):
         with self.assertRaises(ValueError):
