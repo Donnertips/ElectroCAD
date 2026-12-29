@@ -32,7 +32,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
      void circuitAssignmentsSurviveProjectSaveCloseReopen();
      void documentSessionOwnsEditorAndDialog();
 +    void projectCloseChecksPendingCircuitAssignmentPersistence();
-+    void foreignBlockPersistenceFailureIsAtomic();
+     void foreignBlockPersistenceFailureIsAtomic();
  };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
