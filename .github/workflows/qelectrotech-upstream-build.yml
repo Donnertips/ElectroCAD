@@ -89,6 +89,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "b49ce16c42b99e458e38935f39b919d56582e54e"
           git submodule status --recursive
 
+      - name: Generate and validate SPDX 2.3 build inventory
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_generate_spdx_sbom.py' -v
+          source_revision="$(git -C "$GITHUB_WORKSPACE/upstream" rev-parse HEAD)"
+          build_epoch="$(git -C "$GITHUB_WORKSPACE" show -s --format=%ct "$GITHUB_SHA")"
+          python "$GITHUB_WORKSPACE/ci/generate_spdx_sbom.py" \
+            --packages "$GITHUB_WORKSPACE/msys2-packages.txt" \
+            --output "$GITHUB_WORKSPACE/electrocad-build-environment.spdx.json" \
+            --electrocad-revision "$GITHUB_SHA" \
+            --upstream-revision "$source_revision" \
+            --created-epoch "$build_epoch"
+          python -m json.tool "$GITHUB_WORKSPACE/electrocad-build-environment.spdx.json" > /dev/null
+          grep -q '"spdxVersion": "SPDX-2.3"' "$GITHUB_WORKSPACE/electrocad-build-environment.spdx.json"
+
       - name: Apply ElectroCAD editor integration patches
         shell: msys2 {0}
         run: |
@@ -459,6 +475,7 @@ jobs:
           path: |
             package/**
             msys2-packages.txt
+            electrocad-build-environment.spdx.json
             runtime-dependencies.txt
             application-smoke.log
           if-no-files-found: error
@@ -471,5 +488,6 @@ jobs:
           path: |
             build/**/qelectrotech.exe
             msys2-packages.txt
+            electrocad-build-environment.spdx.json
           if-no-files-found: error
           retention-days: 7
