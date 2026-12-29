@@ -53,8 +53,19 @@ CircuitAssignmentBlock::Status CircuitAssignmentBlock::restore(
         found = true;
 
         QXmlStreamReader reader(block);
-        reader.readNextStartElement();
+        if (!reader.readNextStartElement() || reader.name() != kTag) {
+            return Status::Invalid;
+        }
         const QString text = reader.readElementText();
+        if (reader.hasError()) {
+            return Status::Invalid;
+        }
+
+        // readElementText() stops at the closing tag. Consume the remainder
+        // so trailing garbage or a second root element cannot be ignored.
+        while (!reader.atEnd()) {
+            reader.readNext();
+        }
         if (reader.hasError()) {
             return Status::Invalid;
         }

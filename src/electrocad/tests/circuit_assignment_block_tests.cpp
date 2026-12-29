@@ -46,7 +46,7 @@ static CircuitAssignment assignment(const QString &id, double power)
 int main()
 {
     const QString modelBlock = QStringLiteral("<electrocad-model>{}</electrocad-model>");
-    const QString otherBlock = QStringLiteral("<other-tool data=\"1\"/>");
+    const QString otherBlock = QStringLiteral("<other-tool data='1'/>");
 
     QVector<CircuitAssignment> assignments;
     assignments.append(assignment(QStringLiteral("CC-001"), 5500.0));
@@ -89,6 +89,20 @@ int main()
     expect(CircuitAssignmentBlock::restore({block, corrupt}, nullptr)
                == CircuitAssignmentBlock::Status::Invalid,
            "a valid block followed by a corrupt duplicate is rejected");
+
+    const QVector<CircuitAssignment> beforeMalformed = restored;
+    const QString trailingText = block + QStringLiteral(" trailing");
+    expect(CircuitAssignmentBlock::restore({trailingText}, &restored)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "trailing non-XML content is rejected");
+    expect(restored.size() == beforeMalformed.size()
+               && restored.first().circuit_id == beforeMalformed.first().circuit_id,
+           "trailing content rejection leaves restored data unchanged");
+
+    const QString secondRoot = block + QStringLiteral("<vendor-extension/>");
+    expect(CircuitAssignmentBlock::restore({secondRoot}, nullptr)
+               == CircuitAssignmentBlock::Status::Invalid,
+           "a second XML root is rejected");
 
     QStringList stored = CircuitAssignmentBlock::replace({modelBlock, otherBlock}, assignments);
     expect(stored.size() == 3, "replace appends one circuits block");
