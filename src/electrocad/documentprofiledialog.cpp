@@ -77,6 +77,8 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
     const QString borderColor = activePalette.color(QPalette::Mid).name();
     const QString accentColor = activePalette.color(QPalette::Highlight).name();
     const QString accentTextColor = activePalette.color(QPalette::HighlightedText).name();
+    const QString headerColor = activePalette.color(QPalette::Button).name();
+    const QString headerTextColor = activePalette.color(QPalette::ButtonText).name();
     setStyleSheet(QStringLiteral(
         "QDialog { background: %1; color: %2; }"
         "QLabel#header { background: %3; color: %4; padding: 18px; font-size: 18px; font-weight: 600; }"
@@ -84,8 +86,7 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
         "QPushButton { padding: 7px 16px; border: 1px solid %5; border-radius: 4px; background: %6; color: %2; }"
         "QPushButton#save { background: %7; color: %8; font-weight: 600; border: 0; }"
         "QLineEdit, QComboBox, QTextEdit { padding: 6px; border: 1px solid %5; border-radius: 3px; background: %6; color: %2; }")
-        .arg(windowColor, textColor, activePalette.color(QPalette::Dark).name(),
-             activePalette.color(QPalette::BrightText).name(), borderColor,
+        .arg(windowColor, textColor, headerColor, headerTextColor, borderColor,
              baseColor, accentColor, accentTextColor));
 
     auto *root = new QVBoxLayout(this);
@@ -165,8 +166,9 @@ DocumentProfileDialog::DocumentProfileDialog(QWidget *parent)
     m_preview->setMinimumHeight(100);
     m_preview->setWordWrap(true);
     m_preview->setStyleSheet(QStringLiteral(
-        "QLabel { background: white; border: 1px solid #D7DEE5; border-left: 6px solid #F2C94C; "
-        "padding: 14px; color: #17324D; }"));
+        "QLabel { background: %1; border: 1px solid %2; border-left: 6px solid %3; "
+        "padding: 14px; color: %4; }")
+        .arg(baseColor, borderColor, accentColor, textColor));
     templateLayout->addWidget(m_preview);
     templateLayout->addStretch(1);
     tabs->addTab(templatePage, tr("Modelos"));
