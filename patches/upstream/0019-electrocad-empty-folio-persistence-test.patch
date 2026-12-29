@@ -1,0 +1,77 @@
+diff --git a/tests/qttest/tst_electrocad_model_roundtrip.cpp b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+--- a/tests/qttest/tst_electrocad_model_roundtrip.cpp
++++ b/tests/qttest/tst_electrocad_model_roundtrip.cpp
+@@ -20,6 +20,7 @@
+ #include "diagram.h"
++#include "dataBase/projectdatabase.h"
+ #include "qetproject.h"
+ #include "qetresult.h"
+@@ -36,6 +37,7 @@ private slots:
+     void folioModelNodeRoundTrip();
+     void projectSaveCloseReopenRestoresElectricalModel();
+     void projectSaveCloseReopenRestoresNonEmptyElectricalModel();
++    void emptyFolioRetainsElectroCadAndForeignBlocksAcrossSaveReopen();
+ };
+@@ -184,6 +185,49 @@ void TestElectroCadModelRoundTrip::projectSaveCloseReopenRestoresNonEmptyElectricalModel()
+     }
+ }
+ 
++void TestElectroCadModelRoundTrip::emptyFolioRetainsElectroCadAndForeignBlocksAcrossSaveReopen()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("electrocad-empty-folio-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++    QUuid folioUuid;
++    const QString foreignBlock = QStringLiteral(
++        "<vendor-extension id='keep-me'><payload>opaque</payload></vendor-extension>");
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        folioUuid = diagram->uuid();
++        QVERIFY(project.dataBase());
++        project.dataBase()->storeForeignBlocks(
++            folioUuid.toString(), QStringList{foreignBlock});
++
++        const QDomDocument folioXml = diagram->toXml();
++        QVERIFY(!folioXml.isNull());
++        const QDomElement root = folioXml.documentElement();
++        QVERIFY(!root.firstChildElement(QStringLiteral("electrocad-model")).isNull());
++        QVERIFY(!root.firstChildElement(QStringLiteral("vendor-extension")).isNull());
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        QCOMPARE(diagrams.first()->uuid(), folioUuid);
++        // Force QET's actual lazy-folio loading path; constructing a view
++        // alone does not call Diagram::fromXml() or populate foreign blocks.
++        reopened.loadFolios();
++        QVERIFY(reopened.dataBase());
++        const QDomDocument reopenedFolioXml = diagrams.first()->toXml();
++        QVERIFY(!reopenedFolioXml.isNull());
++        const QDomElement reopenedRoot = reopenedFolioXml.documentElement();
++        QVERIFY(!reopenedRoot.firstChildElement(QStringLiteral("electrocad-model")).isNull());
++        const QDomElement reopenedForeignBlock =
++            reopenedRoot.firstChildElement(QStringLiteral("vendor-extension"));
++        QVERIFY(!reopenedForeignBlock.isNull());
++        QCOMPARE(reopenedForeignBlock.attribute(QStringLiteral("id")), QStringLiteral("keep-me"));
++
++        electrocad::QetDiagramTopology topology(*diagrams.first());
++        QVERIFY(topology.restoredFromPersistence());
++        QVERIFY(!topology.persistenceError());
++        QCOMPARE(topology.model(), electrocad::ElectricalModel{});
++    }
++}
++
+ QTEST_MAIN(TestElectroCadModelRoundTrip)
+ #include "tst_electrocad_model_roundtrip.moc"
