@@ -70,6 +70,10 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [x] Persistência da opção explícita de neutro e respetiva exposição na interface/CSV, mantendo compatibilidade com projetos antigos (PRs #62 e #63; merges na main e CI Windows x64 aprovados, runs 49144313644 e 49144268460).
 - [ ] Biblioteca IEC com proveniência e licenças verificadas.
 
+
+
+**Atualização de persistência e identidade (2026-12-29):** as PRs #128, #131, #132, #134 e #135 foram integradas na main. A #128 acrescentou testes de fronteira ao round-trip JSON do modelo elétrico; #131 propaga falhas de persistência das atribuições; #132/#134 reforçam a rejeição de blocos duplicados e XML inválido; #135 força o carregamento lazy do fólio antes de validar a persistência de blocos estrangeiros. Estes avanços endurecem a persistência, mas não fecham a migração de projetos reais nem a sincronização bidirecional. A PR #139 acrescenta cobertura upstream para preenchimento de UUIDs legados e preservação de identidade na substituição de terminais; a primeira CI falhou por um contexto de patch CMake desatualizado, corrigido no commit `0487647d`; a nova CI Windows x64 está em execução e a PR não está validada nem integrada. A PR #140 está a validar um inventário SPDX 2.3 do ambiente MSYS2; este inventário não equivale ao SBOM final do pacote distribuído.
+
 ## Fase 2 — Documentação e manuais
 
 - [x] Especificação funcional dos seis layouts documentais, com hierarquias próprias para orçamento comercial e documentos técnicos, regras de paginação, proveniência e critérios de aceitação: [DOCUMENT_LAYOUT_SPEC.md](DOCUMENT_LAYOUT_SPEC.md). A especificação não substitui a implementação nem os testes visuais dos PDFs.
