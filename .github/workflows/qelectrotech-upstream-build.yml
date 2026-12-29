@@ -101,6 +101,24 @@ jobs:
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
+            # Register the added test by exact anchor: the upstream file has
+            # further tests after this point, so an EOF-anchored patch is brittle.
+            python - <<'PY'
+from pathlib import Path
+p = Path("tests/qttest/CMakeLists.txt")
+text = p.read_text(encoding="utf-8")
+anchor = "qet_add_app_test(tst_titleblockcache tst_titleblockcache.cpp)"
+registration = "qet_add_app_test(tst_electrocad_terminal_uuid_migration tst_electrocad_terminal_uuid_migration.cpp)"
+if text.count(anchor) != 1:
+    raise SystemExit("Expected exactly one title-block cache test registration")
+if text.count(registration) > 1:
+    raise SystemExit("Duplicate terminal UUID migration test registration")
+if registration not in text:
+    text = text.replace(anchor, anchor + "\\n" + registration, 1)
+p.write_text(text, encoding="utf-8", newline="\\n")
+if p.read_text(encoding="utf-8").count(registration) != 1:
+    raise SystemExit("Terminal UUID migration test registration failed")
+PY
             # Apply this upstream test-path adjustment by exact content rather
             # than a line-number-sensitive patch: earlier test registrations
             # legitimately move the definition within this CMakeLists file.
