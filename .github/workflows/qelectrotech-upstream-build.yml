@@ -104,7 +104,7 @@ jobs:
             # Register the added test by exact anchor: the upstream file has
             # further tests after this point, so an EOF-anchored patch is brittle.
             python - <<'PY'
-from pathlib import Path
+          from pathlib import Path
           p = Path("tests/qttest/CMakeLists.txt")
           text = p.read_text(encoding="utf-8")
           anchor = "qet_add_app_test(tst_titleblockcache tst_titleblockcache.cpp)"
@@ -114,8 +114,8 @@ from pathlib import Path
           if text.count(registration) > 1:
               raise SystemExit("Duplicate terminal UUID migration test registration")
           if registration not in text:
-              text = text.replace(anchor, anchor + "\\n" + registration, 1)
-          p.write_text(text, encoding="utf-8", newline="\\n")
+              text = text.replace(anchor, anchor + "\n" + registration, 1)
+          p.write_text(text, encoding="utf-8", newline="\n")
           if p.read_text(encoding="utf-8").count(registration) != 1:
               raise SystemExit("Terminal UUID migration test registration failed")
           PY
