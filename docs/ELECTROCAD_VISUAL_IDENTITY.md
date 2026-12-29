@@ -2,7 +2,7 @@
 
 ## Intenção
 
-Criar uma linguagem visual própria para o ElectroCAD. Não reproduzir o layout, os ícones, a organização de menus, a identidade ou os elementos gráficos de SEE Electrical, EPLAN ou QElectroTech. Estudar padrões funcionais do mercado e implementar uma experiência original.
+Criar uma linguagem visual própria para o ElectroCAD, seguindo como referência principal as duas imagens de interface aprovadas pelo utilizador: dashboard claro e workspace de layout do quadro. Usar os padrões de organização dessas referências como orientação de produto, mantendo identidade, componentes e implementação próprios do ElectroCAD. Não copiar marcas, logótipos ou recursos proprietários de terceiros.
 
 A identidade deve comunicar engenharia, precisão, confiança e produtividade industrial. A aparência deve ser reconhecível sem sacrificar a legibilidade de esquemas, a densidade de informação ou a velocidade de utilização.
 
@@ -28,15 +28,19 @@ A referência visual fornecida pelo utilizador passa a ser a base cromática do 
 
 | Token | Valor | Utilização |
 |---|---|---|
-| Graphite | #111820 | Fundo principal do tema escuro |
-| Graphite Surface | #202B34 | Cartões e painéis escuros |
-| Graphite Raised | #263541 | Superfícies elevadas e controlos escuros |
-| Mist | #EAF0F3 | Texto principal em tema escuro |
-| Steel Blue | #91A6B5 | Texto secundário e separadores escuros |
-| Electric Cyan | #36D5F2 | Dados técnicos destacados, foco e seleção |
-| Signal Yellow | #FFC52E | Ações primárias, seleção ativa e realces |
-| Status Green | #42D990 | Estado validado e sucesso |
-| Safety Red | #E45B62 | Erros e condições críticas |
+| Navy | #102B57 | Navegação, cabeçalhos, barra superior e superfícies de marca |
+| Navy Deep | #071D3B | Realces escuros, rodapé e estados de navegação selecionados |
+| Paper | #F7F9FC | Fundo principal do tema claro |
+| White | #FFFFFF | Cartões, painéis e área de trabalho |
+| Steel Border | #CBD5E1 | Bordas, grelhas e separadores |
+| Text | #172033 | Texto principal e referências técnicas |
+| Text Secondary | #526176 | Texto secundário e metadados |
+| Signal Yellow | #FFC400 | Ações primárias, seleção ativa e realces |
+| Status Green | #21834A | Estado validado e sucesso |
+| Safety Red | #C83B43 | Erros e condições críticas |
+| Dark Graphite | #111820 | Fundo principal do tema escuro |
+| Dark Surface | #202B34 | Cartões e painéis escuros |
+| Dark Text | #EAF0F3 | Texto principal em tema escuro |
 
 O tema claro usa superfícies de papel e cinza muito claro, texto grafite, bordas cinza-azuladas, ciano escurecido para texto e indicadores, e o mesmo amarelo de ação. Não usar ciano muito claro como texto sobre branco: garantir contraste legível.
 
@@ -64,13 +68,25 @@ As cores semânticas devem ser acompanhadas por texto, ícone ou padrão. Os val
 
 ## Estrutura da janela principal
 
-1. **Barra superior de projeto:** nome do projeto, estado de gravação, revisão, pesquisa global e ações principais.
-2. **Navegação de projeto à esquerda:** páginas, folhas, dispositivos, PLC, bornes, cabos, relatórios e revisões. Conteúdo hierárquico e filtrável.
-3. **Área central:** documentos em separadores, folha de desenho como elemento dominante, zoom e navegação de páginas.
-4. **Painel contextual à direita:** propriedades do objeto, ligações, referências cruzadas, dados do fabricante e verificações.
-5. **Faixa inferior de diagnóstico:** estado do projeto, erros, avisos, validação, coordenadas, escala e progresso de operações.
+1. **Barra superior global:** Novo Projeto, Abrir, Guardar, Editor de Esquemas, Layout do Quadro, Biblioteca IEC, Materiais (BOM), Relatórios e controlo de aparência.
+2. **Navegação lateral esquerda:** Início, Projetos, Editor, Biblioteca IEC, Materiais, Layout do Quadro, Relatórios e Definições; permitir expandir, recolher para ícones ou ocultar no editor.
+3. **Área central de trabalho:** dashboard com projetos recentes e progresso; ou, nos editores, folha/espaço de layout como elemento dominante.
+4. **Painéis de contexto:** no layout do quadro, biblioteca de componentes à esquerda, área de desenho ao centro e propriedades/verificações à direita. Nos esquemas, manter a folha ampla e propriedades contextuais.
+5. **Faixa inferior de estado:** validação, avisos, ocupação, escala, coordenadas e progresso real das operações.
 
 Os painéis devem poder ser recolhidos e redimensionados. O desenho deve recuperar automaticamente o espaço libertado.
+
+## Referência de interface aprovada
+
+As imagens aprovadas definem a organização visual de referência, sem declarar funcionalidades concluídas:
+
+- **Início:** dashboard com ações Novo/Abrir/Modelos, lista de projetos recentes, projeto em andamento com progresso e pré-visualizações de esquema e layout.
+- **Layout do Quadro:** barra de ferramentas contextual; biblioteca pesquisável e agrupada por famílias à esquerda; vistas frontal/lateral/interna e opção 3D; quadro central cotado; propriedades e verificações à direita; indicadores inferiores de ocupação, calhas e avisos.
+- **Esquemas:** folha técnica com grelha e título, árvore de projeto/páginas, ferramentas de desenho e propriedades contextuais; suportar modos multifilar e unifilar.
+- **Materiais (BOM):** tabela técnica com referência, fabricante, descrição, quantidade e ligação aos objetos do projeto.
+- **Orçamentos e relatórios:** documentos próprios, com identidade comercial/técnica separada, totais e IVA explícitos quando aplicável, pré-visualização e exportação PDF.
+
+A captura visual de uma funcionalidade não é prova de que a mesma esteja implementada. Cada módulo só pode ser marcado como concluído após implementação funcional e testes.
 
 ## Workspaces especializados
 
