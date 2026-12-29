@@ -43,7 +43,7 @@ bool CircuitAssignmentDocumentSession::flushPendingPersistence(QETProject &proje
         if (!bridge->retryPendingPersistence(&retryError)) {
             if (error) {
                 *error = QStringLiteral("Não é possível fechar o projeto: existem alterações de circuitos por guardar no fólio %1. %2")
-                    .arg(diagram->folio(), retryError);
+                    .arg(diagram->folioIndex() + 1).arg(retryError);
             }
             return false;
         }
