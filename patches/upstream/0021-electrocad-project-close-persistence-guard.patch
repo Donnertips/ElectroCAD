@@ -41,7 +41,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include "../../../src/electrocad/circuitassignmentdocumentsession.h"
  #include "../../../src/electrocad/editorcommandbridge.h"
  #include "../../../src/electrocad/qetdiagramtopology.h"
-@@ -512,3 +513,19 @@
+@@ -512,3 +513,80 @@
      QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
  }
 +
@@ -51,12 +51,72 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    Diagram *diagram = project.addNewDiagram();
 +    QVERIFY(diagram);
 +
++    Element *protection = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_close_guard_protection"));
++    Element *load = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_close_guard_load"));
++    QVERIFY(protection);
++    QVERIFY(load);
++    diagram->addItem(protection);
++    diagram->addItem(load);
++    protection->setPos(100, 100);
++    load->setPos(300, 100);
++    QVERIFY(!protection->terminals().isEmpty());
++    QVERIFY(!load->terminals().isEmpty());
++    diagram->addItem(new Conductor(protection->terminals().first(),
++                                   load->terminals().first()));
++
 +    auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
 +    QVERIFY(session.assignmentsLoaded());
 +    QVERIFY(session.commandBridge());
++    session.topology().refreshNow();
++
++    const auto terminalRef = [](Element *element, Terminal *terminal) {
++        return electrocad::TerminalRef{
++            element->uuid().toString(QUuid::WithoutBraces).toStdString(),
++            terminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++    };
++    const auto protectionTerminal = terminalRef(protection, protection->terminals().first());
++    const auto loadTerminal = terminalRef(load, load->terminals().first());
++
++    electrocad::CircuitAssignment assignment;
++    assignment.circuit_id = QStringLiteral("CLOSE-1");
++    assignment.protection_id = QStringLiteral("QF1");
++    assignment.protection_terminal = protectionTerminal;
++    assignment.load_id = QStringLiteral("M1");
++    assignment.load_terminal = loadTerminal;
++    assignment.load.id = assignment.load_id;
++    assignment.load.power_w = 2200.0;
++    assignment.load.power_factor = 0.85;
++    assignment.load.efficiency = 0.90;
++    assignment.load.supply = electrocad::SupplySystem::ThreePhase400;
++    assignment.load.starting_factor = 1.0;
++    assignment.cable.id = QStringLiteral("C1");
++    assignment.cable.length_m = 20.0;
++    assignment.cable.min_cross_section_mm2 = 2.5;
++    assignment.cable.grouped_circuits = 1;
++    assignment.protection.id = assignment.protection_id;
++    assignment.protection.rated_current_a = 16.0;
++    QVERIFY(session.commandBridge()->add(assignment));
++
++    QSqlQuery query(project.dataBase()->database());
++    QVERIFY2(query.exec(QStringLiteral(
++        "CREATE TRIGGER electrocad_reject_close_guard "
++        "BEFORE INSERT ON foreign_block BEGIN "
++        "SELECT RAISE(FAIL, 'injected close-guard persistence failure'); END")),
++        qPrintable(query.lastError().text()));
++    diagram->undoStack().undo();
++    QVERIFY(session.commandBridge()->hasPendingPersistence());
 +
 +    QString error;
++    QVERIFY(!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++        project, &error));
++    QVERIFY(!error.isEmpty());
++    QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++    QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_close_guard")));
 +    QVERIFY2(electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
 +                 project, &error), qPrintable(error));
 +    QVERIFY(!session.commandBridge()->hasPendingPersistence());
++    QVERIFY(session.editor().assignments().isEmpty());
 +}
