@@ -14,9 +14,6 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
  #include "qetproject.h"
 +#include <properties/potentialtypes.h>
 @@ -512,2 +513,78 @@
-     QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
- }
-+
 +void TestElectroCadTopologyLifecycle::nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes()
 +{
 +    QETProject project;
@@ -93,3 +90,5 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(!entry.second.incompatible_types);
 +    }
 +}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
