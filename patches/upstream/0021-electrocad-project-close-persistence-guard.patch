@@ -37,10 +37,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -512,2 +513,78 @@
-     QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_foreign_block")));
- }
-+
+@@ -? +? @@
 +void TestElectroCadTopologyLifecycle::projectCloseChecksPendingCircuitAssignmentPersistence()
 +{
 +    QETProject project;
@@ -116,3 +113,5 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(!session.commandBridge()->hasPendingPersistence());
 +    QVERIFY(session.editor().assignments().isEmpty());
 +}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
