@@ -64,6 +64,8 @@ PotentialProjection NativePotentialProjection::build(QETProject &project)
 
         for (Conductor *conductor : diagram->conductors()) {
             if (!conductor || !conductor->terminal1 || !conductor->terminal2) {
+                projection.complete = false;
+                projection.warnings << QStringLiteral("Existe um condutor sem dois terminais válidos.");
                 continue;
             }
 
@@ -72,6 +74,10 @@ PotentialProjection NativePotentialProjection::build(QETProject &project)
             if (nativeGroup == nativeGroups.group_of.constEnd()) {
                 // A wire absent from the native answer is unknown, not a
                 // reason to manufacture a local potential group.
+                projection.complete = false;
+                projection.warnings << QStringLiteral(
+                    "O QElectroTech ainda não disponibilizou o potencial do condutor %1.")
+                    .arg(uuidString(wireId));
                 continue;
             }
 
@@ -80,8 +86,23 @@ PotentialProjection NativePotentialProjection::build(QETProject &project)
             group.native_id = groupId;
             group.unknown_extent = nativeGroups.unknown.contains(groupId);
             group.conductors.push_back(wireId);
+            const std::size_t terminalCount = group.terminals.size();
             addTerminal(group, conductor->terminal1);
             addTerminal(group, conductor->terminal2);
+            if (group.terminals.size() < terminalCount + 2) {
+                // Shared terminals are valid, but missing terminal identities
+                // must never be silently represented as a complete snapshot.
+                const bool firstKnown = conductor->terminal1->parentElement()
+                    && !conductor->terminal1->stableUuid().isNull();
+                const bool secondKnown = conductor->terminal2->parentElement()
+                    && !conductor->terminal2->stableUuid().isNull();
+                if (!firstKnown || !secondKnown) {
+                    projection.complete = false;
+                    projection.warnings << QStringLiteral(
+                        "O condutor %1 contém um terminal sem identidade estável.")
+                        .arg(uuidString(wireId));
+                }
+            }
 
             const QString explicitType = conductor->properties().m_potential_type;
             QString effectiveType;
