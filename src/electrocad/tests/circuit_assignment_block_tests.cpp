@@ -46,7 +46,7 @@ static CircuitAssignment assignment(const QString &id, double power)
 int main()
 {
     const QString modelBlock = QStringLiteral("<electrocad-model>{}</electrocad-model>");
-    const QString otherBlock = QStringLiteral("<other-tool data=\\"1\\"/>");
+    const QString otherBlock = QStringLiteral("<other-tool data='1'/>");
 
     QVector<CircuitAssignment> assignments;
     assignments.append(assignment(QStringLiteral("CC-001"), 5500.0));
