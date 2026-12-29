@@ -3,6 +3,7 @@
 
 #include "circuitassignmentdocumentstore.h"
 #include "diagram.h"
+#include "qetproject.h"
 
 namespace electrocad {
 
@@ -17,6 +18,37 @@ CircuitAssignmentDocumentSession &CircuitAssignmentDocumentSession::forDiagram(D
     auto *session = new CircuitAssignmentDocumentSession(diagram);
     diagram.setProperty(propertyName, QVariant::fromValue(static_cast<QObject *>(session)));
     return *session;
+}
+
+bool CircuitAssignmentDocumentSession::flushPendingPersistence(QETProject &project,
+                                                                    QString *error)
+{
+    for (Diagram *diagram : project.diagrams()) {
+        if (!diagram) {
+            continue;
+        }
+        static const char propertyName[] = "_electrocad_circuit_assignment_session";
+        QObject *existing = diagram->property(propertyName).value<QObject *>();
+        if (!existing) {
+            continue;
+        }
+
+        auto *session = static_cast<CircuitAssignmentDocumentSession *>(existing);
+        CircuitAssignmentCommandBridge *bridge = session->commandBridge();
+        if (!bridge || !bridge->hasPendingPersistence()) {
+            continue;
+        }
+
+        QString retryError;
+        if (!bridge->retryPendingPersistence(&retryError)) {
+            if (error) {
+                *error = QStringLiteral("Não é possível fechar o projeto: existem alterações de circuitos por guardar no fólio %1. %2")
+                    .arg(diagram->folio(), retryError);
+            }
+            return false;
+        }
+    }
+    return true;
 }
 
 CircuitAssignmentDocumentSession::CircuitAssignmentDocumentSession(Diagram &diagram)
