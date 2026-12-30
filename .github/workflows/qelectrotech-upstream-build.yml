@@ -114,6 +114,61 @@ jobs:
             cd "$GITHUB_WORKSPACE/upstream"
             for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0022-electrocad-native-potential-projection-test.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
+              if [[ "$patch_name" == "0005-electrocad-model-addressed-commands-test.patch" || "$patch_name" == "0007-electrocad-circuit-assignment-diagram-undo-test.patch" || "$patch_name" == "0008-electrocad-circuit-assignment-project-roundtrip-test.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          patch_path = Path(sys.argv[1])
+          target_name = "tests/qttest/tst_electrocad_topology_lifecycle.cpp"
+          text = patch_path.read_text(encoding="utf-8")
+          marker = f"diff --git a/{target_name} b/{target_name}"
+          if text.count(marker) != 1:
+              raise SystemExit(f"Expected one {target_name} patch section")
+          start = text.index(marker)
+          next_file = text.find("\\ndiff --git ", start + len(marker))
+          end = len(text) if next_file < 0 else next_file
+          section = text[start:end]
+          hunks = list(re.finditer(r"(?m)^@@ -(\\d+)(?:,\\d+)? \\+\\d+(?:,\\d+)? @@[^\\n]*$", section))
+          if not hunks:
+              raise SystemExit("No topology lifecycle test hunks found")
+          kept = []
+          additions = []
+          for index, hunk in enumerate(hunks):
+              body_end = hunks[index + 1].start() if index + 1 < len(hunks) else len(section)
+              body = section[hunk.end():body_end]
+              if int(hunk.group(1)) >= 200:
+                  additions.extend(line[1:] for line in body.splitlines()
+                                   if line.startswith("+") and not line.startswith("+++"))
+              else:
+                  kept.append(section[hunk.start():body_end])
+          if not additions:
+              raise SystemExit("No lifecycle test methods extracted")
+          preamble = section[:hunks[0].start()]
+          replacement = preamble + "".join(kept)
+          snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          snippet_path.write_text("\\n".join(additions) + "\\n", encoding="utf-8")
+          text = text[:start] + replacement + text[end:]
+          patch_path.write_text(text, encoding="utf-8")
+          PY
+              fi
+              if [[ "$patch_name" == "0005-electrocad-model-addressed-commands-test.patch" || "$patch_name" == "0007-electrocad-circuit-assignment-diagram-undo-test.patch" || "$patch_name" == "0008-electrocad-circuit-assignment-project-roundtrip-test.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import sys
+          patch_path = Path(sys.argv[1])
+          snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          target = Path("tests/qttest/tst_electrocad_topology_lifecycle.cpp")
+          source = target.read_text(encoding="utf-8")
+          anchor = "QTEST_MAIN(TestElectroCadTopologyLifecycle)"
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected one topology lifecycle test main anchor")
+          snippet = snippet_path.read_text(encoding="utf-8")
+          target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8")
+          snippet_path.unlink()
+          PY
+              fi
               if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" ]]; then
                 python - "$patch_file" <<'PY'
           from pathlib import Path
