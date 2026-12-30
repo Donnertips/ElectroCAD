@@ -170,6 +170,7 @@ jobs:
           if patch_path.name == "0021-electrocad-project-close-persistence-guard.patch":
               includes = [
                   "#include <QTimer>",
+                  "#include <QApplication>",
                   "#include <QCloseEvent>",
                   "#include <QMessageBox>",
                   "#include <QSqlQuery>",
