@@ -28,6 +28,12 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -1,3 +1,4 @@
+ #pragma once
+ 
+ #include <QObject>
++#include "projectview.h"
+
 @@ -19,2 +19,3 @@
      void foreignBlockPersistenceFailureIsAtomic();
 +    void projectCloseChecksPendingCircuitAssignmentPersistence();
@@ -97,6 +103,22 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        "SELECT RAISE(FAIL, 'injected close-guard persistence failure'); END")),
 +        qPrintable(query.lastError().text()));
 +    diagram->undoStack().undo();
++    QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++    // Exercise the real QWidget close-event path, not only the persistence helper.
++    ProjectView view(&project);
++    bool warningShown = false;
++    QTimer::singleShot(0, &view, [&warningShown]() {
++        auto *warning = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
++        if (warning) {
++            warningShown = true;
++            warning->accept();
++        }
++    });
++    QCloseEvent closeEvent;
++    QApplication::sendEvent(&view, &closeEvent);
++    QVERIFY(warningShown);
++    QVERIFY(!closeEvent.isAccepted());
 +    QVERIFY(session.commandBridge()->hasPendingPersistence());
 +
 +    QString error;
