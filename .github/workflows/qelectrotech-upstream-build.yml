@@ -127,10 +127,10 @@ jobs:
           if text.count(marker) != 1:
               raise SystemExit(f"Expected one {target_name} patch section")
           start = text.index(marker)
-          next_file = text.find("\\ndiff --git ", start + len(marker))
+          next_file = text.find("\ndiff --git ", start + len(marker))
           end = len(text) if next_file < 0 else next_file
           section = text[start:end]
-          hunks = list(re.finditer(r"(?m)^@@ -(\\d+)(?:,\\d+)? \\+\\d+(?:,\\d+)? @@[^\\n]*$", section))
+          hunks = list(re.finditer(r"(?m)^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@[^\n]*$", section))
           if not hunks:
               raise SystemExit("No topology lifecycle test hunks found")
           kept = []
@@ -146,9 +146,9 @@ jobs:
           if not additions:
               raise SystemExit("No lifecycle test methods extracted")
           preamble = section[:hunks[0].start()]
-          replacement = preamble + "".join(kept)
+          replacement = preamble + "".join(kept) if kept else ""
           snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
-          snippet_path.write_text("\\n".join(additions) + "\\n", encoding="utf-8")
+          snippet_path.write_text("\n".join(additions) + "\n", encoding="utf-8")
           text = text[:start] + replacement + text[end:]
           patch_path.write_text(text, encoding="utf-8")
           PY
