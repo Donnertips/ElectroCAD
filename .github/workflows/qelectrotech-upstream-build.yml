@@ -164,7 +164,7 @@ jobs:
           if source.count(anchor) != 1:
               raise SystemExit("Expected one lifecycle test main anchor after applying patch")
           snippet = snippet_path.read_text(encoding="utf-8")
-          target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8", newline="\\n")
+          target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8")
           snippet_path.unlink()
           PY
               fi
