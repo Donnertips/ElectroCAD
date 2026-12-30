@@ -11,7 +11,6 @@
 #include <properties/potentialtypes.h>
 
 #include <algorithm>
-#include <set>
 
 namespace electrocad {
 namespace {
@@ -47,6 +46,7 @@ void addTerminal(PotentialGroupSnapshot &group, Terminal *terminal)
 
 PotentialProjection NativePotentialProjection::build(QETProject &project)
 {
+    // Rebuild on demand from the live native database; no stale ElectroCAD cache.
     PotentialProjection projection;
     projectDataBase *database = project.dataBase();
     if (!database) {
