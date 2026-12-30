@@ -112,10 +112,71 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0021-electrocad-repair-duplicate-terminal-uuids.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0021-electrocad-repair-duplicate-terminal-uuids.patch 0023-electrocad-terminal-replacement-endpoint-roundtrip.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
+              if [[ "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          patch_path = Path(sys.argv[1])
+          text = patch_path.read_text(encoding="utf-8")
+          target_name = "tests/qttest/tst_electrocad_topology_lifecycle.cpp"
+          marker = f"diff --git a/{target_name} b/{target_name}"
+          if text.count(marker) != 1:
+              raise SystemExit("Expected one topology lifecycle test source section")
+          start = text.index(marker)
+          next_file = text.find("\\ndiff --git ", start + len(marker))
+          end = len(text) if next_file < 0 else next_file
+          section = text[start:end]
+          hunks = list(re.finditer(r"(?m)^@@ -(\\d+),\\d+ \\+\\d+,\\d+ @@$", section))
+          footer_hunks = [h for h in hunks if int(h.group(1)) >= 500]
+          if len(footer_hunks) != 1:
+              raise SystemExit(f"Expected one footer insertion hunk, found {len(footer_hunks)}")
+          footer = footer_hunks[0]
+          additions = [line[1:] for line in section[footer.end() + 1:].splitlines()
+                       if line.startswith("+") and not line.startswith("+++")]
+          if not additions:
+              raise SystemExit("Endpoint lifecycle test insertion is empty")
+          snippet = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          snippet.write_text("\\n".join(additions) + "\\n", encoding="utf-8")
+          patch_path.write_text(text[:start] + text[end:], encoding="utf-8")
+          PY
+              fi
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
+              if [[ "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import sys
+          patch_path = Path(sys.argv[1])
+          snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          target = Path("tests/qttest/tst_electrocad_topology_lifecycle.cpp")
+          source = target.read_text(encoding="utf-8")
+          anchor = "QTEST_MAIN(TestElectroCadTopologyLifecycle)"
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected one topology lifecycle test main anchor")
+          snippet = snippet_path.read_text(encoding="utf-8")
+          target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8")
+          snippet_path.unlink()
+          includes = [
+              "#include <QTemporaryDir>",
+              "#include <QSet>",
+              '#include "ElementsCollection/terminaluuids.h"',
+          ]
+          anchor_include = '#include "qetproject.h"'
+          source = target.read_text(encoding="utf-8")
+          if source.count(anchor_include) != 1:
+              raise SystemExit("Expected one qetproject include anchor")
+          for include in includes:
+              if source.count(include) > 1:
+                  raise SystemExit(f"Duplicate include: {include}")
+              if include not in source:
+                  source = source.replace(anchor_include, anchor_include + "\\n" + include, 1)
+          target.write_text(source, encoding="utf-8")
+          PY
+              fi
             done
             # Register the added test by exact anchor: the upstream file has
             # further tests after this point, so an EOF-anchored patch is brittle.
@@ -202,6 +263,7 @@ jobs:
             grep -q 'electrocad/theme' sources/qetapp.cpp
             grep -q 'Automático (seguir Windows)' sources/ui/configpage/generalconfigurationpage.cpp
             grep -q 'directSceneEditsRefreshTopologyWithoutUndoCommands' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'replacementDefinitionsPreserveRealConductorEndpointsAfterReopen' tests/qttest/tst_electrocad_topology_lifecycle.cpp
           } 2>&1 | tee "$GITHUB_WORKSPACE/patch.log"
 
       - name: Configure ElectroCAD integration tree
