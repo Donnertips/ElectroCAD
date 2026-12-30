@@ -13,6 +13,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +#include <properties/potentialtypes.h>
  #include "qetresult.h"
 @@ -512,2 +512,79 @@
+
  QTEST_MAIN(TestElectroCadTopologyLifecycle)
  #include "tst_electrocad_topology_lifecycle.moc"
 +void TestElectroCadTopologyLifecycle::nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes()
