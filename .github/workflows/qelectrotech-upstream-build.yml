@@ -114,6 +114,30 @@ jobs:
             cd "$GITHUB_WORKSPACE/upstream"
             for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0022-electrocad-native-potential-projection-test.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
+              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          patch_path = Path(sys.argv[1])
+          target = Path("tests/qttest/tst_electrocad_topology_lifecycle.cpp")
+          source_lines = target.read_text(encoding="utf-8").splitlines()
+          anchor = 'QTEST_MAIN(TestElectroCadTopologyLifecycle)'
+          matches = [index + 1 for index, line in enumerate(source_lines) if line.strip() == anchor]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one QTest footer anchor, found {len(matches)}")
+          patch_text = patch_path.read_text(encoding="utf-8")
+          pattern = re.compile(r"(?m)^@@ -\\d+,(\\d+) \\+\\d+,(\\d+) @@$")
+          found = list(pattern.finditer(patch_text))
+          if len(found) != 1:
+              raise SystemExit(f"Expected one lifecycle test hunk, found {len(found)}")
+          old_count, new_count = found[0].groups()
+          replacement = f"@@ -{matches[0]},{old_count} +{matches[0]},{new_count} @@"
+          patch_text = pattern.sub(replacement, patch_text, count=1)
+          patch_path.write_text(patch_text, encoding="utf-8", newline="\\n")
+          PY
+              fi
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
