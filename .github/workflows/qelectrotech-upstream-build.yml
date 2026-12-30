@@ -140,21 +140,33 @@ jobs:
           if len(footer_hunks) != 1:
               raise SystemExit(f"Expected one footer insertion hunk, found {len(footer_hunks)}")
           footer = footer_hunks[0]
-          body_start = footer.end() + 1
-          next_hunk = file_patch.find("\n@@ ", body_start)
-          body_end = len(file_patch) if next_hunk < 0 else next_hunk
-          body_lines = file_patch[body_start:body_end].splitlines()
-          additions = [line for line in body_lines if line.startswith("+") and not line.startswith("+++")]
+          body_lines = file_patch[footer.end() + 1:].splitlines()
+          additions = [line[1:] for line in body_lines if line.startswith("+") and not line.startswith("+++")]
           if not additions:
               raise SystemExit("Footer insertion hunk contains no added test lines")
-          insertion_line = matches[0]
-          replacement = f"@@ -{insertion_line - 1},0 +{insertion_line},{len(additions)} @@\n" + "\n".join(additions)
-          file_patch = file_patch[:footer.start()] + replacement + file_patch[body_end:]
-          patch_text = patch_text[:file_start] + file_patch + patch_text[file_end:]
+          snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          snippet_path.write_text("\n".join(additions) + "\n", encoding="utf-8", newline="\n")
+          patch_text = patch_text[:file_start] + patch_text[file_end:]
           patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
               fi
               git apply --recount --unidiff-zero --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --unidiff-zero --ignore-whitespace --whitespace=nowarn "$patch_file"
+              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" ]]; then
+                python - "$patch_file" <<'PY'
+          from pathlib import Path
+          import sys
+          patch_path = Path(sys.argv[1])
+          snippet_path = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
+          target = Path("tests/qttest/tst_electrocad_topology_lifecycle.cpp")
+          source = target.read_text(encoding="utf-8")
+          anchor = "QTEST_MAIN(TestElectroCadTopologyLifecycle)"
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected one lifecycle test main anchor after applying patch")
+          snippet = snippet_path.read_text(encoding="utf-8")
+          target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8", newline="\\n")
+          snippet_path.unlink()
+          PY
+              fi
             done
             # Register the added test by exact anchor: the upstream file has
             # further tests after this point, so an EOF-anchored patch is brittle.
