@@ -1,0 +1,80 @@
+diff --git a/sources/ElementsCollection/terminaluuids.cpp b/sources/ElementsCollection/terminaluuids.cpp
+--- a/sources/ElementsCollection/terminaluuids.cpp
++++ b/sources/ElementsCollection/terminaluuids.cpp
+@@ -68,12 +68,21 @@ int fillDefinition(const QDomElement &definition)
+ 
+ 	int filled = 0;
+ 	QHash<QString, int> seen_at;
++	QSet<QUuid> retained;
+ 	for (QDomElement t : terminals) {
+ 			//Same count as Terminal::setPlaceRank(): every terminal before
+ 			//this one at the same point, with or without a uuid
+ 		const int rank = seen_at[terminalPlace(t)]++;
+-		if (!QUuid(t.attribute(QStringLiteral("uuid"))).isNull()) {
++		const QUuid existingUuid(t.attribute(QStringLiteral("uuid")));
++		if (!existingUuid.isNull() && !retained.contains(existingUuid)) {
++			retained << existingUuid;
+ 			continue;
+ 		}
++		// A duplicated valid UUID is ambiguous: keep the first occurrence
++		// and give later terminals a deterministic geometry-based identity.
++		if (!existingUuid.isNull()) {
++			t.removeAttribute(QStringLiteral("uuid"));
++		}
+ 		const qreal x = t.attribute(QStringLiteral("x")).toDouble();
+ 		const qreal y = t.attribute(QStringLiteral("y")).toDouble();
+ 		const int orientation = orientationOf(t);
+@@ -84,6 +93,7 @@ int fillDefinition(const QDomElement &definition)
+ 		}
+ 		taken << uuid;
++		retained << uuid;
+ 		t.setAttribute(QStringLiteral("uuid"), uuid.toString());
+ 		++filled;
+ 	}
+diff --git a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+--- a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
++++ b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+@@ -122,6 +122,39 @@ void TestElectroCadTerminalUuidMigration::
+     QVERIFY(first.attribute(QStringLiteral("uuid")) != second.attribute(QStringLiteral("uuid")));
+ }
+ 
++void TestElectroCadTerminalUuidMigration::
++repairsDuplicateAndMalformedTerminalUuids()
++{
++    QDomDocument document;
++    QVERIFY(document.setContent(QStringLiteral(
++        "<element><definition><description>"
++        "<terminal x='0' y='0' orientation='n' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='0' y='20' orientation='s' uuid='{11111111-1111-4111-8111-111111111111}'/>"
++        "<terminal x='20' y='0' orientation='e' uuid='not-a-uuid'/>"
++        "</description></definition></element>")));
++    const QDomElement definition =
++        document.documentElement().firstChildElement(QStringLiteral("definition"));
++    QCOMPARE(TerminalUuids::fillMissingInDefinition(definition), 2);
++
++    const QDomElement description =
++        definition.firstChildElement(QStringLiteral("description"));
++    const QDomElement first = description.firstChildElement(QStringLiteral("terminal"));
++    const QDomElement second = first.nextSiblingElement(QStringLiteral("terminal"));
++    const QDomElement third = second.nextSiblingElement(QStringLiteral("terminal"));
++    const QUuid firstUuid(first.attribute(QStringLiteral("uuid")));
++    const QUuid secondUuid(second.attribute(QStringLiteral("uuid")));
++    const QUuid thirdUuid(third.attribute(QStringLiteral("uuid")));
++    QVERIFY(!firstUuid.isNull());
++    QVERIFY(!secondUuid.isNull());
++    QVERIFY(!thirdUuid.isNull());
++    QVERIFY(firstUuid != secondUuid);
++    QVERIFY(firstUuid != thirdUuid);
++    QVERIFY(secondUuid != thirdUuid);
++    QCOMPARE(firstUuid.toString(),
++             QStringLiteral("{11111111-1111-4111-8111-111111111111}"));
++
++    // Migration is idempotent after repairing duplicate and malformed IDs.
++    QCOMPARE(TerminalUuids::fillMissingInDefinition(definition), 0);
++    QCOMPARE(first.attribute(QStringLiteral("uuid")), firstUuid.toString());
++    QCOMPARE(second.attribute(QStringLiteral("uuid")), secondUuid.toString());
++    QCOMPARE(third.attribute(QStringLiteral("uuid")), thirdUuid.toString());
++}
++
+ QTEST_MAIN(TestElectroCadTerminalUuidMigration)
+ #include "tst_electrocad_terminal_uuid_migration.moc"
