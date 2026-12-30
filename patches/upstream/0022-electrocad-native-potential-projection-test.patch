@@ -104,11 +104,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    const auto explicitWire = projection.wires.constFind(wireA->uuid());
 +    QVERIFY(explicitWire != projection.wires.constEnd());
 +    QCOMPARE(explicitWire->origin, electrocad::PotentialTypeOrigin::ExplicitConductor);
-+    QVERIFY(projection.groups.at(explicitWire->group_id).incompatible_types);
++    const int explicitGroupId = explicitWire->group_id;
++    QVERIFY(projection.groups.at(explicitGroupId).incompatible_types);
 +    settings.setBonds({PotentialBond{QStringLiteral("L1"), QStringLiteral("24V")}});
 +    project.setPotentialTypes(settings);
 +    projection = electrocad::NativePotentialProjection::build(project);
-+    QVERIFY(!projection.groups.at(explicitWire->group_id).incompatible_types);
++    QVERIFY(!projection.groups.at(explicitGroupId).incompatible_types);
 +
 ++    settings.setMode(PotentialTypes::Mode::Off);
 +    project.setPotentialTypes(settings);
