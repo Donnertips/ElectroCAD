@@ -183,7 +183,7 @@ jobs:
               raise SystemExit("Duplicate terminal UUID migration test registration")
           if registration not in text:
               text = text.replace(anchor, anchor + "\n" + registration, 1)
-          p.write_text(text, encoding="utf-8", newline="\n")
+          p.write_text(text, encoding="utf-8")
           if p.read_text(encoding="utf-8").count(registration) != 1:
               raise SystemExit("Terminal UUID migration test registration failed")
           PY
