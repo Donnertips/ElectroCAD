@@ -135,6 +135,8 @@ target_sources(qelectrotech_objects PRIVATE
     documentprofiledialog.h
     qetdiagramadapter.cpp
     qetdiagramadapter.h
+    potentialprojection.cpp
+    potentialprojection.h
     qetdiagramtopology.cpp
     qetdiagramtopology.h
     editorcommandbridge.cpp
