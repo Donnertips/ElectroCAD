@@ -85,6 +85,12 @@ PotentialProjection NativePotentialProjection::build(QETProject &project)
             PotentialGroupSnapshot &group = projection.groups[groupId];
             group.native_id = groupId;
             group.unknown_extent = nativeGroups.unknown.contains(groupId);
+            if (group.unknown_extent && group.conductors.empty()) {
+                projection.complete = false;
+                projection.warnings << QStringLiteral(
+                    "O grupo de potencial nativo %1 tem extensão desconhecida.")
+                    .arg(groupId);
+            }
             group.conductors.push_back(wireId);
             const std::size_t terminalCount = group.terminals.size();
             addTerminal(group, conductor->terminal1);
