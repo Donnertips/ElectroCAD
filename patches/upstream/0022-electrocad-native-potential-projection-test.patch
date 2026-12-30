@@ -82,7 +82,35 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(bonded != projection.wires.constEnd());
 +    QVERIFY(!projection.groups.at(bonded->group_id).incompatible_types);
 +
-+    settings.setMode(PotentialTypes::Mode::Off);
++    QHash<QUuid, QString> sourceTypes;
++    sourceTypes.insert(shared->terminals().at(0)->stableUuid(), QStringLiteral("24V"));
++    shared->setPotentialSources(sourceTypes);
++    settings.setMode(PotentialTypes::Mode::AtSource);
++    settings.setBonds({});
++    project.setPotentialTypes(settings);
++    setType(wireA, QString());
++    setType(wireB, QString());
++    projection = electrocad::NativePotentialProjection::build(project);
++    const auto sourceWireA = projection.wires.constFind(wireA->uuid());
++    const auto sourceWireB = projection.wires.constFind(wireB->uuid());
++    QVERIFY(sourceWireA != projection.wires.constEnd());
++    QVERIFY(sourceWireB != projection.wires.constEnd());
++    QCOMPARE(sourceWireA->origin, electrocad::PotentialTypeOrigin::SourceTerminal);
++    QCOMPARE(sourceWireB->origin, electrocad::PotentialTypeOrigin::SourceTerminal);
++    QCOMPARE(sourceWireA->type, QStringLiteral("24V"));
++
++    setType(wireA, QStringLiteral("L1"));
++    projection = electrocad::NativePotentialProjection::build(project);
++    const auto explicitWire = projection.wires.constFind(wireA->uuid());
++    QVERIFY(explicitWire != projection.wires.constEnd());
++    QCOMPARE(explicitWire->origin, electrocad::PotentialTypeOrigin::ExplicitConductor);
++    QVERIFY(projection.groups.at(explicitWire->group_id).incompatible_types);
++    settings.setBonds({PotentialBond{QStringLiteral("L1"), QStringLiteral("24V")}});
++    project.setPotentialTypes(settings);
++    projection = electrocad::NativePotentialProjection::build(project);
++    QVERIFY(!projection.groups.at(explicitWire->group_id).incompatible_types);
++
+++    settings.setMode(PotentialTypes::Mode::Off);
 +    project.setPotentialTypes(settings);
 +    projection = electrocad::NativePotentialProjection::build(project);
 +    for (const auto &entry : projection.groups) {
