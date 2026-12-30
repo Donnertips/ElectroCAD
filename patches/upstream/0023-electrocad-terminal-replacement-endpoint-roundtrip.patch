@@ -131,6 +131,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        const QList<Diagram *> diagrams = reopened.diagrams();
 +        QCOMPARE(diagrams.size(), 1);
 +        Diagram *diagram = diagrams.first();
++        diagram->ensureLoaded();
 +        QCOMPARE(diagram->conductors().size(), 2);
 +
 +        QSet<QString> targetPins;
