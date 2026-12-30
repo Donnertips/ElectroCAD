@@ -28,12 +28,6 @@ diff --git a/sources/projectview.cpp b/sources/projectview.cpp
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -1,3 +1,4 @@
- #pragma once
- 
- #include <QObject>
-+#include "projectview.h"
-
 @@ -19,2 +19,3 @@
      void foreignBlockPersistenceFailureIsAtomic();
 +    void projectCloseChecksPendingCircuitAssignmentPersistence();
