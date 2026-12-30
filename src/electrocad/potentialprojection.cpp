@@ -27,11 +27,14 @@ void addTerminal(PotentialGroupSnapshot &group, Terminal *terminal)
         return;
     }
 
-    const QString component = uuidString(terminal->parentElement()->uuid());
-    const QString pin = uuidString(terminal->stableUuid());
-    if (component.isEmpty() || pin.isEmpty()) {
+    const QUuid componentUuid = terminal->parentElement()->uuid();
+    const QUuid terminalUuid = terminal->stableUuid();
+    if (componentUuid.isNull() || terminalUuid.isNull()) {
         return;
     }
+
+    const QString component = uuidString(componentUuid);
+    const QString pin = uuidString(terminalUuid);
 
     const TerminalRef reference{component.toStdString(), pin.toStdString()};
     if (std::find(group.terminals.begin(), group.terminals.end(), reference)
