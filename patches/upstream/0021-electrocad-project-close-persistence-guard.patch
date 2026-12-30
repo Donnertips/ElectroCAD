@@ -113,5 +113,3 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +}
  QTEST_MAIN(TestElectroCadTopologyLifecycle)
  #include "tst_electrocad_topology_lifecycle.moc"
- QTEST_MAIN(TestElectroCadTopologyLifecycle)
- #include "tst_electrocad_topology_lifecycle.moc"
