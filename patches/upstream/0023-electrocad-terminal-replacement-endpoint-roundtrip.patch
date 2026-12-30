@@ -70,10 +70,14 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(peer);
 +        QCOMPARE(target->terminals().size(), 2);
 +        QCOMPARE(peer->terminals().size(), 2);
-+        targetElementUuid = target->uuid();
-+        peerElementUuid = peer->uuid();
 +        diagram->addItem(target);
 +        diagram->addItem(peer);
++        targetElementUuid = target->uuid();
++        peerElementUuid = peer->uuid();
++        QCOMPARE(target->terminals().at(0)->stableUuid(), QUuid(targetFirst));
++        QCOMPARE(target->terminals().at(1)->stableUuid(), QUuid(targetSecond));
++        QCOMPARE(peer->terminals().at(0)->stableUuid(), QUuid(peerFirst));
++        QCOMPARE(peer->terminals().at(1)->stableUuid(), QUuid(peerSecond));
 +        target->setPos(100, 200);
 +        peer->setPos(400, 200);
 +
