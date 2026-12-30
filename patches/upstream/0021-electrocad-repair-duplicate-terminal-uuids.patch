@@ -1,3 +1,11 @@
+diff --git a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+--- a/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
++++ b/tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+@@ -24,6 +24,7 @@ private slots:
+     void replacementKeepsMovedAndMatchingTerminalIdentities();
+     void replacementMatchesCoincidentTerminalsByOccurrence();
++    void repairsDuplicateAndMalformedTerminalUuids();
+ };
 diff --git a/sources/ElementsCollection/terminaluuids.cpp b/sources/ElementsCollection/terminaluuids.cpp
 --- a/sources/ElementsCollection/terminaluuids.cpp
 +++ b/sources/ElementsCollection/terminaluuids.cpp
