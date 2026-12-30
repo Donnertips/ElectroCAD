@@ -12,7 +12,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
  #include "qetproject.h"
 +#include <properties/potentialtypes.h>
  #include "qetresult.h"
-@@ -512,2 +512,79 @@
+@@ -534,2 +534,79 @@
 +void TestElectroCadTopologyLifecycle::nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes()
 +{
 +    QETProject project;
@@ -111,7 +111,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    projection = electrocad::NativePotentialProjection::build(project);
 +    QVERIFY(!projection.groups.at(explicitGroupId).incompatible_types);
 +
-++    settings.setMode(PotentialTypes::Mode::Off);
++    settings.setMode(PotentialTypes::Mode::Off);
 +    project.setPotentialTypes(settings);
 +    projection = electrocad::NativePotentialProjection::build(project);
 +    for (const auto &entry : projection.groups) {
