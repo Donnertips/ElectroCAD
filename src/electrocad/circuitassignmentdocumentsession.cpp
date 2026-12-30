@@ -23,6 +23,9 @@ CircuitAssignmentDocumentSession &CircuitAssignmentDocumentSession::forDiagram(D
 bool CircuitAssignmentDocumentSession::flushPendingPersistence(QETProject &project,
                                                                     QString *error)
 {
+    if (error) {
+        error->clear();
+    }
     for (Diagram *diagram : project.diagrams()) {
         if (!diagram) {
             continue;
