@@ -153,7 +153,7 @@ jobs:
               )
           if old_count == 1:
               text = text.replace(old, new)
-          p.write_text(text, encoding="utf-8", newline="\n")
+          p.write_text(text, encoding="utf-8")
           if p.read_text(encoding="utf-8").count(new) != 1:
               raise SystemExit("Translation output definition verification failed")
           PY
