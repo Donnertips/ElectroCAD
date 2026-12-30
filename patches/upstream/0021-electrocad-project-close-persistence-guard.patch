@@ -36,6 +36,8 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 @@ -512,2 +512,77 @@
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
 +void TestElectroCadTopologyLifecycle::projectCloseChecksPendingCircuitAssignmentPersistence()
 +{
 +    QETProject project;
@@ -111,5 +113,4 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +    QVERIFY(!session.commandBridge()->hasPendingPersistence());
 +    QVERIFY(session.editor().assignments().isEmpty());
 +}
- QTEST_MAIN(TestElectroCadTopologyLifecycle)
- #include "tst_electrocad_topology_lifecycle.moc"
+
