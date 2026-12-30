@@ -205,8 +205,12 @@ jobs:
           patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
           PY
               fi
-              git apply --recount --unidiff-zero --check --ignore-whitespace --whitespace=nowarn "$patch_file"
-              git apply --recount --unidiff-zero --ignore-whitespace --whitespace=nowarn "$patch_file"
+              if grep -q '^@@ ' "$patch_file"; then
+                git apply --recount --unidiff-zero --check --ignore-whitespace --whitespace=nowarn "$patch_file"
+                git apply --recount --unidiff-zero --ignore-whitespace --whitespace=nowarn "$patch_file"
+              else
+                echo "No patch hunks remain in $patch_name; lifecycle test code was extracted and will be inserted by its stable anchor."
+              fi
               if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" ]]; then
                 python - "$patch_file" <<'PY'
           from pathlib import Path
