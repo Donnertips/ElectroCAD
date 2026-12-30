@@ -1,19 +1,18 @@
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -19,4 +19,5 @@
-     void circuitAssignmentsSurviveProjectSaveCloseReopen();
-     void documentSessionOwnsEditorAndDialog();
+@@ -19,2 +19,3 @@
      void foreignBlockPersistenceFailureIsAtomic();
 +    void nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes();
  };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -32,1 +32,2 @@
+@@ -33,2 +33,3 @@
  #include "qetproject.h"
 +#include <properties/potentialtypes.h>
-@@ -512,2 +513,78 @@
+ #include "qetresult.h"
+@@ -512,2 +512,79 @@
 +void TestElectroCadTopologyLifecycle::nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes()
 +{
 +    QETProject project;
@@ -56,6 +55,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +
 +    auto projection = electrocad::NativePotentialProjection::build(project);
 +    QVERIFY(projection.available);
++    QVERIFY(projection.complete);
 +    QCOMPARE(projection.wires.size(), 3);
 +    QCOMPARE(projection.groups.size(), std::size_t(2));
 +
