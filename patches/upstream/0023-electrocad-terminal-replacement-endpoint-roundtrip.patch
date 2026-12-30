@@ -1,0 +1,167 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -19,2 +19,3 @@
+     void foreignBlockPersistenceFailureIsAtomic();
++    void replacementDefinitionsPreserveRealConductorEndpointsAfterReopen();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -569,2 +569,116 @@
++void TestElectroCadTopologyLifecycle::replacementDefinitionsPreserveRealConductorEndpointsAfterReopen()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("terminal-replacement-roundtrip.qet"));
++    QETProject::setBackupEnabled(false);
++
++    const QString targetName = QStringLiteral("electrocad_replacement_target");
++    const QString peerName = QStringLiteral("electrocad_replacement_peer");
++    const QString targetPath = QStringLiteral("import/%1.elmt").arg(targetName);
++    const QString targetFirst = QStringLiteral("{11111111-1111-4111-8111-111111111111}");
++    const QString targetSecond = QStringLiteral("{22222222-2222-4222-8222-222222222222}");
++    const QString peerFirst = QStringLiteral("{33333333-3333-4333-8333-333333333333}");
++    const QString peerSecond = QStringLiteral("{44444444-4444-4444-8444-444444444444}");
++    const QString replacementSecond = QStringLiteral("{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}");
++    QUuid targetElementUuid;
++    QUuid peerElementUuid;
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        XmlElementCollection *collection = project.embeddedElementCollection();
++        QVERIFY(collection);
++
++        auto addSymbol = [&](const QString &name, const QString &firstUuid,
++                             const QString &secondUuid) -> Element * {
++            QDomDocument definition;
++            const QString xml = QStringLiteral(
++                "<definition type=\"element\" link_type=\"simple\" uuid=\"%1\" "
++                "width=\"20\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
++                "<names><name lang=\"en\">Replacement lifecycle test</name></names>"
++                "<description><line x1=\"0\" y1=\"-10\" x2=\"0\" y2=\"10\"/>"
++                "<terminal x=\"0\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
++                "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
++                "</description></definition>")
++                .arg(QUuid::createUuid().toString(), firstUuid, secondUuid);
++            if (!definition.setContent(xml)
++                || !collection->addElementDefinition(QStringLiteral("import"), name,
++                                                       definition.documentElement())) {
++                return nullptr;
++            }
++            int state = 0;
++            Element *element = ElementFactory::Instance()->createElement(
++                ElementsLocation(QStringLiteral("embed://import/%1.elmt").arg(name),
++                                 &project),
++                nullptr, &state);
++            if (state || !element) {
++                delete element;
++                return nullptr;
++            }
++            return element;
++        };
++
++        Element *target = addSymbol(targetName, targetFirst, targetSecond);
++        Element *peer = addSymbol(peerName, peerFirst, peerSecond);
++        QVERIFY(target);
++        QVERIFY(peer);
++        QCOMPARE(target->terminals().size(), 2);
++        QCOMPARE(peer->terminals().size(), 2);
++        targetElementUuid = target->uuid();
++        peerElementUuid = peer->uuid();
++        diagram->addItem(target);
++        diagram->addItem(peer);
++        target->setPos(100, 200);
++        peer->setPos(400, 200);
++
++        diagram->addItem(new Conductor(target->terminals().at(0), peer->terminals().at(0)));
++        diagram->addItem(new Conductor(target->terminals().at(1), peer->terminals().at(1)));
++        QCOMPARE(diagram->conductors().size(), 2);
++
++        // Simulate an actual embedded-library definition update: one terminal
++        // moved but retained its identity; the other stayed in place but the
++        // incoming library supplied a different UUID. QET's replacement
++        // migration must preserve both identities before the project is read.
++        const QDomElement oldTarget = collection->element(targetPath);
++        QVERIFY(!oldTarget.isNull());
++        QDomDocument replacementDocument;
++        QDomElement replacementElement = replacementDocument.createElement(QStringLiteral("element"));
++        replacementElement.setAttribute(QStringLiteral("name"), targetName + QStringLiteral(".elmt"));
++        QDomDocument replacementDefinition;
++        const QString replacementXml = QStringLiteral(
++            "<definition type=\"element\" link_type=\"simple\" uuid=\"%1\" "
++            "width=\"40\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
++            "<names><name lang=\"en\">Replacement lifecycle test updated</name></names>"
++            "<description><line x1=\"0\" y1=\"-10\" x2=\"20\" y2=\"10\"/>"
++            "<terminal x=\"10\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
++            "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
++            "</description></definition>")
++            .arg(QUuid::createUuid().toString(), targetFirst, replacementSecond);
++        QVERIFY(replacementDefinition.setContent(replacementXml));
++        replacementElement.appendChild(
++            replacementDefinition.documentElement().cloneNode(true));
++        TerminalUuids::keep(oldTarget, replacementElement);
++
++        const QDomElement migratedDescription =
++            replacementElement.firstChildElement(QStringLiteral("definition"))
++                .firstChildElement(QStringLiteral("description"));
++        const QDomElement migratedFirst =
++            migratedDescription.firstChildElement(QStringLiteral("terminal"));
++        const QDomElement migratedSecond =
++            migratedFirst.nextSiblingElement(QStringLiteral("terminal"));
++        QCOMPARE(migratedFirst.attribute(QStringLiteral("uuid")), targetFirst);
++        QCOMPARE(migratedSecond.attribute(QStringLiteral("uuid")), targetSecond);
++
++        QVERIFY(collection->removeElement(targetPath));
++        QVERIFY(collection->addElementDefinition(
++            QStringLiteral("import"), targetName,
++            replacementElement.firstChildElement(QStringLiteral("definition"))));
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        Diagram *diagram = diagrams.first();
++        QCOMPARE(diagram->conductors().size(), 2);
++
++        QSet<QString> targetPins;
++        QSet<QString> peerPins;
++        for (Conductor *wire : diagram->conductors()) {
++            QVERIFY(wire);
++            Terminal *ends[] = {wire->terminal1, wire->terminal2};
++            Terminal *targetEnd = nullptr;
++            Terminal *peerEnd = nullptr;
++            for (Terminal *terminal : ends) {
++                QVERIFY(terminal);
++                QVERIFY(terminal->parentElement());
++                if (terminal->parentElement()->uuid() == targetElementUuid) {
++                    targetEnd = terminal;
++                } else if (terminal->parentElement()->uuid() == peerElementUuid) {
++                    peerEnd = terminal;
++                }
++            }
++            QVERIFY(targetEnd);
++            QVERIFY(peerEnd);
++            targetPins.insert(targetEnd->stableUuid().toString(QUuid::WithoutBraces));
++            peerPins.insert(peerEnd->stableUuid().toString(QUuid::WithoutBraces));
++        }
++
++        QCOMPARE(targetPins.size(), 2);
++        QCOMPARE(peerPins.size(), 2);
++        QVERIFY(targetPins.contains(QUuid(targetFirst).toString(QUuid::WithoutBraces)));
++        QVERIFY(targetPins.contains(QUuid(targetSecond).toString(QUuid::WithoutBraces)));
++        QVERIFY(peerPins.contains(QUuid(peerFirst).toString(QUuid::WithoutBraces)));
++        QVERIFY(peerPins.contains(QUuid(peerSecond).toString(QUuid::WithoutBraces)));
++    }
++}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
