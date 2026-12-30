@@ -128,14 +128,14 @@ jobs:
           if len(matches) != 1:
               raise SystemExit(f"Expected one QTest footer anchor, found {len(matches)}")
           patch_text = patch_path.read_text(encoding="utf-8")
-          pattern = re.compile(r"(?m)^@@ -\\d+,(\\d+) \\+\\d+,(\\d+) @@$")
+          pattern = re.compile(r"(?m)^@@ -\d+,(\d+) \+\d+,(\d+) @@$")
           found = list(pattern.finditer(patch_text))
           if len(found) != 1:
               raise SystemExit(f"Expected one lifecycle test hunk, found {len(found)}")
           old_count, new_count = found[0].groups()
           replacement = f"@@ -{matches[0]},{old_count} +{matches[0]},{new_count} @@"
           patch_text = pattern.sub(replacement, patch_text, count=1)
-          patch_path.write_text(patch_text, encoding="utf-8", newline="\\n")
+          patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
           PY
               fi
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
