@@ -212,19 +212,19 @@ jobs:
             # Add the database declaration required by the empty-folio round-trip test
             # after all upstream patches, independent of earlier include insertions.
             python - <<'PY'
-            from pathlib import Path
-            p = Path("tests/qttest/tst_electrocad_model_roundtrip.cpp")
-            text = p.read_text(encoding="utf-8")
-            anchor = '#include "diagram.h"'
-            include = '#include "dataBase/projectdatabase.h"'
-            if text.count(anchor) != 1:
-                raise SystemExit("Expected one diagram include in model round-trip test")
-            if text.count(include) > 1:
-                raise SystemExit("Duplicate project database include in model round-trip test")
-            if include not in text:
-                text = text.replace(anchor, anchor + "\\n" + include, 1)
-            p.write_text(text, encoding="utf-8", newline="\\n")
-            PY
+          from pathlib import Path
+          p = Path("tests/qttest/tst_electrocad_model_roundtrip.cpp")
+          text = p.read_text(encoding="utf-8")
+          anchor = '#include "diagram.h"'
+          include = '#include "dataBase/projectdatabase.h"'
+          if text.count(anchor) != 1:
+              raise SystemExit("Expected one diagram include in model round-trip test")
+          if text.count(include) > 1:
+              raise SystemExit("Duplicate project database include in model round-trip test")
+          if include not in text:
+              text = text.replace(anchor, anchor + "\n" + include, 1)
+          p.write_text(text, encoding="utf-8", newline="\n")
+          PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/lazy_folios_probe.cpp
             git add --intent-to-add tests/qttest/tst_electrocad_identification_project_lifecycle.cpp
