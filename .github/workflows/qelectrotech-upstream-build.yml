@@ -357,6 +357,7 @@ jobs:
             grep -q 'tst_electrocad_terminal_uuid_migration' tests/qttest/CMakeLists.txt
             grep -q 'replacementKeepsMovedAndMatchingTerminalIdentities' tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
             grep -q 'replacementMatchesCoincidentTerminalsByOccurrence' tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
+            grep -q 'repairsDuplicateAndMalformedTerminalUuids' tests/qttest/tst_electrocad_terminal_uuid_migration.cpp
             grep -q 'tst_electrocad_topology_lifecycle' tests/qttest/CMakeLists.txt
             grep -q 'modelAddressedConnectDisconnectUndoRedo' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'projectSaveCloseReopenRestoresNonEmptyElectricalModel' tests/qttest/tst_electrocad_model_roundtrip.cpp
