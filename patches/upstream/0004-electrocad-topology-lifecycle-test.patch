@@ -74,6 +74,7 @@ new file mode 100644
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
 +#include "qetproject.h"
++#include "projectview.h"
 +#include "qetresult.h"
 +#include "ElementsCollection/elementslocation.h"
 +#include "ElementsCollection/xmlelementcollection.h"
