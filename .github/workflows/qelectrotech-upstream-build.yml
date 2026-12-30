@@ -223,7 +223,7 @@ jobs:
               raise SystemExit("Duplicate project database include in model round-trip test")
           if include not in text:
               text = text.replace(anchor, anchor + "\n" + include, 1)
-          p.write_text(text, encoding="utf-8", newline="\n")
+          p.write_text(text, encoding="utf-8")
           PY
             grep -Fq 'QET_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/qelectrotech/lang"' tests/qttest/CMakeLists.txt
             git add --intent-to-add tests/qttest/lazy_folios_probe.cpp
