@@ -128,14 +128,21 @@ jobs:
           if len(matches) != 1:
               raise SystemExit(f"Expected one QTest footer anchor, found {len(matches)}")
           patch_text = patch_path.read_text(encoding="utf-8")
+          file_marker = "diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp"
+          if patch_text.count(file_marker) != 1:
+              raise SystemExit("Expected one topology lifecycle test file section")
+          file_start = patch_text.index(file_marker)
+          next_file = patch_text.find("\ndiff --git ", file_start + len(file_marker))
+          file_end = len(patch_text) if next_file < 0 else next_file
+          file_patch = patch_text[file_start:file_end]
           pattern = re.compile(r"(?m)^@@ -\d+,(\d+) \+\d+,(\d+) @@$")
-          found = list(pattern.finditer(patch_text))
+          found = list(pattern.finditer(file_patch))
           if len(found) != 1:
               raise SystemExit(f"Expected one lifecycle test hunk, found {len(found)}")
           old_count, new_count = found[0].groups()
           replacement = f"@@ -{matches[0]},{old_count} +{matches[0]},{new_count} @@"
-          patch_text = pattern.sub(replacement, patch_text, count=1)
-          patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
+          file_patch = pattern.sub(replacement, file_patch, count=1)
+          patch_text = patch_text[:file_start] + file_patch + patch_text[file_end:]
           PY
               fi
               git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
