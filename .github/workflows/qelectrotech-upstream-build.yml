@@ -148,6 +148,7 @@ jobs:
           snippet_path.write_text("\n".join(additions) + "\n", encoding="utf-8", newline="\n")
           patch_text = patch_text[:file_start] + patch_text[file_end:]
           patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
+          PY
               fi
               git apply --recount --unidiff-zero --check --ignore-whitespace --whitespace=nowarn "$patch_file"
               git apply --recount --unidiff-zero --ignore-whitespace --whitespace=nowarn "$patch_file"
