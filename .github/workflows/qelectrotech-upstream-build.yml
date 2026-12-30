@@ -127,10 +127,10 @@ jobs:
           if text.count(marker) != 1:
               raise SystemExit("Expected one topology lifecycle test source section")
           start = text.index(marker)
-          next_file = text.find("\\ndiff --git ", start + len(marker))
+          next_file = text.find("\ndiff --git ", start + len(marker))
           end = len(text) if next_file < 0 else next_file
           section = text[start:end]
-          hunks = list(re.finditer(r"(?m)^@@ -(\\d+),\\d+ \\+\\d+,\\d+ @@$", section))
+          hunks = list(re.finditer(r"(?m)^@@ -(\d+),\d+ \+\d+,\d+ @@$", section))
           footer_hunks = [h for h in hunks if int(h.group(1)) >= 500]
           if len(footer_hunks) != 1:
               raise SystemExit(f"Expected one footer insertion hunk, found {len(footer_hunks)}")
@@ -140,7 +140,7 @@ jobs:
           if not additions:
               raise SystemExit("Endpoint lifecycle test insertion is empty")
           snippet = patch_path.with_suffix(patch_path.suffix + ".lifecycle-insert.txt")
-          snippet.write_text("\\n".join(additions) + "\\n", encoding="utf-8")
+          snippet.write_text("\n".join(additions) + "\n", encoding="utf-8")
           patch_path.write_text(text[:start] + text[end:], encoding="utf-8")
           PY
               fi
@@ -173,7 +173,7 @@ jobs:
               if source.count(include) > 1:
                   raise SystemExit(f"Duplicate include: {include}")
               if include not in source:
-                  source = source.replace(anchor_include, anchor_include + "\\n" + include, 1)
+                  source = source.replace(anchor_include, anchor_include + "\n" + include, 1)
           target.write_text(source, encoding="utf-8")
           PY
               fi
