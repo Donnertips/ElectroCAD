@@ -10,7 +10,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 @@ -33,2 +33,3 @@
  #include "qetproject.h"
-#include "../../../src/electrocad/potentialprojection.h"
++#include "../../../src/electrocad/potentialprojection.h"
 +#include <properties/potentialtypes.h>
  #include "qetresult.h"
 @@ -569,2 +569,108 @@
