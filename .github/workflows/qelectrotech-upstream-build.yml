@@ -135,18 +135,26 @@ jobs:
           next_file = patch_text.find("\ndiff --git ", file_start + len(file_marker))
           file_end = len(patch_text) if next_file < 0 else next_file
           file_patch = patch_text[file_start:file_end]
-          pattern = re.compile(r"(?m)^@@ -\d+,(\d+) \+\d+,(\d+) @@$")
-          found = list(pattern.finditer(file_patch))
-          if len(found) != 1:
-              raise SystemExit(f"Expected one lifecycle test hunk, found {len(found)}")
-          old_count, new_count = found[0].groups()
-          replacement = f"@@ -{matches[0]},{old_count} +{matches[0]},{new_count} @@"
-          file_patch = pattern.sub(replacement, file_patch, count=1)
+          hunks = list(re.finditer(r"(?m)^@@ -(\d+),\d+ \+\d+,\d+ @@$", file_patch))
+          footer_hunks = [h for h in hunks if int(h.group(1)) >= 500]
+          if len(footer_hunks) != 1:
+              raise SystemExit(f"Expected one footer insertion hunk, found {len(footer_hunks)}")
+          footer = footer_hunks[0]
+          body_start = footer.end() + 1
+          next_hunk = file_patch.find("\n@@ ", body_start)
+          body_end = len(file_patch) if next_hunk < 0 else next_hunk
+          body_lines = file_patch[body_start:body_end].splitlines()
+          additions = [line for line in body_lines if line.startswith("+") and not line.startswith("+++")]
+          if not additions:
+              raise SystemExit("Footer insertion hunk contains no added test lines")
+          insertion_line = matches[0]
+          replacement = f"@@ -{insertion_line - 1},0 +{insertion_line},{len(additions)} @@\n" + "\n".join(additions)
+          file_patch = file_patch[:footer.start()] + replacement + file_patch[body_end:]
           patch_text = patch_text[:file_start] + file_patch + patch_text[file_end:]
-          PY
+          patch_path.write_text(patch_text, encoding="utf-8", newline="\n")
               fi
-              git apply --recount --check --ignore-whitespace --whitespace=nowarn "$patch_file"
-              git apply --recount --ignore-whitespace --whitespace=nowarn "$patch_file"
+              git apply --recount --unidiff-zero --check --ignore-whitespace --whitespace=nowarn "$patch_file"
+              git apply --recount --unidiff-zero --ignore-whitespace --whitespace=nowarn "$patch_file"
             done
             # Register the added test by exact anchor: the upstream file has
             # further tests after this point, so an EOF-anchored patch is brittle.
