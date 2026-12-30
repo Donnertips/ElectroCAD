@@ -209,6 +209,20 @@ jobs:
           if p.read_text(encoding="utf-8").count(new) != 1:
               raise SystemExit("Translation output definition verification failed")
           PY
+            # Register the lifecycle integration test at EOF, outside any multiline add_test call.
+            python - <<'PY'
+          from pathlib import Path
+          p = Path("tests/qttest/CMakeLists.txt")
+          text = p.read_text(encoding="utf-8")
+          registration = "qet_add_app_test(tst_electrocad_topology_lifecycle tst_electrocad_topology_lifecycle.cpp)"
+          if text.count(registration) > 1:
+              raise SystemExit("Duplicate topology lifecycle test registration")
+          if registration not in text:
+              text = text.rstrip() + "\n\n# ElectroCAD topology and persistence lifecycle regression tests.\n" + registration + "\n"
+          p.write_text(text, encoding="utf-8")
+          if p.read_text(encoding="utf-8").count(registration) != 1:
+              raise SystemExit("Topology lifecycle test registration failed")
+          PY
             # Add the database declaration required by the empty-folio round-trip test
             # after all upstream patches, independent of earlier include insertions.
             python - <<'PY'
