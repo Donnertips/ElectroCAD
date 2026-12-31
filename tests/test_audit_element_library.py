@@ -76,6 +76,20 @@ class AuditElementLibraryTests(unittest.TestCase):
             hashlib.sha256(self.license.read_bytes()).hexdigest(),
         )
 
+    def test_external_catalogue_is_reference_only_and_not_redistributable(self):
+        result = build_inventory(self.root, "a" * 40, self.license)
+        references = result["external_references"]
+        self.assertEqual(len(references), 1)
+        reference = references[0]
+        self.assertEqual(reference["id"], "siemens-capital-x-iec-symbols")
+        self.assertEqual(
+            reference["uri"],
+            "https://symbols.radicasoftware.com/225/iec-symbols",
+        )
+        self.assertEqual(reference["redistribution_permission"], "not_verified")
+        self.assertFalse(reference["assets_included"])
+        self.assertEqual(reference["iec_conformity_of_copied_assets"], "not_assessed")
+
     def test_rejects_missing_root_and_empty_collection(self):
         with self.assertRaises(ValueError):
             build_inventory(Path(self.temp.name) / "missing", "a" * 40)
