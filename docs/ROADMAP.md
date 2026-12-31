@@ -158,3 +158,10 @@ Estado: **núcleo de cálculo e armazenamento de revisões integrados; interface
 ## Critério de fecho
 
 Uma fase só é concluída quando todos os critérios aplicáveis têm implementação real, testes reproduzíveis, documentação e revisão de licenças. Itens por validar permanecem abertos.
+
+
+## Atualização de validação — 2026-12-31 (PR #159)
+
+- [x] Repetir a substituição da mesma definição de símbolo embebida antes de guardar/reabrir o projeto, confirmando a preservação dos UUIDs originais dos terminais e dos endpoints reais dos condutores (PR #159, integrada por squash no commit `e70645941d7ae550fdadd8d2de355808ad605f70`). A CI Windows x64 da PR passou build, testes upstream e ElectroCAD, instalação, smoke test isolado, auditoria recursiva de DLLs e publicação dos artefactos. A CI pós-merge da `main` está em execução no run `53023003565`; não confundir a aprovação da PR com a validação pós-merge.
+- A issue #77 permanece aberta: faltam cenários de terminais coincidentes/múltiplas ocorrências, UUIDs duplicados/malformados no fluxo real de substituição, alterações de geometria/orientação/ordem ambíguas e fixtures com proveniência.
+- A PR #160 continua aberta e em validação Windows x64 (run `53010042545`); cobre retry de persistência pendente em múltiplos fólios. A issue #72 permanece aberta até concluir esse teste e validar os restantes caminhos de encerramento/shutdown.
