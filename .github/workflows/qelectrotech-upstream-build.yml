@@ -167,6 +167,17 @@ jobs:
           snippet = snippet_path.read_text(encoding="utf-8")
           target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8")
           snippet_path.unlink()
+          if patch_path.name == "0022-electrocad-native-potential-projection-test.patch":
+              include = '#include "../../../src/electrocad/potentialprojection.h"'
+              anchor_include = '#include "qetproject.h"'
+              source = target.read_text(encoding="utf-8")
+              if source.count(anchor_include) != 1:
+                  raise SystemExit("Expected one qetproject include anchor")
+              if source.count(include) > 1:
+                  raise SystemExit("Duplicate native potential projection include")
+              if include not in source:
+                  source = source.replace(anchor_include, anchor_include + "\\n" + include, 1)
+                  target.write_text(source, encoding="utf-8")
           PY
               fi
               if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" ]]; then
