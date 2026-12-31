@@ -1,8 +1,8 @@
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.h
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
-@@ -19,2 +19,3 @@
-     void foreignBlockPersistenceFailureIsAtomic();
+@@ -25,2 +25,3 @@
+     void projectCloseChecksPendingCircuitAssignmentPersistence();
 +    void nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes();
  };
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
