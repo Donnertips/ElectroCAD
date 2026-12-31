@@ -188,7 +188,7 @@ jobs:
                   source = source.replace(
                       anchor_include, anchor_include + "\n" + "\n".join(missing), 1)
                   target.write_text(source, encoding="utf-8")
-                    PY
+          PY
               fi
               if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
                 python - "$patch_file" <<'PY'
