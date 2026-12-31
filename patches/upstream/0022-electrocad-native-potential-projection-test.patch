@@ -1,0 +1,123 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -19,2 +19,3 @@
+     void foreignBlockPersistenceFailureIsAtomic();
++    void nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -33,2 +33,3 @@
+ #include "qetproject.h"
++#include "../../../src/electrocad/potentialprojection.h"
+ #include "qetresult.h"
+@@ -569,2 +569,108 @@
++void TestElectroCadTopologyLifecycle::nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    Element *shared = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_potential_shared"));
++    Element *loadA = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_potential_load_a"));
++    Element *loadB = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_potential_load_b"));
++    QVERIFY(shared);
++    QVERIFY(loadA);
++    QVERIFY(loadB);
++    diagram->addItem(shared);
++    diagram->addItem(loadA);
++    diagram->addItem(loadB);
++
++    auto *wireA = new Conductor(shared->terminals().at(0), loadA->terminals().at(0));
++    auto *wireB = new Conductor(shared->terminals().at(0), loadB->terminals().at(0));
++    auto *wireC = new Conductor(shared->terminals().at(1), loadB->terminals().at(1));
++    diagram->addItem(wireA);
++    diagram->addItem(wireB);
++    diagram->addItem(wireC);
++
++    auto setType = [](Conductor *wire, const QString &type) {
++        ConductorProperties properties = wire->properties();
++        properties.m_potential_type = type;
++        wire->setProperties(properties);
++    };
++    setType(wireA, QStringLiteral("L1"));
++    setType(wireB, QStringLiteral("L2"));
++    setType(wireC, QStringLiteral("N"));
++
++    PotentialTypes settings = project.potentialTypes();
++    settings.setMode(PotentialTypes::Mode::PerWire);
++    settings.setBonds({});
++    project.setPotentialTypes(settings);
++
++    auto projection = electrocad::NativePotentialProjection::build(project);
++    QVERIFY(projection.available);
++    QVERIFY(projection.complete);
++    QCOMPARE(projection.wires.size(), 3);
++    QCOMPARE(projection.groups.size(), std::size_t(2));
++
++    const auto firstWire = projection.wires.constFind(wireA->uuid());
++    const auto branchWire = projection.wires.constFind(wireB->uuid());
++    const auto separateWire = projection.wires.constFind(wireC->uuid());
++    QVERIFY(firstWire != projection.wires.constEnd());
++    QVERIFY(branchWire != projection.wires.constEnd());
++    QVERIFY(separateWire != projection.wires.constEnd());
++    QCOMPARE(firstWire->group_id, branchWire->group_id);
++    QVERIFY(firstWire->group_id != separateWire->group_id);
++    QCOMPARE(firstWire->origin, electrocad::PotentialTypeOrigin::ExplicitConductor);
++    QCOMPARE(firstWire->type, QStringLiteral("L1"));
++
++    const auto joined = projection.groups.find(firstWire->group_id);
++    QVERIFY(joined != projection.groups.end());
++    QCOMPARE(joined->second.terminals.size(), std::size_t(3));
++    QVERIFY(joined->second.incompatible_types);
++
++    settings.setBonds({PotentialBond{QStringLiteral("L1"), QStringLiteral("L2")}});
++    project.setPotentialTypes(settings);
++    projection = electrocad::NativePotentialProjection::build(project);
++    const auto bonded = projection.wires.constFind(wireA->uuid());
++    QVERIFY(bonded != projection.wires.constEnd());
++    QVERIFY(!projection.groups.at(bonded->group_id).incompatible_types);
++
++    QHash<QUuid, QString> sourceTypes;
++    sourceTypes.insert(shared->terminals().at(0)->stableUuid(), QStringLiteral("24V"));
++    shared->setPotentialSources(sourceTypes);
++    settings.setMode(PotentialTypes::Mode::AtSource);
++    settings.setBonds({});
++    project.setPotentialTypes(settings);
++    setType(wireA, QString());
++    setType(wireB, QString());
++    projection = electrocad::NativePotentialProjection::build(project);
++    const auto sourceWireA = projection.wires.constFind(wireA->uuid());
++    const auto sourceWireB = projection.wires.constFind(wireB->uuid());
++    QVERIFY(sourceWireA != projection.wires.constEnd());
++    QVERIFY(sourceWireB != projection.wires.constEnd());
++    QCOMPARE(sourceWireA->origin, electrocad::PotentialTypeOrigin::SourceTerminal);
++    QCOMPARE(sourceWireB->origin, electrocad::PotentialTypeOrigin::SourceTerminal);
++    QCOMPARE(sourceWireA->type, QStringLiteral("24V"));
++
++    setType(wireA, QStringLiteral("L1"));
++    projection = electrocad::NativePotentialProjection::build(project);
++    const auto explicitWire = projection.wires.constFind(wireA->uuid());
++    QVERIFY(explicitWire != projection.wires.constEnd());
++    QCOMPARE(explicitWire->origin, electrocad::PotentialTypeOrigin::ExplicitConductor);
++    const int explicitGroupId = explicitWire->group_id;
++    QVERIFY(projection.groups.at(explicitGroupId).incompatible_types);
++    settings.setBonds({PotentialBond{QStringLiteral("L1"), QStringLiteral("24V")}});
++    project.setPotentialTypes(settings);
++    projection = electrocad::NativePotentialProjection::build(project);
++    QVERIFY(!projection.groups.at(explicitGroupId).incompatible_types);
++
++    settings.setMode(PotentialTypes::Mode::Off);
++    project.setPotentialTypes(settings);
++    projection = electrocad::NativePotentialProjection::build(project);
++    for (const auto &entry : projection.groups) {
++        QVERIFY(entry.second.types.empty());
++        QVERIFY(!entry.second.incompatible_types);
++    }
++}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
