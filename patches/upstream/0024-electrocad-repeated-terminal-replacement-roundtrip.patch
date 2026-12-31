@@ -5,7 +5,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
          QVERIFY(collection->addElementDefinition(
              QStringLiteral("import"), targetName,
              replacementElement.firstChildElement(QStringLiteral("definition"))));
- 
+
 +        // Repeat the embedded-library replacement before saving. This second
 +        // revision supplies fresh UUIDs again but keeps the already-migrated
 +        // terminal geometry; identity must survive every replacement, not
@@ -19,12 +19,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            QStringLiteral("name"), targetName + QStringLiteral(".elmt"));
 +        QDomDocument repeatedDefinition;
 +        const QString repeatedXml = QStringLiteral(
-+            "<definition type=\\"element\\" link_type=\\"simple\\" uuid=\\"%1\\" "
-+            "width=\\"60\\" height=\\"40\\" hotspot_x=\\"10\\" hotspot_y=\\"20\\">"
-+            "<names><name lang=\\"en\\">Replacement lifecycle test repeated</name></names>"
-+            "<description><line x1=\\"0\\" y1=\\"-10\\" x2=\\"30\\" y2=\\"10\\"/>"
-+            "<terminal x=\\"10\\" y=\\"-20\\" orientation=\\"n\\" uuid=\\"%2\\"/>"
-+            "<terminal x=\\"0\\" y=\\"20\\" orientation=\\"s\\" uuid=\\"%3\\"/>"
++            "<definition type=\"element\" link_type=\"simple\" uuid=\"%1\" "
++            "width=\"60\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
++            "<names><name lang=\"en\">Replacement lifecycle test repeated</name></names>"
++            "<description><line x1=\"0\" y1=\"-10\" x2=\"30\" y2=\"10\"/>"
++            "<terminal x=\"10\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
++            "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
 +            "</description></definition>")
 +            .arg(QUuid::createUuid().toString(),
 +                 QStringLiteral("{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}"),
@@ -46,7 +46,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(collection->addElementDefinition(
 +            QStringLiteral("import"), targetName,
 +            repeatedReplacementElement.firstChildElement(QStringLiteral("definition"))));
-+
+
          project.setFilePath(projectPath);
          const QETResult writeResult = project.write();
          QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
