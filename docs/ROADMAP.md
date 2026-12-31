@@ -158,3 +158,12 @@ Estado: **núcleo de cálculo e armazenamento de revisões integrados; interface
 ## Critério de fecho
 
 Uma fase só é concluída quando todos os critérios aplicáveis têm implementação real, testes reproduzíveis, documentação e revisão de licenças. Itens por validar permanecem abertos.
+
+
+## Atualização de validação — 2026-12-31 (PRs #159 e #160)
+
+- [x] Repetir a substituição da mesma definição de símbolo embebida antes de guardar/reabrir o projeto, confirmando a preservação dos UUIDs originais dos terminais e dos endpoints reais dos condutores (PR #159, integrada no commit `e70645941d7ae550fdadd8d2de355808ad605f70`; CI Windows x64 da PR verde). A validação pós-merge da `main` está em execução no run `53023003565`.
+- [x] Exercitar o retry de persistência pendente em dois fólios/sessões: falha SQLite injetada durante Undo, estado pendente mantido em ambas as sessões, retry após remover a falha, gravação e reabertura com estado verificado (PR #160, integrada no commit `3f27dd8e6b80c0172322c6e7c9ecbadd86a8b5cc`; CI Windows x64 da PR verde, run `53010042545`).
+- A issue #72 permanece aberta: faltam os restantes caminhos de encerramento/remoção de folhas e shutdown global com persistência pendente.
+- A issue #77 permanece aberta: faltam cenários de terminais coincidentes/múltiplas ocorrências, UUIDs duplicados/malformados no fluxo real de substituição, alterações de geometria/orientação/ordem ambíguas e fixtures com proveniência.
+- A CI pós-merge da `main` para o commit `3f27dd8e6b80c0172322c6e7c9ecbadd86a8b5cc` está em execução (integração Windows x64 run `53028973287`; inventário de proveniência run `53028973195`).
