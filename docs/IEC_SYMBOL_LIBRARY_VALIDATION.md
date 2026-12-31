@@ -84,3 +84,24 @@ A biblioteca IEC só pode ser considerada validada para uma versão concreta qua
 ## Relação com a Fase 1
 
 Esta especificação cria os critérios de aceitação para a biblioteca IEC. A implementação do manifesto, a auditoria símbolo a símbolo, a verificação de licenças e a cobertura de testes continuam pendentes até serem entregues e validadas. Não fecha o item da biblioteca IEC no roadmap.
+## Auditoria documental da coleção QET fixada — 2026-12-31
+
+Foi consultada diretamente a árvore Git do submódulo `elements` no commit fixado `661f5e9ce5caa76277cafd3ebf0e0320fc4af229`, correspondente ao repositório [qelectrotech-elements](https://github.com/qelectrotech/qelectrotech-elements).
+
+- Ficheiros `.elmt` encontrados na árvore: **9 028**.
+- Ficheiros sob `10_electric/`: **7 192**. Este número identifica a família de diretórios elétricos, não a quantidade de símbolos IEC validados.
+- `ELEMENTS.LICENSE`: blob Git `ed97f9c283ae6353c78e0cc5b3c798ea732f2d3b` (14 611 bytes).
+- A licença declara que usar, editar e integrar os elementos em esquemas elétricos é permitido sem condição. A redistribuição da coleção, ou de parte dela, fora de um esquema elétrico fica sujeita à atribuição CC BY 3.0. O ficheiro também proíbe o uso dos elementos como dados de amostra para construir modelos de aprendizagem automática.
+- A licença da coleção **não** demonstra conformidade com IEC 60617, nem concede direitos sobre conteúdo normativo IEC de terceiros.
+
+Esta verificação confirma a proveniência e as condições gerais da coleção QET fixada. Não é uma auditoria símbolo a símbolo: não foram verificados individualmente os terminais, geometria, função, referências normativas, variantes ou hashes de cada elemento. Também não foi demonstrado que todos os elementos da pasta `10_electric/` correspondem a símbolos IEC. Por isso, a coleção QET não deve ser apresentada como biblioteca IEC validada.
+
+### Próximo entregável técnico
+
+Criar um manifesto de inventário reproduzível sobre o submódulo fixado, com caminho, hash SHA-256, categoria, estado de revisão e proveniência/licença herdada. Separar explicitamente:
+- elementos QET de origem, cuja licença permite integração em esquemas;
+- símbolos originais ElectroCAD, com autoria interna e registo próprio;
+- símbolos de fabricantes, sujeitos às respetivas permissões;
+- conteúdo normativo IEC, apenas quando exista evidência adequada de acesso e direitos.
+
+A aprovação para distribuição deve continuar a ser atribuída por símbolo, nunca por extensão da licença da coleção inteira.
