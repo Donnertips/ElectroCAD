@@ -1,0 +1,131 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -20,2 +20,3 @@
+     void projectCloseChecksPendingCircuitAssignmentPersistence();
++    void multipleFoliosRetryPendingCircuitAssignmentPersistence();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -646,2 +646,120 @@
++void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmentPersistence()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("multi-folio-persistence.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        Diagram *firstDiagram = project.addNewDiagram();
++        Diagram *secondDiagram = project.addNewDiagram();
++        QVERIFY(firstDiagram);
++        QVERIFY(secondDiagram);
++
++        const auto prepareSession = [&](Diagram *diagram, const QString &suffix) {
++            Element *protection = makeTopologyTestElement(
++                &project, QStringLiteral("electrocad_multi_folio_protection_%1").arg(suffix));
++            Element *load = makeTopologyTestElement(
++                &project, QStringLiteral("electrocad_multi_folio_load_%1").arg(suffix));
++            if (!protection || !load || protection->terminals().isEmpty()
++                || load->terminals().isEmpty()) {
++                delete protection;
++                delete load;
++                return static_cast<electrocad::CircuitAssignmentDocumentSession *>(nullptr);
++            }
++            diagram->addItem(protection);
++            diagram->addItem(load);
++            protection->setPos(100, 100);
++            load->setPos(300, 100);
++            diagram->addItem(new Conductor(protection->terminals().first(),
++                                           load->terminals().first()));
++
++            auto &session =
++                electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
++            if (!session.assignmentsLoaded() || !session.commandBridge()) {
++                return static_cast<electrocad::CircuitAssignmentDocumentSession *>(nullptr);
++            }
++            session.topology().refreshNow();
++            const auto terminalRef = [](Element *element, Terminal *terminal) {
++                return electrocad::TerminalRef{
++                    element->uuid().toString(QUuid::WithoutBraces).toStdString(),
++                    terminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++            };
++
++            electrocad::CircuitAssignment assignment;
++            assignment.circuit_id = QStringLiteral("MULTI-%1").arg(suffix);
++            assignment.protection_id = QStringLiteral("QF-%1").arg(suffix);
++            assignment.protection_terminal =
++                terminalRef(protection, protection->terminals().first());
++            assignment.load_id = QStringLiteral("M-%1").arg(suffix);
++            assignment.load_terminal = terminalRef(load, load->terminals().first());
++            assignment.load.id = assignment.load_id;
++            assignment.load.power_w = 2200.0;
++            assignment.load.power_factor = 0.85;
++            assignment.load.efficiency = 0.90;
++            assignment.load.supply = electrocad::SupplySystem::ThreePhase400;
++            assignment.load.starting_factor = 1.0;
++            assignment.cable.id = QStringLiteral("C-%1").arg(suffix);
++            assignment.cable.length_m = 20.0;
++            assignment.cable.min_cross_section_mm2 = 2.5;
++            assignment.cable.grouped_circuits = 1;
++            assignment.protection.id = assignment.protection_id;
++            assignment.protection.rated_current_a = 16.0;
++            return session.commandBridge()->add(assignment) ? &session : nullptr;
++        };
++
++        auto *firstSession = prepareSession(firstDiagram, QStringLiteral("1"));
++        auto *secondSession = prepareSession(secondDiagram, QStringLiteral("2"));
++        QVERIFY(firstSession);
++        QVERIFY(secondSession);
++
++        QSqlQuery query(project.dataBase()->database());
++        QVERIFY2(query.exec(QStringLiteral(
++            "CREATE TRIGGER electrocad_reject_multi_folio "
++            "BEFORE INSERT ON foreign_block BEGIN "
++            "SELECT RAISE(FAIL, 'injected multi-folio persistence failure'); END")),
++            qPrintable(query.lastError().text()));
++
++        firstDiagram->undoStack().undo();
++        secondDiagram->undoStack().undo();
++        QVERIFY(firstSession->commandBridge()->hasPendingPersistence());
++        QVERIFY(secondSession->commandBridge()->hasPendingPersistence());
++
++        QString error;
++        QVERIFY(!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++            project, &error));
++        QVERIFY(!error.isEmpty());
++        QVERIFY(firstSession->commandBridge()->hasPendingPersistence());
++        QVERIFY(secondSession->commandBridge()->hasPendingPersistence());
++
++        QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_multi_folio")));
++        QVERIFY2(electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++                     project, &error), qPrintable(error));
++        QVERIFY(!firstSession->commandBridge()->hasPendingPersistence());
++        QVERIFY(!secondSession->commandBridge()->hasPendingPersistence());
++        QVERIFY(firstSession->editor().assignments().isEmpty());
++        QVERIFY(secondSession->editor().assignments().isEmpty());
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 2);
++        for (Diagram *diagram : diagrams) {
++            QVERIFY(diagram);
++            auto &session =
++                electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
++            QVERIFY(session.assignmentsLoaded());
++            QVERIFY(session.editor().assignments().isEmpty());
++        }
++    }
++}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
