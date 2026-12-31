@@ -11,6 +11,7 @@
 #include <memory>
 
 class Diagram;
+class QETProject;
 
 namespace electrocad {
 
@@ -24,6 +25,10 @@ namespace electrocad {
 class CircuitAssignmentDocumentSession final : public QObject {
 public:
     static CircuitAssignmentDocumentSession &forDiagram(Diagram &diagram);
+
+    // Retry every pending circuit-assignment snapshot before the owning project closes.
+    // Returns false while any snapshot is still not safely persisted.
+    static bool flushPendingPersistence(QETProject &project, QString *error = nullptr);
 
     CircuitAssignmentDocumentSession(const CircuitAssignmentDocumentSession &) = delete;
     CircuitAssignmentDocumentSession &operator=(const CircuitAssignmentDocumentSession &) = delete;

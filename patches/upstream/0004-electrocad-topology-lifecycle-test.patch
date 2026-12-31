@@ -1,16 +1,3 @@
-diff --git a/tests/qttest/CMakeLists.txt b/tests/qttest/CMakeLists.txt
---- a/tests/qttest/CMakeLists.txt
-+++ b/tests/qttest/CMakeLists.txt
-@@ -135,0 +135,8 @@
-+add_executable(tst_electrocad_topology_lifecycle
-+  tst_electrocad_topology_lifecycle.cpp
-+  tst_electrocad_topology_lifecycle.h)
-+add_test(NAME tst_electrocad_topology_lifecycle COMMAND tst_electrocad_topology_lifecycle)
-+set_tests_properties(tst_electrocad_topology_lifecycle PROPERTIES
-+  ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-+target_include_directories(tst_electrocad_topology_lifecycle PRIVATE ${QET_DIR}/sources)
-+target_link_libraries(tst_electrocad_topology_lifecycle PRIVATE qelectrotech_objects Qt::Test)
-+
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
 new file mode 100644
 --- /dev/null
@@ -73,6 +60,7 @@ new file mode 100644
 +
 +#include "diagram.h"
 +#include "dataBase/projectdatabase.h"
++#include <properties/potentialtypes.h>
 +#include "qetproject.h"
 +#include "qetresult.h"
 +#include "ElementsCollection/elementslocation.h"
