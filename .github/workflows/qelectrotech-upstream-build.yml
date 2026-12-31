@@ -176,7 +176,7 @@ jobs:
               if source.count(include) > 1:
                   raise SystemExit("Duplicate native potential projection include")
               if include not in source:
-                  source = source.replace(anchor_include, anchor_include + "\\n" + include, 1)
+                  source = source.replace(anchor_include, anchor_include + "\n" + include, 1)
                   target.write_text(source, encoding="utf-8")
           PY
               fi
