@@ -160,10 +160,12 @@ Estado: **núcleo de cálculo e armazenamento de revisões integrados; interface
 Uma fase só é concluída quando todos os critérios aplicáveis têm implementação real, testes reproduzíveis, documentação e revisão de licenças. Itens por validar permanecem abertos.
 
 
-## Atualização de validação — 2026-12-31 (PRs #159 e #160)
+## Atualização de validação — 2026-12-31 (PRs #159, #160 e #164)
 
-- [x] Repetir a substituição da mesma definição de símbolo embebida antes de guardar/reabrir o projeto, confirmando a preservação dos UUIDs originais dos terminais e dos endpoints reais dos condutores (PR #159, integrada no commit `e70645941d7ae550fdadd8d2de355808ad605f70`; CI Windows x64 da PR verde). A validação pós-merge da `main` está em execução no run `53023003565`.
-- [x] Exercitar o retry de persistência pendente em dois fólios/sessões: falha SQLite injetada durante Undo, estado pendente mantido em ambas as sessões, retry após remover a falha, gravação e reabertura com estado verificado (PR #160, integrada no commit `3f27dd8e6b80c0172322c6e7c9ecbadd86a8b5cc`; CI Windows x64 da PR verde, run `53010042545`).
-- A issue #72 permanece aberta: faltam os restantes caminhos de encerramento/remoção de folhas e shutdown global com persistência pendente.
-- A issue #77 permanece aberta: faltam cenários de terminais coincidentes/múltiplas ocorrências, UUIDs duplicados/malformados no fluxo real de substituição, alterações de geometria/orientação/ordem ambíguas e fixtures com proveniência.
-- A CI pós-merge da `main` para o commit `3f27dd8e6b80c0172322c6e7c9ecbadd86a8b5cc` está em execução (integração Windows x64 run `53028973287`; inventário de proveniência run `53028973195`).
+- [ ] Substituição repetida da mesma definição de símbolo embebida antes de guardar/reabrir o projeto (PR #159, commit `e70645941d7ae550fdadd8d2de355808ad605f70`): a CI verde run `53009749757` **não aplicou o patch 0024**, pelo que este cenário ainda não está validado.
+- [ ] Retry de persistência pendente em dois fólios/sessões (PR #160, commit `3f27dd8e6b80c0172322c6e7c9ecbadd86a8b5cc`): a CI verde run `53010042545` **não aplicou o patch 0025**, pelo que este cenário ainda não está validado.
+- [ ] Múltiplos comandos nativos por fólio (adicionar, atualizar, undo/redo e retry após falha SQLite; PR #163, patch 0026): a CI anterior não aplicou o patch 0026; aguarda validação consolidada.
+- **PR #164** corrige a workflow para aplicar explicitamente os patches 0024, 0025 e 0026 e verificar os testes/asserções. O head `2fd7564cbd028cea92cfc2a6851719a7733e12b5` falhou na aplicação do patch 0024. A inserção foi reformulada sem contexto no commit `f2178bfc1e02fe5860959c3fc897ad6b79b0192e`; CI Windows x64 run `53058034970` está em execução. Nenhum dos três testes será marcado como validado até a aplicação, compilação, execução e conclusão integral da pipeline.
+- A issue #72 permanece aberta: para além da validação dos patches 0025/0026, faltam os restantes caminhos de encerramento/remoção de folhas e shutdown global com persistência pendente.
+- A issue #77 permanece aberta: para além da validação do patch 0024, faltam cenários de terminais coincidentes/múltiplas ocorrências, UUIDs duplicados/malformados no fluxo real de substituição, alterações de geometria/orientação/ordem ambíguas e fixtures com proveniência.
+- A CI pós-merge da main anterior (run `53028973287`) não substitui a execução dos patches 0024–0026, porque estes não estavam incluídos na workflow dessa execução.
