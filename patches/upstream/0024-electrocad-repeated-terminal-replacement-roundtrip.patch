@@ -1,0 +1,52 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -681,6 +681,39 @@ void TestElectroCadTopologyLifecycle::replacementDefinitionsPreserveRealConducto
+         QVERIFY(collection->addElementDefinition(
+             QStringLiteral("import"), targetName,
+             replacementElement.firstChildElement(QStringLiteral("definition"))));
+
++        // Repeat the embedded-library replacement before saving. This second
++        // revision supplies fresh UUIDs again but keeps the already-migrated
++        // terminal geometry; identity must survive every replacement, not
++        // only the first migration from the original definition.
++        const QDomElement firstReplacement = collection->element(targetPath);
++        QVERIFY(!firstReplacement.isNull());
++        QDomDocument repeatedReplacementDocument;
++        QDomElement repeatedReplacementElement =
++            repeatedReplacementDocument.createElement(QStringLiteral("element"));
++        repeatedReplacementElement.setAttribute(
++            QStringLiteral("name"), targetName + QStringLiteral(".elmt"));
++        QDomDocument repeatedDefinition;
++        const QString repeatedXml = QStringLiteral(
++            "<definition type=\"element\" link_type=\"simple\" uuid=\"%1\" "
++            "width=\"60\" height=\"40\" hotspot_x=\"10\" hotspot_y=\"20\">"
++            "<names><name lang=\"en\">Replacement lifecycle test repeated</name></names>"
++            "<description><line x1=\"0\" y1=\"-10\" x2=\"30\" y2=\"10\"/>"
++            "<terminal x=\"10\" y=\"-20\" orientation=\"n\" uuid=\"%2\"/>"
++            "<terminal x=\"0\" y=\"20\" orientation=\"s\" uuid=\"%3\"/>"
++            "</description></definition>")
++            .arg(QUuid::createUuid().toString(),
++                 QStringLiteral("{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}"),
++                 QStringLiteral("{cccccccc-cccc-4ccc-8ccc-cccccccccccc}"));
++        QVERIFY(repeatedDefinition.setContent(repeatedXml));
++        repeatedReplacementElement.appendChild(
++            repeatedDefinition.documentElement().cloneNode(true));
++        TerminalUuids::keep(firstReplacement, repeatedReplacementElement);
++        const QDomElement repeatedDescription =
++            repeatedReplacementElement.firstChildElement(QStringLiteral("definition"))
++                .firstChildElement(QStringLiteral("description"));
++        const QDomElement repeatedFirst =
++            repeatedDescription.firstChildElement(QStringLiteral("terminal"));
++        const QDomElement repeatedSecond =
++            repeatedFirst.nextSiblingElement(QStringLiteral("terminal"));
++        QCOMPARE(repeatedFirst.attribute(QStringLiteral("uuid")), targetFirst);
++        QCOMPARE(repeatedSecond.attribute(QStringLiteral("uuid")), targetSecond);
++        QVERIFY(collection->removeElement(targetPath));
++        QVERIFY(collection->addElementDefinition(
++            QStringLiteral("import"), targetName,
++            repeatedReplacementElement.firstChildElement(QStringLiteral("definition"))));
+
+         project.setFilePath(projectPath);
+         const QETResult writeResult = project.write();
+         QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
