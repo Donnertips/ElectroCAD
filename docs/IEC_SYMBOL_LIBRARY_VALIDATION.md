@@ -84,6 +84,7 @@ A biblioteca IEC só pode ser considerada validada para uma versão concreta qua
 ## Relação com a Fase 1
 
 Esta especificação cria os critérios de aceitação para a biblioteca IEC. A implementação do manifesto, a auditoria símbolo a símbolo, a verificação de licenças e a cobertura de testes continuam pendentes até serem entregues e validadas. Não fecha o item da biblioteca IEC no roadmap.
+
 ## Auditoria documental da coleção QET fixada — 2026-12-31
 
 Foi consultada diretamente a árvore Git do submódulo `elements` no commit fixado `661f5e9ce5caa76277cafd3ebf0e0320fc4af229`, correspondente ao repositório [qelectrotech-elements](https://github.com/qelectrotech/qelectrotech-elements).
@@ -96,12 +97,32 @@ Foi consultada diretamente a árvore Git do submódulo `elements` no commit fixa
 
 Esta verificação confirma a proveniência e as condições gerais da coleção QET fixada. Não é uma auditoria símbolo a símbolo: não foram verificados individualmente os terminais, geometria, função, referências normativas, variantes ou hashes de cada elemento. Também não foi demonstrado que todos os elementos da pasta `10_electric/` correspondem a símbolos IEC. Por isso, a coleção QET não deve ser apresentada como biblioteca IEC validada.
 
-### Próximo entregável técnico
+### Inventário reproduzível QET
 
-Criar um manifesto de inventário reproduzível sobre o submódulo fixado, com caminho, hash SHA-256, categoria, estado de revisão e proveniência/licença herdada. Separar explicitamente:
-- elementos QET de origem, cuja licença permite integração em esquemas;
-- símbolos originais ElectroCAD, com autoria interna e registo próprio;
-- símbolos de fabricantes, sujeitos às respetivas permissões;
-- conteúdo normativo IEC, apenas quando exista evidência adequada de acesso e direitos.
+O PR #156 adicionou o gerador `ci/audit_element_library.py`, testes automatizados e o workflow `.github/workflows/qet-element-inventory.yml`. O inventário é calculado sobre o commit fixado acima, e cada registo contém caminho, SHA-256, categoria, estado inicial `draft`, nomes/locales, quantidade e UUIDs de terminais, metadados declarados de autor/licença e estado de parsing XML.
 
-A aprovação para distribuição deve continuar a ser atribuída por símbolo, nunca por extensão da licença da coleção inteira.
+A execução de CI do inventário encontrou **9 028 elementos**, **9 028 XML válidos**, **0 erros de parsing** e **45 185 terminais**; os **3 testes** do gerador passaram. O relatório declara explicitamente `iec_conformity: not_assessed` e `redistribution_approval: not_assessed_per_element`. Este artefacto torna a auditoria rastreável, mas não valida tecnicamente nem juridicamente cada símbolo.
+
+## Fonte de referência Siemens / Capital X Panel Designer
+
+Em 2026-12-31 foi acrescentada como referência externa o catálogo [IEC Symbols — Capital X Panel Designer](https://symbols.radicasoftware.com/225/iec-symbols), disponibilizado pela plataforma Capital X Panel Designer, associada à Siemens. O catálogo é útil como referência de nomenclatura, famílias funcionais e comparação visual de símbolos elétricos (por exemplo, proteção, seccionamento, contactores, relés, motores, transformadores, PLC, sensores, botões e bornes).
+
+**Classificação da fonte no ElectroCAD:**
+- Tipo: catálogo externo de referência técnica/visual.
+- Finalidade autorizada neste projeto: consultar a organização, comparar representações e identificar lacunas na biblioteca própria.
+- Proveniência de ficheiros individuais: não recolhida nem arquivada.
+- Licença de incorporação/redistribuição dos ficheiros: **não verificada**.
+- Estado de conformidade IEC de qualquer símbolo copiado: **não avaliado**.
+- Estado de integração de ativos Siemens/Radica no instalador: **não autorizado / não incluído** até existir evidência expressa dos direitos aplicáveis.
+
+A descrição pública do catálogo e a disponibilização de formatos de exportação não são, por si só, uma licença para redistribuir os ficheiros em software de terceiros. Assim, o ElectroCAD usará o catálogo como referência para desenvolver símbolos originais, com geometria e semântica próprias, ou só incorporará ficheiros de origem se os termos/licença aplicáveis autorizarem expressamente esse uso e distribuição.
+
+A referência Siemens/Radica não substitui a verificação contra a edição aplicável da IEC 60617. Uma designação comercial ou a presença num catálogo apresentado como IEC não constitui, isoladamente, prova de conformidade normativa.
+
+## Próximos entregáveis técnicos
+
+1. Acrescentar ao inventário um registo separado para cada fonte externa consultada, sem misturar referências visuais com ativos redistribuíveis.
+2. Selecionar um conjunto inicial de símbolos prioritários (proteções, contactores, relés, motores, transformadores, PLC, sensores, botões e bornes).
+3. Criar desenhos originais ElectroCAD para os símbolos cuja origem/licença não autorize redistribuição, com IDs de terminal estáveis e semântica elétrica explícita.
+4. Rever cada símbolo contra documentação normativa aplicável e registar a edição/figura apenas quando efetivamente consultada.
+5. Manter a biblioteca e os respetivos relatórios com estados distintos para revisão técnica, licença e aprovação para distribuição.
