@@ -167,30 +167,7 @@ jobs:
           snippet = snippet_path.read_text(encoding="utf-8")
           target.write_text(source.replace(anchor, snippet + anchor, 1), encoding="utf-8")
           snippet_path.unlink()
-          if patch_path.name == "0021-electrocad-project-close-persistence-guard.patch":
-              includes = [
-                  "#include <QTimer>",
-                  "#include <QApplication>",
-                  "#include <QCloseEvent>",
-                  "#include <QMessageBox>",
-                  "#include <QSqlQuery>",
-                  '#include "projectview.h"',
-              ]
-              anchor_include = '#include "qetproject.h"'
-              source = target.read_text(encoding="utf-8")
-              if source.count(anchor_include) != 1:
-                  raise SystemExit("Expected one qetproject include anchor")
-              missing = []
-              for include in includes:
-                  if source.count(include) > 1:
-                      raise SystemExit(f"Duplicate include: {include}")
-                  if include not in source:
-                      missing.append(include)
-              if missing:
-                  source = source.replace(
-                      anchor_include, anchor_include + "\n" + "\n".join(missing), 1)
-                  target.write_text(source, encoding="utf-8")
-          PY
+                    PY
               fi
               if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
                 python - "$patch_file" <<'PY'
