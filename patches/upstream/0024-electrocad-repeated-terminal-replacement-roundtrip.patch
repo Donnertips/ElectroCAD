@@ -1,11 +1,7 @@
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -681,8 +681,48 @@ void TestElectroCadTopologyLifecycle::replacementDefinitionsPreserveRealConducto
-         QVERIFY(collection->addElementDefinition(
-             QStringLiteral("import"), targetName,
-             replacementElement.firstChildElement(QStringLiteral("definition"))));
- 
+@@ -684,0 +685,40 @@
 +        // Repeat the embedded-library replacement before saving. This second
 +        // revision supplies fresh UUIDs again but keeps the already-migrated
 +        // terminal geometry; identity must survive every replacement, not
@@ -46,7 +42,3 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(collection->addElementDefinition(
 +            QStringLiteral("import"), targetName,
 +            repeatedReplacementElement.firstChildElement(QStringLiteral("definition"))));
- 
-         project.setFilePath(projectPath);
-         const QETResult writeResult = project.write();
-         QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
