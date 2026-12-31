@@ -103,6 +103,19 @@ def build_inventory(elements_root: Path, source_revision: str, collection_licens
             "commit": source_revision,
             "collection_license": license_record,
         },
+        "external_references": [
+            {
+                "id": "siemens-capital-x-iec-symbols",
+                "name": "IEC Symbols — Capital X Panel Designer",
+                "publisher": "Capital X Panel Designer / Siemens",
+                "uri": "https://symbols.radicasoftware.com/225/iec-symbols",
+                "reference_type": "technical_and_visual_catalogue",
+                "purpose": "Compare symbol families, terminology and visual conventions; identify gaps for original ElectroCAD symbols.",
+                "redistribution_permission": "not_verified",
+                "assets_included": False,
+                "iec_conformity_of_copied_assets": "not_assessed",
+            }
+        ],
         "assessment": {
             "iec_conformity": "not_assessed",
             "redistribution_approval": "not_assessed_per_element",
