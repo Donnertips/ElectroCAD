@@ -1,7 +1,7 @@
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -744,7 +744,11 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
+@@ -720,7 +720,11 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
              assignment.cable.grouped_circuits = 1;
              assignment.protection.id = assignment.protection_id;
              assignment.protection.rated_current_a = 16.0;
@@ -13,7 +13,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            revisedAssignment.load.power_w = 3300.0;
 +            return session.commandBridge()->update(revisedAssignment) ? &session : nullptr;
          };
-@@ -763,8 +767,10 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
+@@ -735,8 +739,10 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
              "SELECT RAISE(FAIL, 'injected multi-folio persistence failure'); END")),
              qPrintable(query.lastError().text()));
  
@@ -24,7 +24,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
          QVERIFY(firstSession->commandBridge()->hasPendingPersistence());
          QVERIFY(secondSession->commandBridge()->hasPendingPersistence());
  
-@@ -785,6 +791,19 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
+@@ -752,6 +758,19 @@ void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmen
          QVERIFY(!secondSession->commandBridge()->hasPendingPersistence());
          QVERIFY(firstSession->editor().assignments().isEmpty());
          QVERIFY(secondSession->editor().assignments().isEmpty());
