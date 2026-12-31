@@ -1,0 +1,75 @@
+name: QET element provenance inventory
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Audit pinned QET element collection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ElectroCAD
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned QElectroTech source and elements submodule
+        uses: actions/checkout@v4
+        with:
+          repository: qelectrotech/qelectrotech-source-mirror
+          ref: b49ce16c42b99e458e38935f39b919d56582e54e
+          path: upstream
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify pinned element collection
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="661f5e9ce5caa76277cafd3ebf0e0320fc4af229"
+          actual="$(git -C upstream/elements rev-parse HEAD)"
+          test "$actual" = "$expected"
+          test -s upstream/ELEMENTS.LICENSE
+          echo "Verified QET elements commit: $actual"
+
+      - name: Test inventory generator
+        run: python -m unittest discover -s tests -p 'test_audit_element_library.py' -v
+
+      - name: Generate per-element inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python ci/audit_element_library.py \
+            --root upstream/elements \
+            --source-revision "$(git -C upstream/elements rev-parse HEAD)" \
+            --collection-license upstream/ELEMENTS.LICENSE \
+            --output qet-elements-inventory.json
+          python -m json.tool qet-elements-inventory.json > /dev/null
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("qet-elements-inventory.json").read_text(encoding="utf-8"))
+          assert report["summary"]["element_count"] > 0
+          assert report["assessment"]["iec_conformity"] == "not_assessed"
+          assert report["assessment"]["redistribution_approval"] == "not_assessed_per_element"
+          print(json.dumps(report["summary"], indent=2))
+          PY
+
+      - name: Upload QET element inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: qet-elements-provenance-inventory
+          path: qet-elements-inventory.json
+          if-no-files-found: error
+          retention-days: 30
