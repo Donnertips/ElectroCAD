@@ -378,6 +378,9 @@ jobs:
             grep -q 'catalogFromAssignments' "$GITHUB_WORKSPACE/src/electrocad/designreport.cpp"
             grep -q 'documentSessionOwnsEditorAndDialog' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'projectCloseChecksPendingCircuitAssignmentPersistence' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'nativePotentialProjectionUsesQetGroupsAndExplicitWireTypes' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'potentialprojection.h' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'replacementDefinitionsPreserveRealConductorEndpointsAfterReopen' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'flushPendingPersistence' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdocumentsession.cpp"
             grep -q 'electrocad-model' sources/diagram.cpp
             grep -q 'buildModel' sources/diagram.cpp
