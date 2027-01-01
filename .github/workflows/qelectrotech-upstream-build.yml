@@ -375,6 +375,7 @@ jobs:
             grep -q 'SAVEPOINT electrocad_foreign_blocks' sources/dataBase/projectdatabase.cpp
             grep -q 'foreignBlockPersistenceFailureIsAtomic' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'replacementRepairsDuplicateAndMalformedTerminalUuidsPreservingEndpointsAfterReopen' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'removedFolioRetainsPendingPersistenceUntilReattachedAndRetried' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'return diagram->project()->dataBase()->storeForeignBlocks(owner, blocks);' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdocumentstore.cpp"
             grep -q 'CircuitAssignmentDialog' sources/qetdiagrameditor.cpp
             grep -q 'Gestão de circuitos' sources/qetdiagrameditor.cpp
