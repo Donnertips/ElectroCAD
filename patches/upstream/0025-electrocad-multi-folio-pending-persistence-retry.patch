@@ -6,7 +6,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst
 diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 --- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
 +++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
-@@ -0,0 +1,118 @@
+@@ -1,1 +1,119 @@
 +void TestElectroCadTopologyLifecycle::multipleFoliosRetryPendingCircuitAssignmentPersistence()
 +{
 +    QTemporaryDir temporaryDirectory;
@@ -125,3 +125,4 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        }
 +    }
 +}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
