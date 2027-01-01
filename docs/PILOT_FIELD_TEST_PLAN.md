@@ -25,7 +25,7 @@ Permitir o primeiro teste interno do pacote Windows x64 ElectroCAD/QElectroTech 
 
 1. Usar Windows 10/11 x64 atualizado.
 2. Descarregar o artefacto `ElectroCAD-Windows-x64-preview` da execução Windows x64 que tenha concluído com sucesso.
-3. Extrair todo o ZIP para uma pasta local com permissões de escrita (por exemplo, `C:\\ElectroCAD-Pilot`). Não executar diretamente dentro do ZIP.
+3. Extrair todo o ZIP para uma pasta local com permissões de escrita (por exemplo, `C:\ElectroCAD-Pilot`). Não executar diretamente dentro do ZIP.
 4. Não misturar ficheiros de builds diferentes na mesma pasta.
 5. Manter os projetos piloto numa pasta separada e fazer cópia do ficheiro antes de cada ensaio importante.
 6. Iniciar `qelectrotech.exe`. Se o Windows apresentar um aviso de segurança, confirmar a origem do artefacto no repositório antes de permitir a execução.
