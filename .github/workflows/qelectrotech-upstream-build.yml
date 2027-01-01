@@ -232,7 +232,7 @@ jobs:
               else
                 echo "No patch hunks remain in $patch_name; lifecycle test code was extracted and will be inserted by its stable anchor."
               fi
-              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
+              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" || "$patch_name" == "0028-electrocad-repair-invalid-terminal-uuids-in-real-replacement.patch" ]]; then
                 python - "$patch_file" <<'PY'
           from pathlib import Path
           import sys
