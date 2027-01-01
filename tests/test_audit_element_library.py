@@ -22,8 +22,8 @@ class AuditElementLibraryTests(unittest.TestCase):
   <names><name lang="en">Switch</name><name lang="pt">Interruptor</name></names>
   <informations><author>QET contributor</author><license>CC-BY-3.0</license></informations>
   <terminals>
-    <terminal uuid="terminal-a" x="0" y="0"/>
-    <terminal uuid="terminal-b" x="10" y="0"/>
+    <terminal uuid="{11111111-1111-4111-8111-111111111111}" x="0" y="0"/>
+    <terminal uuid="{22222222-2222-4222-8222-222222222222}" x="10" y="0"/>
   </terminals>
 </element>
 """,
@@ -46,7 +46,9 @@ class AuditElementLibraryTests(unittest.TestCase):
             (self.root / first["path"]).read_bytes()
         ).hexdigest())
         self.assertEqual(first["terminal_count"], 2)
-        self.assertEqual(first["terminal_uuids"], ["terminal-a", "terminal-b"])
+        self.assertEqual(first["terminal_uuid_audit"]["valid_unique_count"], 2)
+        self.assertEqual(first["terminal_uuid_audit"]["issues"], [])
+        self.assertEqual(first["terminal_uuids"], ["{11111111-1111-4111-8111-111111111111}", "{22222222-2222-4222-8222-222222222222}"])
         self.assertEqual(first["author_metadata"], "QET contributor")
         self.assertEqual(first["license_metadata"], "CC-BY-3.0")
         self.assertEqual(
@@ -75,6 +77,29 @@ class AuditElementLibraryTests(unittest.TestCase):
             first["source"]["collection_license"]["sha256"],
             hashlib.sha256(self.license.read_bytes()).hexdigest(),
         )
+
+    def test_inventory_reports_missing_malformed_and_duplicate_terminal_uuids(self):
+        path = self.root / "10_electric" / "switches" / "switch.elmt"
+        path.write_text(
+            """<element><terminals>
+              <terminal uuid="{11111111-1111-4111-8111-111111111111}" x="0" y="0"/>
+              <terminal uuid="{11111111-1111-4111-8111-111111111111}" x="10" y="0"/>
+              <terminal uuid="not-a-uuid" x="20" y="0"/>
+              <terminal x="30" y="0"/>
+            </terminals></element>""",
+            encoding="utf-8",
+        )
+        result = build_inventory(self.root, "a" * 40, self.license)
+        record = result["elements"][0]
+        audit = record["terminal_uuid_audit"]
+        self.assertEqual(audit["duplicate_count"], 1)
+        self.assertEqual(audit["malformed_count"], 1)
+        self.assertEqual(audit["missing_count"], 1)
+        self.assertEqual([item["status"] for item in audit["issues"]],
+                         ["duplicate", "malformed", "missing"])
+        self.assertEqual(result["summary"]["terminal_uuid_duplicate_count"], 1)
+        self.assertEqual(result["summary"]["terminal_uuid_malformed_count"], 1)
+        self.assertEqual(result["summary"]["terminal_uuid_missing_count"], 1)
 
     def test_external_catalogue_is_reference_only_and_not_redistributable(self):
         result = build_inventory(self.root, "a" * 40, self.license)

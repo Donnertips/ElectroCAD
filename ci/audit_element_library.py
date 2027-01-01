@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import xml.etree.ElementTree as ET
+import uuid
 from pathlib import Path
 
 
@@ -68,6 +69,29 @@ def inspect_element(path: Path, root: Path) -> dict:
         value for node in terminals
         if (value := (node.attrib.get("uuid") or "").strip())
     )
+    seen_terminal_uuids: set[str] = set()
+    terminal_uuid_issues = []
+    for index, node in enumerate(terminals):
+        value = (node.attrib.get("uuid") or "").strip()
+        if not value:
+            terminal_uuid_issues.append({"index": index, "status": "missing"})
+            continue
+        try:
+            canonical_uuid = str(uuid.UUID(value.strip("{}"))).lower()
+        except (ValueError, AttributeError):
+            terminal_uuid_issues.append({"index": index, "status": "malformed", "value": value})
+            continue
+        if canonical_uuid in seen_terminal_uuids:
+            terminal_uuid_issues.append({"index": index, "status": "duplicate", "value": value})
+        else:
+            seen_terminal_uuids.add(canonical_uuid)
+    record["terminal_uuid_audit"] = {
+        "valid_unique_count": len(seen_terminal_uuids),
+        "missing_count": sum(item["status"] == "missing" for item in terminal_uuid_issues),
+        "malformed_count": sum(item["status"] == "malformed" for item in terminal_uuid_issues),
+        "duplicate_count": sum(item["status"] == "duplicate" for item in terminal_uuid_issues),
+        "issues": terminal_uuid_issues,
+    }
     record["author_metadata"] = first_text(tree, {"author"})
     record["license_metadata"] = first_text(tree, {"license"})
     return record
@@ -129,6 +153,9 @@ def build_inventory(elements_root: Path, source_revision: str, collection_licens
             "xml_valid_count": sum(item["xml_status"] == "valid" for item in records),
             "xml_parse_error_count": sum(item["xml_status"] == "parse_error" for item in records),
             "terminal_count": sum(item["terminal_count"] for item in records),
+            "terminal_uuid_missing_count": sum(item.get("terminal_uuid_audit", {}).get("missing_count", 0) for item in records),
+            "terminal_uuid_malformed_count": sum(item.get("terminal_uuid_audit", {}).get("malformed_count", 0) for item in records),
+            "terminal_uuid_duplicate_count": sum(item.get("terminal_uuid_audit", {}).get("duplicate_count", 0) for item in records),
         },
         "elements": records,
     }
