@@ -7,7 +7,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
              assignment.protection.rated_current_a = 16.0;
 -            return session.commandBridge()->add(assignment) ? &session : nullptr;
 +            if (!session.commandBridge()->add(assignment)) {
-+                return nullptr;
++                return static_cast<electrocad::CircuitAssignmentDocumentSession *>(nullptr);
 +            }
 +            auto revisedAssignment = assignment;
 +            revisedAssignment.load.power_w = 3300.0;
