@@ -35,6 +35,7 @@ Esta pré-visualização permite testar o motor de desenho integrado. Ainda não
 - [Política de branches, versões e releases](docs/RELEASE_POLICY.md)
 - [Avisos de terceiros e licenças](THIRD_PARTY_NOTICES.md)
 - [Ambiente Windows](build-windows/README.md)
+- [Plano de teste piloto no terreno — 4 de janeiro de 2027](docs/PILOT_FIELD_TEST_PLAN.md)
 
 ## Princípios
 
