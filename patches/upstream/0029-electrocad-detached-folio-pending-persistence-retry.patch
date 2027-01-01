@@ -68,7 +68,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        assignment.protection.id = assignment.protection_id;
 +        assignment.protection.rated_current_a = 16.0;
 +        QVERIFY(session.commandBridge()->add(assignment));
-
++
 +        QSqlQuery query(project.dataBase()->database());
 +        QVERIFY2(query.exec(QStringLiteral(
 +            "CREATE TRIGGER electrocad_reject_detached_folio "
@@ -77,12 +77,12 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            qPrintable(query.lastError().text()));
 +        diagram->undoStack().undo();
 +        QVERIFY(session.commandBridge()->hasPendingPersistence());
-
++
 +        // QET removes a folio through the project-level native undo stack.
 +        project.undoStack()->push(new RemoveDiagramCommand(&project, diagram));
 +        QCOMPARE(project.diagrams().size(), 0);
 +        QVERIFY(session.commandBridge()->hasPendingPersistence());
-
++
 +        // A detached folio is still part of this project's live undo lifecycle.
 +        // The project-wide flush must refuse to report success while its snapshot
 +        // remains pending, even though project.diagrams() is empty.
@@ -91,7 +91,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            project, &error));
 +        QVERIFY(!error.isEmpty());
 +        QVERIFY(session.commandBridge()->hasPendingPersistence());
-
++
 +        // Undo reattaches the same Diagram and its session; retry then sees
 +        // the pending snapshot and refuses while SQLite still rejects writes.
 +        project.undoStack()->undo();
@@ -101,18 +101,18 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +            project, &error));
 +        QVERIFY(!error.isEmpty());
 +        QVERIFY(session.commandBridge()->hasPendingPersistence());
-
++
 +        QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_detached_folio")));
 +        QVERIFY2(electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
 +                     project, &error), qPrintable(error));
 +        QVERIFY(!session.commandBridge()->hasPendingPersistence());
 +        QVERIFY(session.editor().assignments().isEmpty());
-
++
 +        project.setFilePath(projectPath);
 +        const QETResult writeResult = project.write();
 +        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
 +    }
-
++
 +    {
 +        QETProject reopened(projectPath);
 +        QCOMPARE(reopened.state(), QETProject::Ok);
