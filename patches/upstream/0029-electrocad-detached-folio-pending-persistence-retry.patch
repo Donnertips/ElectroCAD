@@ -36,7 +36,7 @@ diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/t
 +        QVERIFY(!protection->terminals().isEmpty());
 +        QVERIFY(!load->terminals().isEmpty());
 +        diagram->addItem(new Conductor(protection->terminals().first(),
-+                                       load->terminals().first())));
++                                       load->terminals().first()));
 +
 +        auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
 +        QVERIFY(session.assignmentsLoaded());
