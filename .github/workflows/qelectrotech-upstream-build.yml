@@ -112,7 +112,7 @@ jobs:
           {
             set -ex
             cd "$GITHUB_WORKSPACE/upstream"
-            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0021-electrocad-repair-duplicate-terminal-uuids.patch 0021-electrocad-project-close-persistence-guard.patch 0022-electrocad-native-potential-projection-test.patch 0023-electrocad-terminal-replacement-endpoint-roundtrip.patch 0024-electrocad-repeated-terminal-replacement-roundtrip.patch 0025-electrocad-multi-folio-pending-persistence-retry.patch 0026-electrocad-multi-command-persistence-retry.patch 0027-electrocad-coincident-terminal-endpoint-roundtrip.patch; do
+            for patch_name in 0001-electrocad-diagram-topology.patch 0002-electrocad-persist-model.patch 0003-electrocad-uuid-roundtrip-test.patch 0004-electrocad-topology-lifecycle-test.patch 0005-electrocad-model-addressed-commands-test.patch 0006-electrocad-nonempty-project-roundtrip-test.patch 0007-electrocad-circuit-assignment-diagram-undo-test.patch 0008-electrocad-circuit-assignment-project-roundtrip-test.patch 0009-electrocad-circuit-assignment-ui.patch 0010-electrocad-session-ui-integration-test.patch 0011-electrocad-transactional-foreign-blocks.patch 0012-electrocad-light-dark-themes.patch 0013-electrocad-fix-windows-ninja-probe-target.patch 0015-electrocad-lazy-folio-parity-ignore-project-local-model-ids.patch 0016-electrocad-identification-persistence-roundtrip.patch 0017-electrocad-identification-project-lifecycle.patch 0018-electrocad-document-profile-editor.patch 0019-electrocad-empty-folio-persistence-test.patch 0020-electrocad-terminal-uuid-replacement-tests.patch 0021-electrocad-repair-duplicate-terminal-uuids.patch 0021-electrocad-project-close-persistence-guard.patch 0022-electrocad-native-potential-projection-test.patch 0023-electrocad-terminal-replacement-endpoint-roundtrip.patch 0024-electrocad-repeated-terminal-replacement-roundtrip.patch 0025-electrocad-multi-folio-pending-persistence-retry.patch 0026-electrocad-multi-command-persistence-retry.patch 0027-electrocad-coincident-terminal-endpoint-roundtrip.patch 0028-electrocad-repair-invalid-terminal-uuids-in-real-replacement.patch; do
               patch_file="$GITHUB_WORKSPACE/patches/upstream/$patch_name"
               if [[ "$patch_name" == "0005-electrocad-model-addressed-commands-test.patch" || "$patch_name" == "0007-electrocad-circuit-assignment-diagram-undo-test.patch" || "$patch_name" == "0008-electrocad-circuit-assignment-project-roundtrip-test.patch" || "$patch_name" == "0010-electrocad-session-ui-integration-test.patch" ]]; then
                 python - "$patch_file" <<'PY'
@@ -190,7 +190,7 @@ jobs:
                   target.write_text(source, encoding="utf-8")
           PY
               fi
-              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
+              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" || "$patch_name" == "0028-electrocad-repair-invalid-terminal-uuids-in-real-replacement.patch" ]]; then
                 python - "$patch_file" <<'PY'
           from pathlib import Path
           import re
@@ -232,7 +232,7 @@ jobs:
               else
                 echo "No patch hunks remain in $patch_name; lifecycle test code was extracted and will be inserted by its stable anchor."
               fi
-              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" ]]; then
+              if [[ "$patch_name" == "0021-electrocad-project-close-persistence-guard.patch" || "$patch_name" == "0022-electrocad-native-potential-projection-test.patch" || "$patch_name" == "0023-electrocad-terminal-replacement-endpoint-roundtrip.patch" || "$patch_name" == "0028-electrocad-repair-invalid-terminal-uuids-in-real-replacement.patch" ]]; then
                 python - "$patch_file" <<'PY'
           from pathlib import Path
           import sys
@@ -368,6 +368,7 @@ jobs:
             grep -q 'bool storeForeignBlocks' sources/dataBase/projectdatabase.h
             grep -q 'SAVEPOINT electrocad_foreign_blocks' sources/dataBase/projectdatabase.cpp
             grep -q 'foreignBlockPersistenceFailureIsAtomic' tests/qttest/tst_electrocad_topology_lifecycle.cpp
+            grep -q 'replacementRepairsDuplicateAndMalformedTerminalUuidsPreservingEndpointsAfterReopen' tests/qttest/tst_electrocad_topology_lifecycle.cpp
             grep -q 'return diagram->project()->dataBase()->storeForeignBlocks(owner, blocks);' "$GITHUB_WORKSPACE/src/electrocad/circuitassignmentdocumentstore.cpp"
             grep -q 'CircuitAssignmentDialog' sources/qetdiagrameditor.cpp
             grep -q 'Gestão de circuitos' sources/qetdiagrameditor.cpp
