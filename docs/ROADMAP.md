@@ -85,6 +85,14 @@ A integração do round-trip não vazio está validada pela suite da PR #94. O p
 - [ ] Issue #72: restantes caminhos de remoção/encerramento de folhas, shutdown global e apresentação inequívoca de persistência pendente.
 - [ ] Issue #77: terminais coincidentes/múltiplas ocorrências, UUIDs duplicados/malformados no fluxo real de substituição, casos ambíguos de geometria/orientação/ordem e round-trip de cada cenário.
 
+**Auditoria estrutural da coleção QET e round-trip de terminais (2027-01-01, PRs #166 e #167):**
+
+- [x] Validar substituição real de definições embebidas com terminais coincidentes: dois terminais de geometria/orientação coincidente em cada símbolo, dois condutores, UUIDs novos, guardar/fechar/reabrir e verificação de endpoints por ocorrência (PR #166; CI Windows x64 run `53129704274`).
+- [x] Auditar estruturalmente os UUIDs dos terminais da coleção QET fixada: 9.028 elementos XML válidos, 45.185 terminais, zero UUIDs em falta, malformados ou duplicados (PR #167; inventário run `53140027336`; 5/5 testes Python).
+- [x] CI Windows x64 da PR #167 run `53140027415`: build, testes upstream e ElectroCAD, instalação, smoke test isolado e auditoria recursiva de DLLs passaram.
+- [ ] A auditoria de UUIDs da coleção upstream não substitui a validação de projetos legados, nem cobre a substituição real com UUIDs duplicados/malformados; manter aberta a issue #77 até concluir estes cenários.
+- [ ] Issue #72: testar os caminhos de remoção de fólio e shutdown global com persistência pendente, incluindo o caso em que um fólio é removido do conjunto ativo antes da persistência ser resolvida.
+
 ## Fase 2 — Documentação e manuais
 
 - [x] Especificação funcional dos seis layouts documentais, com hierarquias próprias para orçamento comercial e documentos técnicos, regras de paginação, proveniência e critérios de aceitação: [DOCUMENT_LAYOUT_SPEC.md](DOCUMENT_LAYOUT_SPEC.md). A especificação não substitui a implementação nem os testes visuais dos PDFs.
