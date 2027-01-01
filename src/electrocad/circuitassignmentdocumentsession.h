@@ -7,6 +7,7 @@
 #include "qetdiagramtopology.h"
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <memory>
 
@@ -44,6 +45,7 @@ public:
 private:
     explicit CircuitAssignmentDocumentSession(Diagram &diagram);
 
+    QPointer<QETProject> m_project;
     QetDiagramTopology m_topology;
     CircuitAssignmentEditor m_editor;
     std::unique_ptr<CircuitAssignmentCommandBridge> m_command_bridge;
