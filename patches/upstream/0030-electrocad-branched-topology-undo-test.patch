@@ -1,0 +1,77 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -1,2 +1,3 @@
+     void removedFolioRetainsPendingPersistenceUntilReattachedAndRetried();
++    void branchingConductorGraphSplitsAndRejoinsThroughNativeUndoStack();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -500,1 +500,74 @@
++void TestElectroCadTopologyLifecycle::branchingConductorGraphSplitsAndRejoinsThroughNativeUndoStack()
++{
++    QETProject project;
++    Diagram *diagram = project.addNewDiagram();
++    QVERIFY(diagram);
++
++    Element *source = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_branch_source"));
++    Element *branchA = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_branch_a"));
++    Element *branchB = makeTopologyTestElement(
++        &project, QStringLiteral("electrocad_branch_b"));
++    QVERIFY(source);
++    QVERIFY(branchA);
++    QVERIFY(branchB);
++    diagram->addItem(source);
++    diagram->addItem(branchA);
++    diagram->addItem(branchB);
++
++    const auto reference = [](Element *element, Terminal *terminal) {
++        return electrocad::TerminalRef{
++            element->uuid().toString(QUuid::WithoutBraces).toStdString(),
++            terminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++    };
++    const auto sourceRef = reference(source, source->terminals().at(0));
++    const auto branchARef = reference(branchA, branchA->terminals().at(0));
++    const auto branchBRef = reference(branchB, branchB->terminals().at(0));
++
++    electrocad::QetDiagramTopology topology(*diagram);
++    electrocad::EditorCommandBridge bridge(*diagram, topology);
++    QCOMPARE(topology.model().terminals().size(), std::size_t(6));
++    QCOMPARE(topology.model().connections().size(), std::size_t(0));
++    QCOMPARE(topology.model().nets().size(), std::size_t(0));
++
++    // Two explicit conductors sharing a terminal form one branched net.
++    QCOMPARE(bridge.connectTerminals(sourceRef, branchARef),
++             electrocad::EditorCommandBridge::EditResult::Success);
++    QCOMPARE(bridge.connectTerminals(sourceRef, branchBRef),
++             electrocad::EditorCommandBridge::EditResult::Success);
++    QCOMPARE(topology.model().connections().size(), std::size_t(2));
++    QCOMPARE(topology.model().nets().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().begin()->second.terminals.size(), std::size_t(3));
++
++    // Removing one branch must split the graph projection without losing
++    // the other branch. The native QUndoStack remains the only history.
++    QCOMPARE(bridge.disconnectTerminals(sourceRef, branchARef),
++             electrocad::EditorCommandBridge::EditResult::Success);
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().begin()->second.terminals.size(), std::size_t(2));
++
++    diagram->undoStack().undo();
++    QCOMPARE(topology.model().connections().size(), std::size_t(2));
++    QCOMPARE(topology.model().nets().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().begin()->second.terminals.size(), std::size_t(3));
++
++    diagram->undoStack().redo();
++    QCOMPARE(topology.model().connections().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().size(), std::size_t(1));
++    QCOMPARE(topology.model().nets().begin()->second.terminals.size(), std::size_t(2));
++
++    // Undo/redo must preserve the stable terminal identities at both ends.
++    const auto &remaining = topology.model().connections().front();
++    QVERIFY((remaining.from == sourceRef && remaining.to == branchBRef)
++            || (remaining.from == branchBRef && remaining.to == sourceRef));
++}
