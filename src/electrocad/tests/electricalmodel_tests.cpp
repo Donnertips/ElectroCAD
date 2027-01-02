@@ -35,6 +35,49 @@ void testCanonicalJsonRoundTrip()
     require(restored.toJson() == original.toJson(), "serialize restored model canonically");
 }
 
+void testEquivalentGraphInsertionOrdersSerializeIdentically()
+{
+    const TerminalRef a{"Q1", "1"}, b{"Q1", "2"};
+    const TerminalRef c{"X1", "1"}, d{"X2", "1"};
+
+    ElectricalModel forward;
+    ElectricalModel reverse;
+    for (const TerminalRef &terminal : {a, b, c, d}) {
+        require(forward.registerTerminal(terminal), "forward register terminal");
+        require(reverse.registerTerminal(terminal), "reverse register terminal");
+    }
+
+    require(forward.connect(a, b) == ConnectionError::None,
+            "forward add first edge");
+    require(forward.connect(b, c) == ConnectionError::None,
+            "forward add second edge");
+    require(forward.connect(c, d) == ConnectionError::None,
+            "forward add third edge");
+
+    require(reverse.connect(d, c) == ConnectionError::None,
+            "reverse add third edge with reversed endpoints");
+    require(reverse.connect(c, b) == ConnectionError::None,
+            "reverse add second edge with reversed endpoints");
+    require(reverse.connect(b, a) == ConnectionError::None,
+            "reverse add first edge with reversed endpoints");
+
+    require(forward.createNet("NET-001"), "forward create net");
+    require(reverse.createNet("NET-001"), "reverse create net");
+    for (const TerminalRef &terminal : {a, b, c, d}) {
+        require(forward.assignTerminalToNet(terminal, "NET-001") == NetError::None,
+                "forward assign net member");
+    }
+    for (const TerminalRef &terminal : {d, c, b, a}) {
+        require(reverse.assignTerminalToNet(terminal, "NET-001") == NetError::None,
+                "reverse assign net member");
+    }
+
+    require(forward == reverse,
+            "equivalent graphs compare equal regardless of insertion order");
+    require(forward.toJson() == reverse.toJson(),
+            "equivalent graphs serialize to byte-equivalent canonical JSON");
+}
+
 void testMalformedJsonIsRejectedAtomically()
 {
     ElectricalModel valid;
@@ -100,6 +143,7 @@ void testMalformedJsonIsRejectedAtomically()
 int main()
 {
     testCanonicalJsonRoundTrip();
+    testEquivalentGraphInsertionOrdersSerializeIdentically();
     testMalformedJsonIsRejectedAtomically();
     ElectricalModel model;
     const TerminalRef a{"Q1", "1"}, b{"Q1", "2"}, c{"X1", "1"}, d{"X2", "1"};
