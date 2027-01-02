@@ -1,0 +1,127 @@
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.h b/tests/qttest/tst_electrocad_topology_lifecycle.h
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.h
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.h
+@@ -1,3 +1,4 @@
+     void replacementDefinitionsPreserveRealConductorEndpointsAfterReopen();
+     void replacementPreservesCoincidentTerminalEndpointOccurrencesAfterReopen();
+     void replacementRepairsDuplicateAndMalformedTerminalUuidsPreservingEndpointsAfterReopen();
++    void removedFolioRetainsPendingPersistenceUntilReattachedAndRetried();
+ };
+diff --git a/tests/qttest/tst_electrocad_topology_lifecycle.cpp b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+--- a/tests/qttest/tst_electrocad_topology_lifecycle.cpp
++++ b/tests/qttest/tst_electrocad_topology_lifecycle.cpp
+@@ -500,1 +500,112 @@
++void TestElectroCadTopologyLifecycle::removedFolioRetainsPendingPersistenceUntilReattachedAndRetried()
++{
++    QTemporaryDir temporaryDirectory;
++    QVERIFY(temporaryDirectory.isValid());
++    const QString projectPath =
++        temporaryDirectory.filePath(QStringLiteral("detached-folio-persistence.qet"));
++    QETProject::setBackupEnabled(false);
++
++    {
++        QETProject project;
++        Diagram *diagram = project.addNewDiagram();
++        QVERIFY(diagram);
++        Element *protection = makeTopologyTestElement(
++            &project, QStringLiteral("electrocad_detached_folio_protection"));
++        Element *load = makeTopologyTestElement(
++            &project, QStringLiteral("electrocad_detached_folio_load"));
++        QVERIFY(protection);
++        QVERIFY(load);
++        diagram->addItem(protection);
++        diagram->addItem(load);
++        protection->setPos(100, 100);
++        load->setPos(300, 100);
++        QVERIFY(!protection->terminals().isEmpty());
++        QVERIFY(!load->terminals().isEmpty());
++        diagram->addItem(new Conductor(protection->terminals().first(),
++                                       load->terminals().first()));
++
++        auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagram);
++        QVERIFY(session.assignmentsLoaded());
++        QVERIFY(session.commandBridge());
++        session.topology().refreshNow();
++        const auto terminalRef = [](Element *element, Terminal *terminal) {
++            return electrocad::TerminalRef{
++                element->uuid().toString(QUuid::WithoutBraces).toStdString(),
++                terminal->stableUuid().toString(QUuid::WithoutBraces).toStdString()};
++        };
++
++        electrocad::CircuitAssignment assignment;
++        assignment.circuit_id = QStringLiteral("DETACHED-1");
++        assignment.protection_id = QStringLiteral("QF-DETACHED");
++        assignment.protection_terminal =
++            terminalRef(protection, protection->terminals().first());
++        assignment.load_id = QStringLiteral("M-DETACHED");
++        assignment.load_terminal = terminalRef(load, load->terminals().first());
++        assignment.load.id = assignment.load_id;
++        assignment.load.power_w = 2200.0;
++        assignment.load.power_factor = 0.85;
++        assignment.load.efficiency = 0.90;
++        assignment.load.supply = electrocad::SupplySystem::ThreePhase400;
++        assignment.load.starting_factor = 1.0;
++        assignment.cable.id = QStringLiteral("C-DETACHED");
++        assignment.cable.length_m = 20.0;
++        assignment.cable.min_cross_section_mm2 = 2.5;
++        assignment.cable.grouped_circuits = 1;
++        assignment.protection.id = assignment.protection_id;
++        assignment.protection.rated_current_a = 16.0;
++        QVERIFY(session.commandBridge()->add(assignment));
++
++        QSqlQuery query(project.dataBase()->database());
++        QVERIFY2(query.exec(QStringLiteral(
++            "CREATE TRIGGER electrocad_reject_detached_folio "
++            "BEFORE INSERT ON foreign_block BEGIN "
++            "SELECT RAISE(FAIL, 'injected detached-folio persistence failure'); END")),
++            qPrintable(query.lastError().text()));
++        diagram->undoStack().undo();
++        QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++        // QET removes a folio through the project-level native undo stack.
++        project.undoStack()->push(new RemoveDiagramCommand(&project, diagram));
++        QCOMPARE(project.diagrams().size(), 0);
++        QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++        // A detached folio is still part of this project's live undo lifecycle.
++        // The project-wide flush must refuse to report success while its snapshot
++        // remains pending, even though project.diagrams() is empty.
++        QString error;
++        QVERIFY(!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++            project, &error));
++        QVERIFY(!error.isEmpty());
++        QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++        // Undo reattaches the same Diagram and its session; retry then sees
++        // the pending snapshot and refuses while SQLite still rejects writes.
++        project.undoStack()->undo();
++        QCOMPARE(project.diagrams().size(), 1);
++        QCOMPARE(project.diagrams().first(), diagram);
++        QVERIFY(!electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++            project, &error));
++        QVERIFY(!error.isEmpty());
++        QVERIFY(session.commandBridge()->hasPendingPersistence());
++
++        QVERIFY(query.exec(QStringLiteral("DROP TRIGGER electrocad_reject_detached_folio")));
++        QVERIFY2(electrocad::CircuitAssignmentDocumentSession::flushPendingPersistence(
++                     project, &error), qPrintable(error));
++        QVERIFY(!session.commandBridge()->hasPendingPersistence());
++        QVERIFY(session.editor().assignments().isEmpty());
++
++        project.setFilePath(projectPath);
++        const QETResult writeResult = project.write();
++        QVERIFY2(writeResult.isOk(), qPrintable(writeResult.errorMessage()));
++    }
++
++    {
++        QETProject reopened(projectPath);
++        QCOMPARE(reopened.state(), QETProject::Ok);
++        const QList<Diagram *> diagrams = reopened.diagrams();
++        QCOMPARE(diagrams.size(), 1);
++        auto &session = electrocad::CircuitAssignmentDocumentSession::forDiagram(*diagrams.first());
++        QVERIFY(session.assignmentsLoaded());
++        QVERIFY(session.editor().assignments().isEmpty());
++    }
++}
+ QTEST_MAIN(TestElectroCadTopologyLifecycle)
+ #include "tst_electrocad_topology_lifecycle.moc"
